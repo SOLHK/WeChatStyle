@@ -1,0 +1,766 @@
+// Recovered fixed-layout AArch64 source: arm64
+// FAT file offset: 0xdf34; virtual address: 0x9f34; byte size: 0xbe4
+// sub_9f34
+// .inst is authoritative. Instruction mnemonics are annotations.
+L_arm64_9f34:
+    .inst 0xa9ba6ffc // 0x00009f34: stp x28, x27, [sp, #-0x60]!
+    .inst 0xa90167fa // 0x00009f38: stp x26, x25, [sp, #0x10]
+    .inst 0xa9025ff8 // 0x00009f3c: stp x24, x23, [sp, #0x20]
+    .inst 0xa90357f6 // 0x00009f40: stp x22, x21, [sp, #0x30]
+    .inst 0xa9044ff4 // 0x00009f44: stp x20, x19, [sp, #0x40]
+    .inst 0xa9057bfd // 0x00009f48: stp x29, x30, [sp, #0x50]
+    .inst 0x910143fd // 0x00009f4c: add x29, sp, #0x50
+    .inst 0xd10043ff // 0x00009f50: sub sp, sp, #0x10
+    .inst 0xb0000128 // 0x00009f54: adrp x8, #0x2e000
+    .inst 0xb0000129 // 0x00009f58: adrp x9, #0x2e000
+    .inst 0xf00000ea // 0x00009f5c: adrp x10, #0x28000
+    .inst 0xf941c94a // 0x00009f60: ldr x10, [x10, #0x390]
+    .inst 0xf940014a // 0x00009f64: ldr x10, [x10]
+    .inst 0xf81a83aa // 0x00009f68: stur x10, [x29, #-0x58]
+    .inst 0xb000012a // 0x00009f6c: adrp x10, #0x2e000
+    .inst 0xb000012b // 0x00009f70: adrp x11, #0x2e000
+    .inst 0xb000012c // 0x00009f74: adrp x12, #0x2e000
+    .inst 0xb000012d // 0x00009f78: adrp x13, #0x2e000
+    .inst 0xb94a291f // 0x00009f7c: ldr wzr, [x8, #0xa28]
+    .inst 0xb94b713f // 0x00009f80: ldr wzr, [x9, #0xb70]
+    .inst 0xb000012e // 0x00009f84: adrp x14, #0x2e000
+    .inst 0xb000012f // 0x00009f88: adrp x15, #0x2e000
+    .inst 0xb0000130 // 0x00009f8c: adrp x16, #0x2e000
+    .inst 0xb0000131 // 0x00009f90: adrp x17, #0x2e000
+    .inst 0xb94a2d5f // 0x00009f94: ldr wzr, [x10, #0xa2c]
+    .inst 0xb94b757f // 0x00009f98: ldr wzr, [x11, #0xb74]
+    .inst 0xb000012a // 0x00009f9c: adrp x10, #0x2e000
+    .inst 0xb0000124 // 0x00009fa0: adrp x4, #0x2e000
+    .inst 0xb0000128 // 0x00009fa4: adrp x8, #0x2e000
+    .inst 0xb0000129 // 0x00009fa8: adrp x9, #0x2e000
+    .inst 0xb94a319f // 0x00009fac: ldr wzr, [x12, #0xa30]
+    .inst 0xb94b79bf // 0x00009fb0: ldr wzr, [x13, #0xb78]
+    .inst 0xb94a35df // 0x00009fb4: ldr wzr, [x14, #0xa34]
+    .inst 0xb94b7dff // 0x00009fb8: ldr wzr, [x15, #0xb7c]
+    .inst 0xb94a3a1f // 0x00009fbc: ldr wzr, [x16, #0xa38]
+    .inst 0xb94b823f // 0x00009fc0: ldr wzr, [x17, #0xb80]
+    .inst 0xb94a3d5f // 0x00009fc4: ldr wzr, [x10, #0xa3c]
+    .inst 0x5287b6aa // 0x00009fc8: mov w10, #0x3db5
+    .inst 0x72b2b58a // 0x00009fcc: movk w10, #0x95ac, lsl #16
+    .inst 0xb000012b // 0x00009fd0: adrp x11, #0x2e000
+    .inst 0xb000012c // 0x00009fd4: adrp x12, #0x2e000
+    .inst 0x5299384d // 0x00009fd8: mov w13, #0xc9c2
+    .inst 0x72bade0d // 0x00009fdc: movk w13, #0xd6f0, lsl #16
+    .inst 0xb000012e // 0x00009fe0: adrp x14, #0x2e000
+    .inst 0xb000012f // 0x00009fe4: adrp x15, #0x2e000
+    .inst 0x5286abd0 // 0x00009fe8: mov w16, #0x355e
+    .inst 0x72a78cb0 // 0x00009fec: movk w16, #0x3c65, lsl #16
+    .inst 0xb0000131 // 0x00009ff0: adrp x17, #0x2e000
+    .inst 0xb0000120 // 0x00009ff4: adrp x0, #0x2e000
+    .inst 0x529aca01 // 0x00009ff8: mov w1, #0xd650
+    .inst 0x72ad58a1 // 0x00009ffc: movk w1, #0x6ac5, lsl #16
+    .inst 0x90000122 // 0x0000a000: adrp x2, #0x2e000
+    .inst 0x90000123 // 0x0000a004: adrp x3, #0x2e000
+    .inst 0xb94b849f // 0x0000a008: ldr wzr, [x4, #0xb84]
+    .inst 0x529887c4 // 0x0000a00c: mov w4, #0xc43e
+    .inst 0x72b110e4 // 0x0000a010: movk w4, #0x8887, lsl #16
+    .inst 0x90000125 // 0x0000a014: adrp x5, #0x2e000
+    .inst 0x90000126 // 0x0000a018: adrp x6, #0x2e000
+    .inst 0x5281ebc7 // 0x0000a01c: mov w7, #0xf5e
+    .inst 0x72a6b4c7 // 0x0000a020: movk w7, #0x35a6, lsl #16
+    .inst 0xb94a4113 // 0x0000a024: ldr w19, [x8, #0xa40]
+    .inst 0xb94b8934 // 0x0000a028: ldr w20, [x9, #0xb88]
+    .inst 0x4a140273 // 0x0000a02c: eor w19, w19, w20
+    .inst 0x4a0a0273 // 0x0000a030: eor w19, w19, w10
+    .inst 0xb94a4574 // 0x0000a034: ldr w20, [x11, #0xa44]
+    .inst 0xb94b8d95 // 0x0000a038: ldr w21, [x12, #0xb8c]
+    .inst 0x4a150294 // 0x0000a03c: eor w20, w20, w21
+    .inst 0x4a0d0294 // 0x0000a040: eor w20, w20, w13
+    .inst 0x0a130293 // 0x0000a044: and w19, w20, w19
+    .inst 0xb94a49d4 // 0x0000a048: ldr w20, [x14, #0xa48]
+    .inst 0xb94b91f5 // 0x0000a04c: ldr w21, [x15, #0xb90]
+    .inst 0x4a150294 // 0x0000a050: eor w20, w20, w21
+    .inst 0x4a100294 // 0x0000a054: eor w20, w20, w16
+    .inst 0x2a130293 // 0x0000a058: orr w19, w20, w19
+    .inst 0xb94a4e34 // 0x0000a05c: ldr w20, [x17, #0xa4c]
+    .inst 0xb94b9415 // 0x0000a060: ldr w21, [x0, #0xb94]
+    .inst 0x4a150294 // 0x0000a064: eor w20, w20, w21
+    .inst 0x4a010294 // 0x0000a068: eor w20, w20, w1
+    .inst 0x4a130293 // 0x0000a06c: eor w19, w20, w19
+    .inst 0xb94a5054 // 0x0000a070: ldr w20, [x2, #0xa50]
+    .inst 0xb94b9875 // 0x0000a074: ldr w21, [x3, #0xb98]
+    .inst 0x4a150294 // 0x0000a078: eor w20, w20, w21
+    .inst 0x4a040294 // 0x0000a07c: eor w20, w20, w4
+    .inst 0x1b147e73 // 0x0000a080: mul w19, w19, w20
+    .inst 0xb94a54b4 // 0x0000a084: ldr w20, [x5, #0xa54]
+    .inst 0xb94b9cd5 // 0x0000a088: ldr w21, [x6, #0xb9c]
+    .inst 0x4a150294 // 0x0000a08c: eor w20, w20, w21
+    .inst 0x4a070294 // 0x0000a090: eor w20, w20, w7
+    .inst 0x6b14027f // 0x0000a094: cmp w19, w20
+    .inst 0x54fffc63 // 0x0000a098: b.lo #0xa024
+    .inst 0x90000128 // 0x0000a09c: adrp x8, #0x2e000
+    .inst 0xf9452d08 // 0x0000a0a0: ldr x8, [x8, #0xa58]
+    .inst 0x90000129 // 0x0000a0a4: adrp x9, #0x2e000
+    .inst 0xf945d129 // 0x0000a0a8: ldr x9, [x9, #0xba0]
+    .inst 0xca090108 // 0x0000a0ac: eor x8, x8, x9
+    .inst 0xd294ef89 // 0x0000a0b0: mov x9, #0xa77c
+    .inst 0xf2bed1c9 // 0x0000a0b4: movk x9, #0xf68e, lsl #16
+    .inst 0xf2c97029 // 0x0000a0b8: movk x9, #0x4b81, lsl #32
+    .inst 0xf2ea26a9 // 0x0000a0bc: movk x9, #0x5135, lsl #48
+    .inst 0x9000012a // 0x0000a0c0: adrp x10, #0x2e000
+    .inst 0x3969814a // 0x0000a0c4: ldrb w10, [x10, #0xa60]
+    .inst 0x9000012b // 0x0000a0c8: adrp x11, #0x2e000
+    .inst 0x396ea16b // 0x0000a0cc: ldrb w11, [x11, #0xba8]
+    .inst 0x4a0b014a // 0x0000a0d0: eor w10, w10, w11
+    .inst 0x52800b6b // 0x0000a0d4: mov w11, #0x5b
+    .inst 0xf0000100 // 0x0000a0d8: adrp x0, #0x2d000
+    .inst 0x91050000 // 0x0000a0dc: add x0, x0, #0x140
+    .inst 0xf0000101 // 0x0000a0e0: adrp x1, #0x2d000
+    .inst 0x91052021 // 0x0000a0e4: add x1, x1, #0x148
+    .inst 0xf00000c2 // 0x0000a0e8: adrp x2, #0x25000
+    .inst 0x9107c042 // 0x0000a0ec: add x2, x2, #0x1f0
+    .inst 0xca090105 // 0x0000a0f0: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a0f4: adrp x3, #0x33000
+    .inst 0x912dc063 // 0x0000a0f8: add x3, x3, #0xb70
+    .inst 0xf0000104 // 0x0000a0fc: adrp x4, #0x2d000
+    .inst 0x91051c84 // 0x0000a100: add x4, x4, #0x147
+    .inst 0x4a0b0146 // 0x0000a104: eor w6, w10, w11
+    .inst 0x940064da // 0x0000a108: bl #0x23470
+    .inst 0x90000128 // 0x0000a10c: adrp x8, #0x2e000
+    .inst 0xf9453508 // 0x0000a110: ldr x8, [x8, #0xa68]
+    .inst 0x90000129 // 0x0000a114: adrp x9, #0x2e000
+    .inst 0xf945d929 // 0x0000a118: ldr x9, [x9, #0xbb0]
+    .inst 0xca090108 // 0x0000a11c: eor x8, x8, x9
+    .inst 0xd2894fc9 // 0x0000a120: mov x9, #0x4a7e
+    .inst 0xf2a2a3a9 // 0x0000a124: movk x9, #0x151d, lsl #16
+    .inst 0xf2d488e9 // 0x0000a128: movk x9, #0xa447, lsl #32
+    .inst 0xf2f4f0c9 // 0x0000a12c: movk x9, #0xa786, lsl #48
+    .inst 0x9000012a // 0x0000a130: adrp x10, #0x2e000
+    .inst 0x3969c14a // 0x0000a134: ldrb w10, [x10, #0xa70]
+    .inst 0x9000012b // 0x0000a138: adrp x11, #0x2e000
+    .inst 0x396ee16b // 0x0000a13c: ldrb w11, [x11, #0xbb8]
+    .inst 0x4a0b014a // 0x0000a140: eor w10, w10, w11
+    .inst 0x128009ab // 0x0000a144: mov w11, #-0x4e
+    .inst 0xf0000100 // 0x0000a148: adrp x0, #0x2d000
+    .inst 0x91053c00 // 0x0000a14c: add x0, x0, #0x14f
+    .inst 0xf0000101 // 0x0000a150: adrp x1, #0x2d000
+    .inst 0x91056c21 // 0x0000a154: add x1, x1, #0x15b
+    .inst 0xf00000c2 // 0x0000a158: adrp x2, #0x25000
+    .inst 0x9107dc42 // 0x0000a15c: add x2, x2, #0x1f7
+    .inst 0xca090105 // 0x0000a160: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a164: adrp x3, #0x33000
+    .inst 0x912dd063 // 0x0000a168: add x3, x3, #0xb74
+    .inst 0xf0000104 // 0x0000a16c: adrp x4, #0x2d000
+    .inst 0x91056884 // 0x0000a170: add x4, x4, #0x15a
+    .inst 0x4a0b0146 // 0x0000a174: eor w6, w10, w11
+    .inst 0x940064be // 0x0000a178: bl #0x23470
+    .inst 0x90000128 // 0x0000a17c: adrp x8, #0x2e000
+    .inst 0xf9453d08 // 0x0000a180: ldr x8, [x8, #0xa78]
+    .inst 0x90000129 // 0x0000a184: adrp x9, #0x2e000
+    .inst 0xf945e129 // 0x0000a188: ldr x9, [x9, #0xbc0]
+    .inst 0xca090108 // 0x0000a18c: eor x8, x8, x9
+    .inst 0xd29e2b09 // 0x0000a190: mov x9, #0xf158
+    .inst 0xf2bf7629 // 0x0000a194: movk x9, #0xfbb1, lsl #16
+    .inst 0xf2c7a5e9 // 0x0000a198: movk x9, #0x3d2f, lsl #32
+    .inst 0xf2fb91c9 // 0x0000a19c: movk x9, #0xdc8e, lsl #48
+    .inst 0x9000012a // 0x0000a1a0: adrp x10, #0x2e000
+    .inst 0x396a014a // 0x0000a1a4: ldrb w10, [x10, #0xa80]
+    .inst 0x9000012b // 0x0000a1a8: adrp x11, #0x2e000
+    .inst 0x396f216b // 0x0000a1ac: ldrb w11, [x11, #0xbc8]
+    .inst 0x4a0b014a // 0x0000a1b0: eor w10, w10, w11
+    .inst 0x12800e4b // 0x0000a1b4: mov w11, #-0x73
+    .inst 0xf0000100 // 0x0000a1b8: adrp x0, #0x2d000
+    .inst 0x91059800 // 0x0000a1bc: add x0, x0, #0x166
+    .inst 0xf0000101 // 0x0000a1c0: adrp x1, #0x2d000
+    .inst 0x9105a421 // 0x0000a1c4: add x1, x1, #0x169
+    .inst 0xf00000c2 // 0x0000a1c8: adrp x2, #0x25000
+    .inst 0x91080842 // 0x0000a1cc: add x2, x2, #0x202
+    .inst 0xca090105 // 0x0000a1d0: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a1d4: adrp x3, #0x33000
+    .inst 0x912de063 // 0x0000a1d8: add x3, x3, #0xb78
+    .inst 0xf0000104 // 0x0000a1dc: adrp x4, #0x2d000
+    .inst 0x9105a084 // 0x0000a1e0: add x4, x4, #0x168
+    .inst 0x4a0b0146 // 0x0000a1e4: eor w6, w10, w11
+    .inst 0x940064a2 // 0x0000a1e8: bl #0x23470
+    .inst 0x90000128 // 0x0000a1ec: adrp x8, #0x2e000
+    .inst 0xf9454508 // 0x0000a1f0: ldr x8, [x8, #0xa88]
+    .inst 0x90000129 // 0x0000a1f4: adrp x9, #0x2e000
+    .inst 0xf945e929 // 0x0000a1f8: ldr x9, [x9, #0xbd0]
+    .inst 0xca090108 // 0x0000a1fc: eor x8, x8, x9
+    .inst 0xd2935329 // 0x0000a200: mov x9, #0x9a99
+    .inst 0xf2b9fd69 // 0x0000a204: movk x9, #0xcfeb, lsl #16
+    .inst 0xf2ca4769 // 0x0000a208: movk x9, #0x523b, lsl #32
+    .inst 0xf2f8d849 // 0x0000a20c: movk x9, #0xc6c2, lsl #48
+    .inst 0x9000012a // 0x0000a210: adrp x10, #0x2e000
+    .inst 0x396a414a // 0x0000a214: ldrb w10, [x10, #0xa90]
+    .inst 0x9000012b // 0x0000a218: adrp x11, #0x2e000
+    .inst 0x396f616b // 0x0000a21c: ldrb w11, [x11, #0xbd8]
+    .inst 0x4a0b014a // 0x0000a220: eor w10, w10, w11
+    .inst 0x12800b2b // 0x0000a224: mov w11, #-0x5a
+    .inst 0xf0000100 // 0x0000a228: adrp x0, #0x2d000
+    .inst 0x9105c000 // 0x0000a22c: add x0, x0, #0x170
+    .inst 0xf0000101 // 0x0000a230: adrp x1, #0x2d000
+    .inst 0x91064021 // 0x0000a234: add x1, x1, #0x190
+    .inst 0xf00000c2 // 0x0000a238: adrp x2, #0x25000
+    .inst 0x91084042 // 0x0000a23c: add x2, x2, #0x210
+    .inst 0xca090105 // 0x0000a240: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a244: adrp x3, #0x33000
+    .inst 0x912df063 // 0x0000a248: add x3, x3, #0xb7c
+    .inst 0xf0000104 // 0x0000a24c: adrp x4, #0x2d000
+    .inst 0x91060484 // 0x0000a250: add x4, x4, #0x181
+    .inst 0x4a0b0146 // 0x0000a254: eor w6, w10, w11
+    .inst 0x94006486 // 0x0000a258: bl #0x23470
+    .inst 0x90000128 // 0x0000a25c: adrp x8, #0x2e000
+    .inst 0xf9454d08 // 0x0000a260: ldr x8, [x8, #0xa98]
+    .inst 0x90000129 // 0x0000a264: adrp x9, #0x2e000
+    .inst 0xf945f129 // 0x0000a268: ldr x9, [x9, #0xbe0]
+    .inst 0xca090113 // 0x0000a26c: eor x19, x8, x9
+    .inst 0xd290dc34 // 0x0000a270: mov x20, #0x86e1
+    .inst 0xf2bfaad4 // 0x0000a274: movk x20, #0xfd56, lsl #16
+    .inst 0xf2c7abb4 // 0x0000a278: movk x20, #0x3d5d, lsl #32
+    .inst 0xf2fa8274 // 0x0000a27c: movk x20, #0xd413, lsl #48
+    .inst 0x90000128 // 0x0000a280: adrp x8, #0x2e000
+    .inst 0x396a8108 // 0x0000a284: ldrb w8, [x8, #0xaa0]
+    .inst 0x90000129 // 0x0000a288: adrp x9, #0x2e000
+    .inst 0x396fa129 // 0x0000a28c: ldrb w9, [x9, #0xbe8]
+    .inst 0x4a090115 // 0x0000a290: eor w21, w8, w9
+    .inst 0xf0000100 // 0x0000a294: adrp x0, #0x2d000
+    .inst 0x91068400 // 0x0000a298: add x0, x0, #0x1a1
+    .inst 0xf0000101 // 0x0000a29c: adrp x1, #0x2d000
+    .inst 0x91069021 // 0x0000a2a0: add x1, x1, #0x1a4
+    .inst 0xf00000c2 // 0x0000a2a4: adrp x2, #0x25000
+    .inst 0x91088442 // 0x0000a2a8: add x2, x2, #0x221
+    .inst 0xca140265 // 0x0000a2ac: eor x5, x19, x20
+    .inst 0xb0000143 // 0x0000a2b0: adrp x3, #0x33000
+    .inst 0x912e0063 // 0x0000a2b4: add x3, x3, #0xb80
+    .inst 0xf0000104 // 0x0000a2b8: adrp x4, #0x2d000
+    .inst 0x91068c84 // 0x0000a2bc: add x4, x4, #0x1a3
+    .inst 0x52000ea6 // 0x0000a2c0: eor w6, w21, #0xf
+    .inst 0x9400646b // 0x0000a2c4: bl #0x23470
+    .inst 0xf0000100 // 0x0000a2c8: adrp x0, #0x2d000
+    .inst 0x91069800 // 0x0000a2cc: add x0, x0, #0x1a6
+    .inst 0xf0000101 // 0x0000a2d0: adrp x1, #0x2d000
+    .inst 0x9106a421 // 0x0000a2d4: add x1, x1, #0x1a9
+    .inst 0xf00000c2 // 0x0000a2d8: adrp x2, #0x25000
+    .inst 0x91088c42 // 0x0000a2dc: add x2, x2, #0x223
+    .inst 0xca140265 // 0x0000a2e0: eor x5, x19, x20
+    .inst 0xb0000143 // 0x0000a2e4: adrp x3, #0x33000
+    .inst 0x912e1063 // 0x0000a2e8: add x3, x3, #0xb84
+    .inst 0xf0000104 // 0x0000a2ec: adrp x4, #0x2d000
+    .inst 0x9106a084 // 0x0000a2f0: add x4, x4, #0x1a8
+    .inst 0x52000ea6 // 0x0000a2f4: eor w6, w21, #0xf
+    .inst 0x9400645e // 0x0000a2f8: bl #0x23470
+    .inst 0x90000128 // 0x0000a2fc: adrp x8, #0x2e000
+    .inst 0xf9455508 // 0x0000a300: ldr x8, [x8, #0xaa8]
+    .inst 0x90000129 // 0x0000a304: adrp x9, #0x2e000
+    .inst 0xf945f929 // 0x0000a308: ldr x9, [x9, #0xbf0]
+    .inst 0xca090108 // 0x0000a30c: eor x8, x8, x9
+    .inst 0xd2810cc9 // 0x0000a310: mov x9, #0x866
+    .inst 0xf2bfb8c9 // 0x0000a314: movk x9, #0xfdc6, lsl #16
+    .inst 0xf2d9c609 // 0x0000a318: movk x9, #0xce30, lsl #32
+    .inst 0xf2ff65c9 // 0x0000a31c: movk x9, #0xfb2e, lsl #48
+    .inst 0x9000012a // 0x0000a320: adrp x10, #0x2e000
+    .inst 0x396ac14a // 0x0000a324: ldrb w10, [x10, #0xab0]
+    .inst 0x9000012b // 0x0000a328: adrp x11, #0x2e000
+    .inst 0x396fe16b // 0x0000a32c: ldrb w11, [x11, #0xbf8]
+    .inst 0x4a0b0153 // 0x0000a330: eor w19, w10, w11
+    .inst 0x52800e94 // 0x0000a334: mov w20, #0x74
+    .inst 0xf0000100 // 0x0000a338: adrp x0, #0x2d000
+    .inst 0x9106c000 // 0x0000a33c: add x0, x0, #0x1b0
+    .inst 0xf0000101 // 0x0000a340: adrp x1, #0x2d000
+    .inst 0x91074021 // 0x0000a344: add x1, x1, #0x1d0
+    .inst 0xf00000c2 // 0x0000a348: adrp x2, #0x25000
+    .inst 0x9108c042 // 0x0000a34c: add x2, x2, #0x230
+    .inst 0xca090105 // 0x0000a350: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a354: adrp x3, #0x33000
+    .inst 0x912e2063 // 0x0000a358: add x3, x3, #0xb88
+    .inst 0xf0000104 // 0x0000a35c: adrp x4, #0x2d000
+    .inst 0x91070c84 // 0x0000a360: add x4, x4, #0x1c3
+    .inst 0x4a140266 // 0x0000a364: eor w6, w19, w20
+    .inst 0x94006442 // 0x0000a368: bl #0x23470
+    .inst 0x90000128 // 0x0000a36c: adrp x8, #0x2e000
+    .inst 0xf9455d08 // 0x0000a370: ldr x8, [x8, #0xab8]
+    .inst 0x90000129 // 0x0000a374: adrp x9, #0x2e000
+    .inst 0xf9460129 // 0x0000a378: ldr x9, [x9, #0xc00]
+    .inst 0xca090115 // 0x0000a37c: eor x21, x8, x9
+    .inst 0xd29fb0d6 // 0x0000a380: mov x22, #0xfd86
+    .inst 0xf2ba9516 // 0x0000a384: movk x22, #0xd4a8, lsl #16
+    .inst 0xf2d60cf6 // 0x0000a388: movk x22, #0xb067, lsl #32
+    .inst 0xf2f20df6 // 0x0000a38c: movk x22, #0x906f, lsl #48
+    .inst 0xf0000100 // 0x0000a390: adrp x0, #0x2d000
+    .inst 0x91078c00 // 0x0000a394: add x0, x0, #0x1e3
+    .inst 0xf0000101 // 0x0000a398: adrp x1, #0x2d000
+    .inst 0x9107d021 // 0x0000a39c: add x1, x1, #0x1f4
+    .inst 0xf00000c2 // 0x0000a3a0: adrp x2, #0x25000
+    .inst 0x91090c42 // 0x0000a3a4: add x2, x2, #0x243
+    .inst 0xca1602a5 // 0x0000a3a8: eor x5, x21, x22
+    .inst 0xb0000143 // 0x0000a3ac: adrp x3, #0x33000
+    .inst 0x912e3063 // 0x0000a3b0: add x3, x3, #0xb8c
+    .inst 0xf0000104 // 0x0000a3b4: adrp x4, #0x2d000
+    .inst 0x9107cc84 // 0x0000a3b8: add x4, x4, #0x1f3
+    .inst 0x4a140266 // 0x0000a3bc: eor w6, w19, w20
+    .inst 0x9400642c // 0x0000a3c0: bl #0x23470
+    .inst 0x90000128 // 0x0000a3c4: adrp x8, #0x2e000
+    .inst 0x396b0108 // 0x0000a3c8: ldrb w8, [x8, #0xac0]
+    .inst 0x90000129 // 0x0000a3cc: adrp x9, #0x2e000
+    .inst 0x39702129 // 0x0000a3d0: ldrb w9, [x9, #0xc08]
+    .inst 0x4a090108 // 0x0000a3d4: eor w8, w8, w9
+    .inst 0x12800169 // 0x0000a3d8: mov w9, #-0xc
+    .inst 0xf0000100 // 0x0000a3dc: adrp x0, #0x2d000
+    .inst 0x91081000 // 0x0000a3e0: add x0, x0, #0x204
+    .inst 0xf0000101 // 0x0000a3e4: adrp x1, #0x2d000
+    .inst 0x91085421 // 0x0000a3e8: add x1, x1, #0x215
+    .inst 0xf00000c2 // 0x0000a3ec: adrp x2, #0x25000
+    .inst 0x91094c42 // 0x0000a3f0: add x2, x2, #0x253
+    .inst 0xca1602a5 // 0x0000a3f4: eor x5, x21, x22
+    .inst 0xb0000143 // 0x0000a3f8: adrp x3, #0x33000
+    .inst 0x912e4063 // 0x0000a3fc: add x3, x3, #0xb90
+    .inst 0xf0000104 // 0x0000a400: adrp x4, #0x2d000
+    .inst 0x91085084 // 0x0000a404: add x4, x4, #0x214
+    .inst 0x4a090106 // 0x0000a408: eor w6, w8, w9
+    .inst 0x94006419 // 0x0000a40c: bl #0x23470
+    .inst 0x90000128 // 0x0000a410: adrp x8, #0x2e000
+    .inst 0xf9456508 // 0x0000a414: ldr x8, [x8, #0xac8]
+    .inst 0x90000129 // 0x0000a418: adrp x9, #0x2e000
+    .inst 0xf9460929 // 0x0000a41c: ldr x9, [x9, #0xc10]
+    .inst 0xca090108 // 0x0000a420: eor x8, x8, x9
+    .inst 0xd284c769 // 0x0000a424: mov x9, #0x263b
+    .inst 0xf2a8f729 // 0x0000a428: movk x9, #0x47b9, lsl #16
+    .inst 0xf2c520c9 // 0x0000a42c: movk x9, #0x2906, lsl #32
+    .inst 0xf2fb3f09 // 0x0000a430: movk x9, #0xd9f8, lsl #48
+    .inst 0x9000012a // 0x0000a434: adrp x10, #0x2e000
+    .inst 0x396b414a // 0x0000a438: ldrb w10, [x10, #0xad0]
+    .inst 0x9000012b // 0x0000a43c: adrp x11, #0x2e000
+    .inst 0x3970616b // 0x0000a440: ldrb w11, [x11, #0xc18]
+    .inst 0x4a0b014a // 0x0000a444: eor w10, w10, w11
+    .inst 0x1280092b // 0x0000a448: mov w11, #-0x4a
+    .inst 0xf0000100 // 0x0000a44c: adrp x0, #0x2d000
+    .inst 0x9108c000 // 0x0000a450: add x0, x0, #0x230
+    .inst 0xf0000101 // 0x0000a454: adrp x1, #0x2d000
+    .inst 0x91098021 // 0x0000a458: add x1, x1, #0x260
+    .inst 0xf00000c2 // 0x0000a45c: adrp x2, #0x25000
+    .inst 0x9109c042 // 0x0000a460: add x2, x2, #0x270
+    .inst 0xca090105 // 0x0000a464: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a468: adrp x3, #0x33000
+    .inst 0x912e5063 // 0x0000a46c: add x3, x3, #0xb94
+    .inst 0xf0000104 // 0x0000a470: adrp x4, #0x2d000
+    .inst 0x91095484 // 0x0000a474: add x4, x4, #0x255
+    .inst 0x4a0b0146 // 0x0000a478: eor w6, w10, w11
+    .inst 0x940063fd // 0x0000a47c: bl #0x23470
+    .inst 0x90000128 // 0x0000a480: adrp x8, #0x2e000
+    .inst 0xf9456d08 // 0x0000a484: ldr x8, [x8, #0xad8]
+    .inst 0x90000129 // 0x0000a488: adrp x9, #0x2e000
+    .inst 0xf9461129 // 0x0000a48c: ldr x9, [x9, #0xc20]
+    .inst 0xca090108 // 0x0000a490: eor x8, x8, x9
+    .inst 0xd287f1e9 // 0x0000a494: mov x9, #0x3f8f
+    .inst 0xf2a3fbc9 // 0x0000a498: movk x9, #0x1fde, lsl #16
+    .inst 0xf2d68d29 // 0x0000a49c: movk x9, #0xb469, lsl #32
+    .inst 0xf2e093a9 // 0x0000a4a0: movk x9, #0x49d, lsl #48
+    .inst 0x9000012a // 0x0000a4a4: adrp x10, #0x2e000
+    .inst 0x396b814a // 0x0000a4a8: ldrb w10, [x10, #0xae0]
+    .inst 0x9000012b // 0x0000a4ac: adrp x11, #0x2e000
+    .inst 0x3970a16b // 0x0000a4b0: ldrb w11, [x11, #0xc28]
+    .inst 0x4a0b014a // 0x0000a4b4: eor w10, w10, w11
+    .inst 0x528002ab // 0x0000a4b8: mov w11, #0x15
+    .inst 0xf0000100 // 0x0000a4bc: adrp x0, #0x2d000
+    .inst 0x910a1400 // 0x0000a4c0: add x0, x0, #0x285
+    .inst 0xf0000101 // 0x0000a4c4: adrp x1, #0x2d000
+    .inst 0x910a5821 // 0x0000a4c8: add x1, x1, #0x296
+    .inst 0xf00000c2 // 0x0000a4cc: adrp x2, #0x25000
+    .inst 0x910a5442 // 0x0000a4d0: add x2, x2, #0x295
+    .inst 0xca090105 // 0x0000a4d4: eor x5, x8, x9
+    .inst 0xb0000143 // 0x0000a4d8: adrp x3, #0x33000
+    .inst 0x912e6063 // 0x0000a4dc: add x3, x3, #0xb98
+    .inst 0xf0000104 // 0x0000a4e0: adrp x4, #0x2d000
+    .inst 0x910a5484 // 0x0000a4e4: add x4, x4, #0x295
+    .inst 0x4a0b0146 // 0x0000a4e8: eor w6, w10, w11
+    .inst 0x940063e1 // 0x0000a4ec: bl #0x23470
+    .inst 0x90000128 // 0x0000a4f0: adrp x8, #0x2e000
+    .inst 0xb94ae508 // 0x0000a4f4: ldr w8, [x8, #0xae4]
+    .inst 0x90000129 // 0x0000a4f8: adrp x9, #0x2e000
+    .inst 0xb94c2d29 // 0x0000a4fc: ldr w9, [x9, #0xc2c]
+    .inst 0x4a090108 // 0x0000a500: eor w8, w8, w9
+    .inst 0x52873829 // 0x0000a504: mov w9, #0x39c1
+    .inst 0x72b964e9 // 0x0000a508: movk w9, #0xcb27, lsl #16
+    .inst 0x4a090108 // 0x0000a50c: eor w8, w8, w9
+    .inst 0xd3797d09 // 0x0000a510: ubfiz x9, x8, #7, #0x20
+    .inst 0xd00000f0 // 0x0000a514: adrp x16, #0x28000
+    .inst 0xf941c210 // 0x0000a518: ldr x16, [x16, #0x380]
+    .inst 0xd63f0200 // 0x0000a51c: blr x16
+    .inst 0x910003e9 // 0x0000a520: mov x9, sp
+    .inst 0xcb081d33 // 0x0000a524: sub x19, x9, x8, lsl #7
+    .inst 0x9100027f // 0x0000a528: mov sp, x19
+    .inst 0x8b284508 // 0x0000a52c: add x8, x8, w8, uxtw #1
+    .inst 0xd37df109 // 0x0000a530: lsl x9, x8, #3
+    .inst 0x91003d28 // 0x0000a534: add x8, x9, #0xf
+    .inst 0x927c8508 // 0x0000a538: and x8, x8, #0x3ffffffff0
+    .inst 0xd00000f0 // 0x0000a53c: adrp x16, #0x28000
+    .inst 0xf941c210 // 0x0000a540: ldr x16, [x16, #0x380]
+    .inst 0xd63f0200 // 0x0000a544: blr x16
+    .inst 0x910003e9 // 0x0000a548: mov x9, sp
+    .inst 0xcb080134 // 0x0000a54c: sub x20, x9, x8
+    .inst 0x9100029f // 0x0000a550: mov sp, x20
+    .inst 0xd0000108 // 0x0000a554: adrp x8, #0x2c000
+    .inst 0xf9435500 // 0x0000a558: ldr x0, [x8, #0x6a8]
+    .inst 0x94006849 // 0x0000a55c: bl #0x24680
+    .inst 0xaa1d03fd // 0x0000a560: mov x29, x29
+    .inst 0x94006628 // 0x0000a564: bl #0x23e04
+    .inst 0xb4000260 // 0x0000a568: cbz x0, #0xa5b4
+    .inst 0xaa0003f5 // 0x0000a56c: mov x21, x0
+    .inst 0xaa1403e8 // 0x0000a570: mov x8, x20
+    .inst 0x94006823 // 0x0000a574: bl #0x24600
+    .inst 0xf9400294 // 0x0000a578: ldr x20, [x20]
+    .inst 0x90000128 // 0x0000a57c: adrp x8, #0x2e000
+    .inst 0xf9457508 // 0x0000a580: ldr x8, [x8, #0xae8]
+    .inst 0x90000129 // 0x0000a584: adrp x9, #0x2e000
+    .inst 0xf9461929 // 0x0000a588: ldr x9, [x9, #0xc30]
+    .inst 0xca090108 // 0x0000a58c: eor x8, x8, x9
+    .inst 0xd2861a09 // 0x0000a590: mov x9, #0x30d0
+    .inst 0xf2aa01a9 // 0x0000a594: movk x9, #0x500d, lsl #16
+    .inst 0xf2db3349 // 0x0000a598: movk x9, #0xd99a, lsl #32
+    .inst 0xf2effde9 // 0x0000a59c: movk x9, #0x7fef, lsl #48
+    .inst 0xca090116 // 0x0000a5a0: eor x22, x8, x9
+    .inst 0xaa1503e0 // 0x0000a5a4: mov x0, x21
+    .inst 0x9400660b // 0x0000a5a8: bl #0x23dd4
+    .inst 0xeb16029f // 0x0000a5ac: cmp x20, x22
+    .inst 0x540008ea // 0x0000a5b0: b.ge #0xa6cc
+    .inst 0xf0000100 // 0x0000a5b4: adrp x0, #0x2d000
+    .inst 0x910ac000 // 0x0000a5b8: add x0, x0, #0x2b0
+    .inst 0x940065a0 // 0x0000a5bc: bl #0x23c3c
+    .inst 0xb0000155 // 0x0000a5c0: adrp x21, #0x33000
+    .inst 0xf90552a0 // 0x0000a5c4: str x0, [x21, #0xaa0]
+    .inst 0xb4000860 // 0x0000a5c8: cbz x0, #0xa6d4
+    .inst 0xaa0003f4 // 0x0000a5cc: mov x20, x0
+    .inst 0xf0000100 // 0x0000a5d0: adrp x0, #0x2d000
+    .inst 0x91056c00 // 0x0000a5d4: add x0, x0, #0x15b
+    .inst 0x9400661a // 0x0000a5d8: bl #0x23e40
+    .inst 0xaa0003e1 // 0x0000a5dc: mov x1, x0
+    .inst 0xaa1403e0 // 0x0000a5e0: mov x0, x20
+    .inst 0x940065ab // 0x0000a5e4: bl #0x23c90
+    .inst 0xb40007a0 // 0x0000a5e8: cbz x0, #0xa6dc
+    .inst 0xaa0003f4 // 0x0000a5ec: mov x20, x0
+    .inst 0x90000128 // 0x0000a5f0: adrp x8, #0x2e000
+    .inst 0xb94af108 // 0x0000a5f4: ldr w8, [x8, #0xaf0]
+    .inst 0x90000129 // 0x0000a5f8: adrp x9, #0x2e000
+    .inst 0xb94c3929 // 0x0000a5fc: ldr w9, [x9, #0xc38]
+    .inst 0x4a090108 // 0x0000a600: eor w8, w8, w9
+    .inst 0x5288dac9 // 0x0000a604: mov w9, #0x46d6
+    .inst 0x72abc7a9 // 0x0000a608: movk w9, #0x5e3d, lsl #16
+    .inst 0x4a090108 // 0x0000a60c: eor w8, w8, w9
+    .inst 0x90000129 // 0x0000a610: adrp x9, #0x2e000
+    .inst 0xb94af529 // 0x0000a614: ldr w9, [x9, #0xaf4]
+    .inst 0x9000012a // 0x0000a618: adrp x10, #0x2e000
+    .inst 0xb94c3d4a // 0x0000a61c: ldr w10, [x10, #0xc3c]
+    .inst 0x4a0a0129 // 0x0000a620: eor w9, w9, w10
+    .inst 0x52944aca // 0x0000a624: mov w10, #0xa256
+    .inst 0x72b84f6a // 0x0000a628: movk w10, #0xc27b, lsl #16
+    .inst 0x4a0a0129 // 0x0000a62c: eor w9, w9, w10
+    .inst 0x9000012a // 0x0000a630: adrp x10, #0x2e000
+    .inst 0xb94af94a // 0x0000a634: ldr w10, [x10, #0xaf8]
+    .inst 0x9000012b // 0x0000a638: adrp x11, #0x2e000
+    .inst 0xb94c416b // 0x0000a63c: ldr w11, [x11, #0xc40]
+    .inst 0x4a0b014a // 0x0000a640: eor w10, w10, w11
+    .inst 0x52822d6b // 0x0000a644: mov w11, #0x116b
+    .inst 0x72b83e0b // 0x0000a648: movk w11, #0xc1f0, lsl #16
+    .inst 0x4a0b014a // 0x0000a64c: eor w10, w10, w11
+    .inst 0x9000012b // 0x0000a650: adrp x11, #0x2e000
+    .inst 0xb94afd6b // 0x0000a654: ldr w11, [x11, #0xafc]
+    .inst 0x9000012c // 0x0000a658: adrp x12, #0x2e000
+    .inst 0xb94c458c // 0x0000a65c: ldr w12, [x12, #0xc44]
+    .inst 0x4a0c016b // 0x0000a660: eor w11, w11, w12
+    .inst 0x5299ba8c // 0x0000a664: mov w12, #0xcdd4
+    .inst 0x72b6bf0c // 0x0000a668: movk w12, #0xb5f8, lsl #16
+    .inst 0x4a0c016b // 0x0000a66c: eor w11, w11, w12
+    .inst 0x1b082d28 // 0x0000a670: madd w8, w9, w8, w11
+    .inst 0x0b080148 // 0x0000a674: add w8, w10, w8
+    .inst 0x11000908 // 0x0000a678: add w8, w8, #2
+    .inst 0x90000129 // 0x0000a67c: adrp x9, #0x2e000
+    .inst 0xb94b0129 // 0x0000a680: ldr w9, [x9, #0xb00]
+    .inst 0x9000012a // 0x0000a684: adrp x10, #0x2e000
+    .inst 0xb94c494a // 0x0000a688: ldr w10, [x10, #0xc48]
+    .inst 0x4a0a0129 // 0x0000a68c: eor w9, w9, w10
+    .inst 0x5299f08a // 0x0000a690: mov w10, #0xcf84
+    .inst 0x72aa926a // 0x0000a694: movk w10, #0x5493, lsl #16
+    .inst 0x4a0a0129 // 0x0000a698: eor w9, w9, w10
+    .inst 0x1b087d28 // 0x0000a69c: mul w8, w9, w8
+    .inst 0x90000129 // 0x0000a6a0: adrp x9, #0x2e000
+    .inst 0xb94b0529 // 0x0000a6a4: ldr w9, [x9, #0xb04]
+    .inst 0x9000012a // 0x0000a6a8: adrp x10, #0x2e000
+    .inst 0xb94c4d4a // 0x0000a6ac: ldr w10, [x10, #0xc4c]
+    .inst 0x4a0a0129 // 0x0000a6b0: eor w9, w9, w10
+    .inst 0x528ace4a // 0x0000a6b4: mov w10, #0x5672
+    .inst 0x72a1d10a // 0x0000a6b8: movk w10, #0xe88, lsl #16
+    .inst 0x4a0a0129 // 0x0000a6bc: eor w9, w9, w10
+    .inst 0x6b09011f // 0x0000a6c0: cmp w8, w9
+    .inst 0x54000102 // 0x0000a6c4: b.hs #0xa6e4
+    .inst 0x14000041 // 0x0000a6c8: b #0xa7cc
+    .inst 0x52800013 // 0x0000a6cc: mov w19, #0
+    .inst 0x14000102 // 0x0000a6d0: b #0xaad8
+    .inst 0x52800013 // 0x0000a6d4: mov w19, #0
+    .inst 0x1400008c // 0x0000a6d8: b #0xa908
+    .inst 0x52800008 // 0x0000a6dc: mov w8, #0
+    .inst 0x14000069 // 0x0000a6e0: b #0xa884
+    .inst 0x90000128 // 0x0000a6e4: adrp x8, #0x2e000
+    .inst 0xb94b0908 // 0x0000a6e8: ldr w8, [x8, #0xb08]
+    .inst 0x90000129 // 0x0000a6ec: adrp x9, #0x2e000
+    .inst 0xb94c5129 // 0x0000a6f0: ldr w9, [x9, #0xc50]
+    .inst 0x9000012a // 0x0000a6f4: adrp x10, #0x2e000
+    .inst 0xb94b0d4a // 0x0000a6f8: ldr w10, [x10, #0xb0c]
+    .inst 0x9000012b // 0x0000a6fc: adrp x11, #0x2e000
+    .inst 0xb94c556b // 0x0000a700: ldr w11, [x11, #0xc54]
+    .inst 0x4a090108 // 0x0000a704: eor w8, w8, w9
+    .inst 0x4a0b0149 // 0x0000a708: eor w9, w10, w11
+    .inst 0x4a090108 // 0x0000a70c: eor w8, w8, w9
+    .inst 0x529a3929 // 0x0000a710: mov w9, #0xd1c9
+    .inst 0x72aff4e9 // 0x0000a714: movk w9, #0x7fa7, lsl #16
+    .inst 0x4a090108 // 0x0000a718: eor w8, w8, w9
+    .inst 0x90000129 // 0x0000a71c: adrp x9, #0x2e000
+    .inst 0xb94b1129 // 0x0000a720: ldr w9, [x9, #0xb10]
+    .inst 0x9000012a // 0x0000a724: adrp x10, #0x2e000
+    .inst 0xb94c594a // 0x0000a728: ldr w10, [x10, #0xc58]
+    .inst 0x4a0a0129 // 0x0000a72c: eor w9, w9, w10
+    .inst 0x529ec38a // 0x0000a730: mov w10, #0xf61c
+    .inst 0x72be264a // 0x0000a734: movk w10, #0xf132, lsl #16
+    .inst 0x4a0a0129 // 0x0000a738: eor w9, w9, w10
+    .inst 0x2a080128 // 0x0000a73c: orr w8, w9, w8
+    .inst 0x90000129 // 0x0000a740: adrp x9, #0x2e000
+    .inst 0xb94b1529 // 0x0000a744: ldr w9, [x9, #0xb14]
+    .inst 0x9000012a // 0x0000a748: adrp x10, #0x2e000
+    .inst 0xb94c5d4a // 0x0000a74c: ldr w10, [x10, #0xc5c]
+    .inst 0x4a0a0129 // 0x0000a750: eor w9, w9, w10
+    .inst 0x5299364a // 0x0000a754: mov w10, #0xc9b2
+    .inst 0x72b6a2ca // 0x0000a758: movk w10, #0xb516, lsl #16
+    .inst 0x4a0a0129 // 0x0000a75c: eor w9, w9, w10
+    .inst 0x9000012a // 0x0000a760: adrp x10, #0x2e000
+    .inst 0xb94b194a // 0x0000a764: ldr w10, [x10, #0xb18]
+    .inst 0x9000012b // 0x0000a768: adrp x11, #0x2e000
+    .inst 0xb94c616b // 0x0000a76c: ldr w11, [x11, #0xc60]
+    .inst 0x4a0b014a // 0x0000a770: eor w10, w10, w11
+    .inst 0x529a568b // 0x0000a774: mov w11, #0xd2b4
+    .inst 0x72bd772b // 0x0000a778: movk w11, #0xebb9, lsl #16
+    .inst 0x4a0b014a // 0x0000a77c: eor w10, w10, w11
+    .inst 0x0b0a0129 // 0x0000a780: add w9, w9, w10
+    .inst 0x0b080128 // 0x0000a784: add w8, w9, w8
+    .inst 0x11000516 // 0x0000a788: add w22, w8, #1
+    .inst 0x90000128 // 0x0000a78c: adrp x8, #0x2e000
+    .inst 0xb94b1d08 // 0x0000a790: ldr w8, [x8, #0xb1c]
+    .inst 0x90000129 // 0x0000a794: adrp x9, #0x2e000
+    .inst 0xb94c6529 // 0x0000a798: ldr w9, [x9, #0xc64]
+    .inst 0x4a090108 // 0x0000a79c: eor w8, w8, w9
+    .inst 0x52985989 // 0x0000a7a0: mov w9, #0xc2cc
+    .inst 0x72b55dc9 // 0x0000a7a4: movk w9, #0xaaee, lsl #16
+    .inst 0x4a090117 // 0x0000a7a8: eor w23, w8, w9
+    .inst 0xaa1403e0 // 0x0000a7ac: mov x0, x20
+    .inst 0x94006553 // 0x0000a7b0: bl #0x23cfc
+    .inst 0x90000128 // 0x0000a7b4: adrp x8, #0x2e000
+    .inst 0xb94b2108 // 0x0000a7b8: ldr w8, [x8, #0xb20]
+    .inst 0x90000129 // 0x0000a7bc: adrp x9, #0x2e000
+    .inst 0xb94c6929 // 0x0000a7c0: ldr w9, [x9, #0xc68]
+    .inst 0x6b1702df // 0x0000a7c4: cmp w22, w23
+    .inst 0x54000088 // 0x0000a7c8: b.hi #0xa7d8
+    .inst 0xaa1403e0 // 0x0000a7cc: mov x0, x20
+    .inst 0x9400654b // 0x0000a7d0: bl #0x23cfc
+    .inst 0x17ffffc4 // 0x0000a7d4: b #0xa6e4
+    .inst 0x4a000108 // 0x0000a7d8: eor w8, w8, w0
+    .inst 0x4a090108 // 0x0000a7dc: eor w8, w8, w9
+    .inst 0x5288bd69 // 0x0000a7e0: mov w9, #0x45eb
+    .inst 0x72b23549 // 0x0000a7e4: movk w9, #0x91aa, lsl #16
+    .inst 0x6b09011f // 0x0000a7e8: cmp w8, w9
+    .inst 0x54fff781 // 0x0000a7ec: b.ne #0xa6dc
+    .inst 0x90000128 // 0x0000a7f0: adrp x8, #0x2e000
+    .inst 0xf9459508 // 0x0000a7f4: ldr x8, [x8, #0xb28]
+    .inst 0x90000129 // 0x0000a7f8: adrp x9, #0x2e000
+    .inst 0xf9463929 // 0x0000a7fc: ldr x9, [x9, #0xc70]
+    .inst 0xca090108 // 0x0000a800: eor x8, x8, x9
+    .inst 0xd2984409 // 0x0000a804: mov x9, #0xc220
+    .inst 0xf2b5e3e9 // 0x0000a808: movk x9, #0xaf1f, lsl #16
+    .inst 0xf2d90129 // 0x0000a80c: movk x9, #0xc809, lsl #32
+    .inst 0xf2f92f89 // 0x0000a810: movk x9, #0xc97c, lsl #48
+    .inst 0xca090102 // 0x0000a814: eor x2, x8, x9
+    .inst 0xaa1403e0 // 0x0000a818: mov x0, x20
+    .inst 0xaa1303e1 // 0x0000a81c: mov x1, x19
+    .inst 0x9400653a // 0x0000a820: bl #0x23d08
+    .inst 0x90000128 // 0x0000a824: adrp x8, #0x2e000
+    .inst 0xf9459908 // 0x0000a828: ldr x8, [x8, #0xb30]
+    .inst 0x90000129 // 0x0000a82c: adrp x9, #0x2e000
+    .inst 0xf9463d29 // 0x0000a830: ldr x9, [x9, #0xc78]
+    .inst 0xca090108 // 0x0000a834: eor x8, x8, x9
+    .inst 0xd290d689 // 0x0000a838: mov x9, #0x86b4
+    .inst 0xf2a65309 // 0x0000a83c: movk x9, #0x3298, lsl #16
+    .inst 0xf2d9aea9 // 0x0000a840: movk x9, #0xcd75, lsl #32
+    .inst 0xf2fc0749 // 0x0000a844: movk x9, #0xe03a, lsl #48
+    .inst 0xf0000101 // 0x0000a848: adrp x1, #0x2d000
+    .inst 0x9105a421 // 0x0000a84c: add x1, x1, #0x169
+    .inst 0xca090102 // 0x0000a850: eor x2, x8, x9
+    .inst 0xaa1303e0 // 0x0000a854: mov x0, x19
+    .inst 0x94006520 // 0x0000a858: bl #0x23cd8
+    .inst 0x90000128 // 0x0000a85c: adrp x8, #0x2e000
+    .inst 0xb94b3908 // 0x0000a860: ldr w8, [x8, #0xb38]
+    .inst 0x90000129 // 0x0000a864: adrp x9, #0x2e000
+    .inst 0xb94c8129 // 0x0000a868: ldr w9, [x9, #0xc80]
+    .inst 0x4a090108 // 0x0000a86c: eor w8, w8, w9
+    .inst 0x4a000108 // 0x0000a870: eor w8, w8, w0
+    .inst 0x529cfec9 // 0x0000a874: mov w9, #0xe7f6
+    .inst 0x72b25429 // 0x0000a878: movk w9, #0x92a1, lsl #16
+    .inst 0x6b09011f // 0x0000a87c: cmp w8, w9
+    .inst 0x1a9f17e8 // 0x0000a880: cset w8, eq
+    .inst 0x90000129 // 0x0000a884: adrp x9, #0x2e000
+    .inst 0x39721129 // 0x0000a888: ldrb w9, [x9, #0xc84]
+    .inst 0x5280148a // 0x0000a88c: mov w10, #0xa4
+    .inst 0x2a0a0108 // 0x0000a890: orr w8, w8, w10
+    .inst 0x4a090108 // 0x0000a894: eor w8, w8, w9
+    .inst 0xd0000109 // 0x0000a898: adrp x9, #0x2c000
+    .inst 0x391f8128 // 0x0000a89c: strb w8, [x9, #0x7e0]
+    .inst 0xf94552a0 // 0x0000a8a0: ldr x0, [x21, #0xaa0]
+    .inst 0x94006564 // 0x0000a8a4: bl #0x23e34
+    .inst 0xaa0003f3 // 0x0000a8a8: mov x19, x0
+    .inst 0xf0000100 // 0x0000a8ac: adrp x0, #0x2d000
+    .inst 0x91064000 // 0x0000a8b0: add x0, x0, #0x190
+    .inst 0x94006563 // 0x0000a8b4: bl #0x23e40
+    .inst 0xaa0003e1 // 0x0000a8b8: mov x1, x0
+    .inst 0x90000128 // 0x0000a8bc: adrp x8, #0x2e000
+    .inst 0xb94b3d08 // 0x0000a8c0: ldr w8, [x8, #0xb3c]
+    .inst 0x90000129 // 0x0000a8c4: adrp x9, #0x2e000
+    .inst 0xb94c8929 // 0x0000a8c8: ldr w9, [x9, #0xc88]
+    .inst 0x4a090108 // 0x0000a8cc: eor w8, w8, w9
+    .inst 0x528a3d69 // 0x0000a8d0: mov w9, #0x51eb
+    .inst 0x72aa1989 // 0x0000a8d4: movk w9, #0x50cc, lsl #16
+    .inst 0x900000a2 // 0x0000a8d8: adrp x2, #0x1e000
+    .inst 0x911fb042 // 0x0000a8dc: add x2, x2, #0x7ec
+    .inst 0xb0000143 // 0x0000a8e0: adrp x3, #0x33000
+    .inst 0x912aa063 // 0x0000a8e4: add x3, x3, #0xaa8
+    .inst 0xf0000104 // 0x0000a8e8: adrp x4, #0x2d000
+    .inst 0x91069084 // 0x0000a8ec: add x4, x4, #0x1a4
+    .inst 0x4a090105 // 0x0000a8f0: eor w5, w8, w9
+    .inst 0xf0000106 // 0x0000a8f4: adrp x6, #0x2d000
+    .inst 0x9106a4c6 // 0x0000a8f8: add x6, x6, #0x1a9
+    .inst 0xaa1303e0 // 0x0000a8fc: mov x0, x19
+    .inst 0x94000330 // 0x0000a900: bl #0xb5c0
+    .inst 0xaa0003f3 // 0x0000a904: mov x19, x0
+    .inst 0xf0000100 // 0x0000a908: adrp x0, #0x2d000
+    .inst 0x910b4000 // 0x0000a90c: add x0, x0, #0x2d0
+    .inst 0x940064cb // 0x0000a910: bl #0x23c3c
+    .inst 0xb4000e20 // 0x0000a914: cbz x0, #0xaad8
+    .inst 0xaa0003f4 // 0x0000a918: mov x20, x0
+    .inst 0xd2800017 // 0x0000a91c: mov x23, #0
+    .inst 0x90000139 // 0x0000a920: adrp x25, #0x2e000
+    .inst 0xd2977bda // 0x0000a924: mov x26, #0xbbde
+    .inst 0xf2a21eba // 0x0000a928: movk x26, #0x10f5, lsl #16
+    .inst 0xf2de9d3a // 0x0000a92c: movk x26, #0xf4e9, lsl #32
+    .inst 0xf2ff8e1a // 0x0000a930: movk x26, #0xfc70, lsl #48
+    .inst 0x9000013b // 0x0000a934: adrp x27, #0x2e000
+    .inst 0x9000013c // 0x0000a938: adrp x28, #0x2e000
+    .inst 0xd2959118 // 0x0000a93c: mov x24, #0xac88
+    .inst 0xf2a4c258 // 0x0000a940: movk x24, #0x2612, lsl #16
+    .inst 0xf2c72938 // 0x0000a944: movk x24, #0x3949, lsl #32
+    .inst 0xf2ecf238 // 0x0000a948: movk x24, #0x6791, lsl #48
+    .inst 0xf0000115 // 0x0000a94c: adrp x21, #0x2d000
+    .inst 0x910692b5 // 0x0000a950: add x21, x21, #0x1a4
+    .inst 0x52800308 // 0x0000a954: mov w8, #0x18
+    .inst 0xd00000e9 // 0x0000a958: adrp x9, #0x28000
+    .inst 0x91068129 // 0x0000a95c: add x9, x9, #0x1a0
+    .inst 0x9b0826f6 // 0x0000a960: madd x22, x23, x8, x9
+    .inst 0xf94002c0 // 0x0000a964: ldr x0, [x22]
+    .inst 0x94006536 // 0x0000a968: bl #0x23e40
+    .inst 0xaa0003e1 // 0x0000a96c: mov x1, x0
+    .inst 0xa9408ec2 // 0x0000a970: ldp x2, x3, [x22, #8]
+    .inst 0x90000128 // 0x0000a974: adrp x8, #0x2e000
+    .inst 0xb94b4108 // 0x0000a978: ldr w8, [x8, #0xb40]
+    .inst 0x90000129 // 0x0000a97c: adrp x9, #0x2e000
+    .inst 0xb94c8d29 // 0x0000a980: ldr w9, [x9, #0xc8c]
+    .inst 0x4a090108 // 0x0000a984: eor w8, w8, w9
+    .inst 0x529a42e9 // 0x0000a988: mov w9, #0xd217
+    .inst 0x72abeaa9 // 0x0000a98c: movk w9, #0x5f55, lsl #16
+    .inst 0x4a090116 // 0x0000a990: eor w22, w8, w9
+    .inst 0xaa1403e0 // 0x0000a994: mov x0, x20
+    .inst 0xaa1503e4 // 0x0000a998: mov x4, x21
+    .inst 0xaa1603e5 // 0x0000a99c: mov x5, x22
+    .inst 0xd2800006 // 0x0000a9a0: mov x6, #0
+    .inst 0x94000307 // 0x0000a9a4: bl #0xb5c0
+    .inst 0x90000128 // 0x0000a9a8: adrp x8, #0x2e000
+    .inst 0xb94b4508 // 0x0000a9ac: ldr w8, [x8, #0xb44]
+    .inst 0x90000129 // 0x0000a9b0: adrp x9, #0x2e000
+    .inst 0xb94c9129 // 0x0000a9b4: ldr w9, [x9, #0xc90]
+    .inst 0x4a090108 // 0x0000a9b8: eor w8, w8, w9
+    .inst 0x5296db09 // 0x0000a9bc: mov w9, #0xb6d8
+    .inst 0x72a68e89 // 0x0000a9c0: movk w9, #0x3474, lsl #16
+    .inst 0x4a090108 // 0x0000a9c4: eor w8, w8, w9
+    .inst 0x4a130109 // 0x0000a9c8: eor w9, w8, w19
+    .inst 0x9000012a // 0x0000a9cc: adrp x10, #0x2e000
+    .inst 0xb94b494a // 0x0000a9d0: ldr w10, [x10, #0xb48]
+    .inst 0x9000012b // 0x0000a9d4: adrp x11, #0x2e000
+    .inst 0xb94c956b // 0x0000a9d8: ldr w11, [x11, #0xc94]
+    .inst 0x4a0b014a // 0x0000a9dc: eor w10, w10, w11
+    .inst 0x528fe2cb // 0x0000a9e0: mov w11, #0x7f16
+    .inst 0x72bbd0eb // 0x0000a9e4: movk w11, #0xde87, lsl #16
+    .inst 0x4a0b014a // 0x0000a9e8: eor w10, w10, w11
+    .inst 0x4a08014a // 0x0000a9ec: eor w10, w10, w8
+    .inst 0x0a13014a // 0x0000a9f0: and w10, w10, w19
+    .inst 0x9000012b // 0x0000a9f4: adrp x11, #0x2e000
+    .inst 0xb94b4d6b // 0x0000a9f8: ldr w11, [x11, #0xb4c]
+    .inst 0x9000012c // 0x0000a9fc: adrp x12, #0x2e000
+    .inst 0xb94c998c // 0x0000aa00: ldr w12, [x12, #0xc98]
+    .inst 0x4a0c016b // 0x0000aa04: eor w11, w11, w12
+    .inst 0x528acaac // 0x0000aa08: mov w12, #0x5655
+    .inst 0x72b6814c // 0x0000aa0c: movk w12, #0xb40a, lsl #16
+    .inst 0x4a0c016b // 0x0000aa10: eor w11, w11, w12
+    .inst 0x0b0b0108 // 0x0000aa14: add w8, w8, w11
+    .inst 0x0b000108 // 0x0000aa18: add w8, w8, w0
+    .inst 0x0b0b0529 // 0x0000aa1c: add w9, w9, w11, lsl #1
+    .inst 0x4b090108 // 0x0000aa20: sub w8, w8, w9
+    .inst 0x1b162153 // 0x0000aa24: madd w19, w10, w22, w8
+    .inst 0x90000128 // 0x0000aa28: adrp x8, #0x2e000
+    .inst 0xf945a908 // 0x0000aa2c: ldr x8, [x8, #0xb50]
+    .inst 0x90000129 // 0x0000aa30: adrp x9, #0x2e000
+    .inst 0xf9465129 // 0x0000aa34: ldr x9, [x9, #0xca0]
+    .inst 0xca090108 // 0x0000aa38: eor x8, x8, x9
+    .inst 0xd294b429 // 0x0000aa3c: mov x9, #0xa5a1
+    .inst 0xf2bd8789 // 0x0000aa40: movk x9, #0xec3c, lsl #16
+    .inst 0xf2cced09 // 0x0000aa44: movk x9, #0x6768, lsl #32
+    .inst 0xf2f5db89 // 0x0000aa48: movk x9, #0xaedc, lsl #48
+    .inst 0xca090108 // 0x0000aa4c: eor x8, x8, x9
+    .inst 0x90000129 // 0x0000aa50: adrp x9, #0x2e000
+    .inst 0xf945ad29 // 0x0000aa54: ldr x9, [x9, #0xb58]
+    .inst 0x9000012a // 0x0000aa58: adrp x10, #0x2e000
+    .inst 0xf946554a // 0x0000aa5c: ldr x10, [x10, #0xca8]
+    .inst 0xca0a0129 // 0x0000aa60: eor x9, x9, x10
+    .inst 0xd29c9c0a // 0x0000aa64: mov x10, #0xe4e0
+    .inst 0xf2b5abaa // 0x0000aa68: movk x10, #0xad5d, lsl #16
+    .inst 0xf2c4a26a // 0x0000aa6c: movk x10, #0x2513, lsl #32
+    .inst 0xf2e5648a // 0x0000aa70: movk x10, #0x2b24, lsl #48
+    .inst 0xca0a0129 // 0x0000aa74: eor x9, x9, x10
+    .inst 0xca08012a // 0x0000aa78: eor x10, x9, x8
+    .inst 0x8a09014b // 0x0000aa7c: and x11, x10, x9
+    .inst 0x9000012c // 0x0000aa80: adrp x12, #0x2e000
+    .inst 0xf945b18c // 0x0000aa84: ldr x12, [x12, #0xb60]
+    .inst 0xf9465b2d // 0x0000aa88: ldr x13, [x25, #0xcb0]
+    .inst 0xca0d018c // 0x0000aa8c: eor x12, x12, x13
+    .inst 0xca1a018c // 0x0000aa90: eor x12, x12, x26
+    .inst 0xca09018d // 0x0000aa94: eor x13, x12, x9
+    .inst 0x8a0801a8 // 0x0000aa98: and x8, x13, x8
+    .inst 0x8a0a018a // 0x0000aa9c: and x10, x12, x10
+    .inst 0x8b0c016b // 0x0000aaa0: add x11, x11, x12
+    .inst 0xcb0a016a // 0x0000aaa4: sub x10, x11, x10
+    .inst 0x8b080148 // 0x0000aaa8: add x8, x10, x8
+    .inst 0xca17012a // 0x0000aaac: eor x10, x9, x23
+    .inst 0x8a0a010a // 0x0000aab0: and x10, x8, x10
+    .inst 0xca090108 // 0x0000aab4: eor x8, x8, x9
+    .inst 0x8a170108 // 0x0000aab8: and x8, x8, x23
+    .inst 0xcb0a0117 // 0x0000aabc: sub x23, x8, x10
+    .inst 0xf945b768 // 0x0000aac0: ldr x8, [x27, #0xb68]
+    .inst 0xf9465f89 // 0x0000aac4: ldr x9, [x28, #0xcb8]
+    .inst 0xca080128 // 0x0000aac8: eor x8, x9, x8
+    .inst 0xca170108 // 0x0000aacc: eor x8, x8, x23
+    .inst 0xeb18011f // 0x0000aad0: cmp x8, x24
+    .inst 0x54fff401 // 0x0000aad4: b.ne #0xa954
+    .inst 0xf85a83a8 // 0x0000aad8: ldur x8, [x29, #-0x58]
+    .inst 0xd00000e9 // 0x0000aadc: adrp x9, #0x28000
+    .inst 0xf941c929 // 0x0000aae0: ldr x9, [x9, #0x390]
+    .inst 0xf9400129 // 0x0000aae4: ldr x9, [x9]
+    .inst 0xeb08013f // 0x0000aae8: cmp x9, x8
+    .inst 0x54000141 // 0x0000aaec: b.ne #0xab14
+    .inst 0xaa1303e0 // 0x0000aaf0: mov x0, x19
+    .inst 0xd10143bf // 0x0000aaf4: sub sp, x29, #0x50
+    .inst 0xa9457bfd // 0x0000aaf8: ldp x29, x30, [sp, #0x50]
+    .inst 0xa9444ff4 // 0x0000aafc: ldp x20, x19, [sp, #0x40]
+    .inst 0xa94357f6 // 0x0000ab00: ldp x22, x21, [sp, #0x30]
+    .inst 0xa9425ff8 // 0x0000ab04: ldp x24, x23, [sp, #0x20]
+    .inst 0xa94167fa // 0x0000ab08: ldp x26, x25, [sp, #0x10]
+    .inst 0xa8c66ffc // 0x0000ab0c: ldp x28, x27, [sp], #0x60
+    .inst 0xd65f03c0 // 0x0000ab10: ret
+    .inst 0x94006459 // 0x0000ab14: bl #0x23c78

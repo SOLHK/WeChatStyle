@@ -1,0 +1,10 @@
+# Original FAT file bytes 0x28cc8..0x28db4; 236 bytes
+# Hex bytes are authoritative; comments are ignored.
+0c 00 00 80 01 00 00 00 98 78 00 00 f2 13 00 00 54 0f fe ff 00 00 00 00 0c 00 00 80 0f 00 00 00
+c8 76 00 00 9d 13 00 00 10 f3 fd ff 2c 75 00 00 bb 13 00 00 7c fd fd ff 28 75 00 00 b7 13 00 00
+d8 07 fe ff ac 78 00 00 a3 13 00 00 80 0a fe ff c0 75 00 00 aa 13 00 00 1c 0c fe ff dc 78 00 00
+93 13 00 00 20 0c fe ff d8 78 00 00 92 13 00 00 28 0c fe ff d4 78 00 00 7b 13 00 00 2c 0c fe ff
+d0 78 00 00 7a 13 00 00 34 0c fe ff cc 78 00 00 63 13 00 00 38 0c fe ff 38 76 00 00 6a 13 00 00
+30 0e fe ff 8c 77 00 00 66 13 00 00 34 0e fe ff b0 78 00 00 65 13 00 00 38 0e fe ff ac 78 00 00
+61 13 00 00 3c 0e fe ff a8 78 00 00 1f 13 00 00 40 0e fe ff 00 00 00 00 0c 00 00 80 01 00 00 00
+b8 74 00 00 1a 13 00 00 10 0f fe ff

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-04",
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "original_bytes": 469440,
+  "lossless_rebuild_matches_original": true,
+  "arm64_function_starts": 87,
+  "arm64e_function_starts": 88,
+  "raw_decompile_completed": 87,
+  "final_decompile_completed": 87,
+  "decoded_string_calls": 75,
+  "linked_cfstrings": 34,
+  "semantic_source_files": 5,
+  "objective_c_arm64_compile": "passed",
+  "objective_c_arm64_link": "passed",
+  "objective_c_arm64e_compile": "passed",
+  "objective_c_arm64e_windows_link": "failed - ld64.lld does not support the authenticated relocations emitted by this arm64e toolchain",
+  "objective_c_arm64_sha256": "22d9f79de6ea3194df277e84a744e8fb76b51767d9ba9a9fe26b736b56df2c60",
+  "geometry_emulator_vectors": 2049,
+  "geometry_emulator_mismatches": 0,
+  "device_test": "not run - no connected WeChat device test environment",
+  "theos_package_test": "not run"
+}

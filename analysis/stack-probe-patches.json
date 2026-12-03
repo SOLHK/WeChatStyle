@@ -1,0 +1,307 @@
+[
+  {
+    "address": 16628,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 16656,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 19176,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 22024,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 24384,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 24444,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 24504,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 28616,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 32128,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 34864,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 42268,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 42308,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 44436,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 44468,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 44496,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 44524,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 47072,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 55404,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 55436,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 57608,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 57636,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 59312,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 59344,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 59380,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 59408,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 59436,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 73356,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 73384,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 81652,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 81680,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84512,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84548,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84576,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84608,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84644,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84680,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84712,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84756,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 84800,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 94476,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 94512,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 98184,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 98212,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 103544,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 103572,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108496,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108556,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108588,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108656,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108684,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108712,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 108756,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 125860,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 125892,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 125952,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 125984,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 139220,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 139248,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 139280,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 142436,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  },
+  {
+    "address": 142464,
+    "original": "00023fd6",
+    "reason": "__chkstk_darwin stack-probe call; analysis-only NOP prevents false register clobbers"
+  }
+]

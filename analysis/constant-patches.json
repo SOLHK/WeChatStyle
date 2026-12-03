@@ -1,0 +1,3894 @@
+[
+  {
+    "address": 16512,
+    "value": 135,
+    "instruction": 1384124650,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 16544,
+    "value": 14,
+    "instruction": 3531604421,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 16564,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 16600,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 16936,
+    "value": 26,
+    "instruction": 3531604820,
+    "original": "140109ca",
+    "register": "x20"
+  },
+  {
+    "address": 17028,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 17032,
+    "value": 1,
+    "instruction": 1384120361,
+    "original": "29010052",
+    "register": "w9"
+  },
+  {
+    "address": 17100,
+    "value": 6,
+    "instruction": 3531604162,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 17368,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 19160,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 22008,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "2c010a4a",
+    "register": "w12"
+  },
+  {
+    "address": 23852,
+    "value": 204,
+    "instruction": 1384126858,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 23884,
+    "value": 7,
+    "instruction": 3531604197,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 23904,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 24368,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 24428,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 24488,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 24720,
+    "value": 2,
+    "instruction": 3531604035,
+    "original": "030109ca",
+    "register": "x3"
+  },
+  {
+    "address": 24780,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 26768,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 27436,
+    "value": 171,
+    "instruction": 1384125812,
+    "original": "54010b4a",
+    "register": "w20"
+  },
+  {
+    "address": 27468,
+    "value": 11,
+    "instruction": 3531604325,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 27488,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "8602134a",
+    "register": "w6"
+  },
+  {
+    "address": 27556,
+    "value": 29,
+    "instruction": 3531604901,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 27576,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "8602134a",
+    "register": "w6"
+  },
+  {
+    "address": 27636,
+    "value": 115,
+    "instruction": 1384124010,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 27668,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 27688,
+    "value": 2,
+    "instruction": 1384120390,
+    "original": "4601144a",
+    "register": "w6"
+  },
+  {
+    "address": 27748,
+    "value": 67,
+    "instruction": 1384122474,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 27780,
+    "value": 22,
+    "instruction": 3531604677,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 27800,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 27860,
+    "value": 118,
+    "instruction": 1384124106,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 27888,
+    "value": 22,
+    "instruction": 3531604677,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 27908,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "4601144a",
+    "register": "w6"
+  },
+  {
+    "address": 27968,
+    "value": 175,
+    "instruction": 1384125930,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 27996,
+    "value": 27,
+    "instruction": 3531604837,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28016,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "4601134a",
+    "register": "w6"
+  },
+  {
+    "address": 28076,
+    "value": 216,
+    "instruction": 1384127242,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 28108,
+    "value": 8,
+    "instruction": 3531604229,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28128,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 28188,
+    "value": 137,
+    "instruction": 1384124714,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 28220,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28240,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 28300,
+    "value": 244,
+    "instruction": 1384128138,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 28332,
+    "value": 21,
+    "instruction": 3531604645,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28352,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 28412,
+    "value": 238,
+    "instruction": 1384127955,
+    "original": "53010b4a",
+    "register": "w19"
+  },
+  {
+    "address": 28444,
+    "value": 27,
+    "instruction": 3531604837,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28464,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 28532,
+    "value": 30,
+    "instruction": 3531604933,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 28552,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 28588,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 28952,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "c502174a",
+    "register": "w5"
+  },
+  {
+    "address": 29000,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "c502174a",
+    "register": "w5"
+  },
+  {
+    "address": 29304,
+    "value": 2,
+    "instruction": 1384120412,
+    "original": "1c01094a",
+    "register": "w28"
+  },
+  {
+    "address": 29652,
+    "value": 26,
+    "instruction": 3531604823,
+    "original": "170109ca",
+    "register": "x23"
+  },
+  {
+    "address": 29740,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 29784,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 29840,
+    "value": 1,
+    "instruction": 1384120362,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 29872,
+    "value": 4294967295,
+    "instruction": 310378507,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 29996,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 30040,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 30076,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 30108,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 30112,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "6c010a4a",
+    "register": "w12"
+  },
+  {
+    "address": 30116,
+    "value": 4294967294,
+    "instruction": 310378536,
+    "original": "6801084a",
+    "register": "w8"
+  },
+  {
+    "address": 30152,
+    "value": 2,
+    "instruction": 1384120394,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 30260,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 30304,
+    "value": 4294967295,
+    "instruction": 310378505,
+    "original": "0901094a",
+    "register": "w9"
+  },
+  {
+    "address": 30340,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 30344,
+    "value": 4294967295,
+    "instruction": 310378507,
+    "original": "4b01094a",
+    "register": "w11"
+  },
+  {
+    "address": 30376,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 30384,
+    "value": 4294967294,
+    "instruction": 310378540,
+    "original": "8c01094a",
+    "register": "w12"
+  },
+  {
+    "address": 30520,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 30564,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 30636,
+    "value": 4294967294,
+    "instruction": 310378538,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 30680,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010b4a",
+    "register": "w9"
+  },
+  {
+    "address": 31476,
+    "value": 40,
+    "instruction": 1384121619,
+    "original": "53010b4a",
+    "register": "w19"
+  },
+  {
+    "address": 31508,
+    "value": 34,
+    "instruction": 3531605061,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 31528,
+    "value": 5,
+    "instruction": 1384120486,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 31588,
+    "value": 243,
+    "instruction": 1384128106,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 31620,
+    "value": 14,
+    "instruction": 3531604421,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 31640,
+    "value": 4294967047,
+    "instruction": 310386438,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 31708,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 31728,
+    "value": 5,
+    "instruction": 1384120486,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 31788,
+    "value": 185,
+    "instruction": 1384126250,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 31820,
+    "value": 33,
+    "instruction": 3531605029,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 31840,
+    "value": 4294967043,
+    "instruction": 310386566,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 31900,
+    "value": 185,
+    "instruction": 1384126250,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 31932,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 31952,
+    "value": 4294967047,
+    "instruction": 310386438,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 32012,
+    "value": 93,
+    "instruction": 1384123306,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 32044,
+    "value": 18,
+    "instruction": 3531604549,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 32064,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 32100,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 32220,
+    "value": 26,
+    "instruction": 3531604821,
+    "original": "150109ca",
+    "register": "x21"
+  },
+  {
+    "address": 32348,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 32432,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 32476,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 32512,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 32544,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 32656,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 32704,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 32888,
+    "value": 6,
+    "instruction": 1384120522,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 32916,
+    "value": 20,
+    "instruction": 3531604613,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 32936,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "46010052",
+    "register": "w6"
+  },
+  {
+    "address": 32996,
+    "value": 101,
+    "instruction": 1384123562,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 33028,
+    "value": 12,
+    "instruction": 3531604357,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33048,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 33108,
+    "value": 121,
+    "instruction": 1384124202,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 33136,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33156,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "460d1d52",
+    "register": "w6"
+  },
+  {
+    "address": 33216,
+    "value": 10,
+    "instruction": 1384120650,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 33248,
+    "value": 28,
+    "instruction": 3531604869,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33268,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 33328,
+    "value": 58,
+    "instruction": 1384122198,
+    "original": "56010b4a",
+    "register": "w22"
+  },
+  {
+    "address": 33356,
+    "value": 17,
+    "instruction": 3531604517,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33376,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "c60e1e52",
+    "register": "w6"
+  },
+  {
+    "address": 33436,
+    "value": 102,
+    "instruction": 1384123603,
+    "original": "1301094a",
+    "register": "w19"
+  },
+  {
+    "address": 33468,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "e50218ca",
+    "register": "x5"
+  },
+  {
+    "address": 33488,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 33548,
+    "value": 231,
+    "instruction": 1384127722,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 33580,
+    "value": 33,
+    "instruction": 3531605029,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33600,
+    "value": 4294967043,
+    "instruction": 310386566,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 33668,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33688,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "c60e1e52",
+    "register": "w6"
+  },
+  {
+    "address": 33748,
+    "value": 178,
+    "instruction": 1384126041,
+    "original": "59010b4a",
+    "register": "w25"
+  },
+  {
+    "address": 33780,
+    "value": 38,
+    "instruction": 3531605189,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33800,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "26031a4a",
+    "register": "w6"
+  },
+  {
+    "address": 33860,
+    "value": 196,
+    "instruction": 1384126613,
+    "original": "55010b4a",
+    "register": "w21"
+  },
+  {
+    "address": 33888,
+    "value": 12,
+    "instruction": 3531604357,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33908,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "a6661a52",
+    "register": "w6"
+  },
+  {
+    "address": 33976,
+    "value": 19,
+    "instruction": 3531604581,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 33996,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "a6661a52",
+    "register": "w6"
+  },
+  {
+    "address": 34056,
+    "value": 190,
+    "instruction": 1384126427,
+    "original": "5b010b4a",
+    "register": "w27"
+  },
+  {
+    "address": 34088,
+    "value": 29,
+    "instruction": 3531604901,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34108,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "66031c4a",
+    "register": "w6"
+  },
+  {
+    "address": 34176,
+    "value": 30,
+    "instruction": 3531604933,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34196,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "c60e1e52",
+    "register": "w6"
+  },
+  {
+    "address": 34228,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "e50218ca",
+    "register": "x5"
+  },
+  {
+    "address": 34248,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 34308,
+    "value": 234,
+    "instruction": 1384127818,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 34340,
+    "value": 35,
+    "instruction": 3531605093,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34360,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 34428,
+    "value": 13,
+    "instruction": 3531604389,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34448,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "26031a4a",
+    "register": "w6"
+  },
+  {
+    "address": 34516,
+    "value": 73,
+    "instruction": 3531606309,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34536,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 34604,
+    "value": 9,
+    "instruction": 3531604261,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34624,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "66031c4a",
+    "register": "w6"
+  },
+  {
+    "address": 34692,
+    "value": 21,
+    "instruction": 3531604645,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34712,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "a6661a52",
+    "register": "w6"
+  },
+  {
+    "address": 34780,
+    "value": 11,
+    "instruction": 3531604325,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 34800,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 34836,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 34952,
+    "value": 2,
+    "instruction": 1384120404,
+    "original": "1401094a",
+    "register": "w20"
+  },
+  {
+    "address": 35056,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 35104,
+    "value": 4294967295,
+    "instruction": 310378522,
+    "original": "1a01094a",
+    "register": "w26"
+  },
+  {
+    "address": 35140,
+    "value": 1,
+    "instruction": 1384120380,
+    "original": "1c01094a",
+    "register": "w28"
+  },
+  {
+    "address": 35144,
+    "value": 4294967294,
+    "instruction": 310378536,
+    "original": "88031a4a",
+    "register": "w8"
+  },
+  {
+    "address": 35176,
+    "value": 0,
+    "instruction": 1384120339,
+    "original": "33010a4a",
+    "register": "w19"
+  },
+  {
+    "address": 35188,
+    "value": 0,
+    "instruction": 1384120344,
+    "original": "18011a4a",
+    "register": "w24"
+  },
+  {
+    "address": 35252,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 35400,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 35448,
+    "value": 4294967295,
+    "instruction": 310378505,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 35524,
+    "value": 4294967294,
+    "instruction": 310378539,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 35536,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010c4a",
+    "register": "w10"
+  },
+  {
+    "address": 35648,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 35692,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 35744,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 35780,
+    "value": 4294967294,
+    "instruction": 310378539,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 35804,
+    "value": 4294967295,
+    "instruction": 310378507,
+    "original": "4b01084a",
+    "register": "w11"
+  },
+  {
+    "address": 35860,
+    "value": 2,
+    "instruction": 1384120405,
+    "original": "1501094a",
+    "register": "w21"
+  },
+  {
+    "address": 35924,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 35960,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 35992,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 36084,
+    "value": 2,
+    "instruction": 1384120405,
+    "original": "1501094a",
+    "register": "w21"
+  },
+  {
+    "address": 36156,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 36176,
+    "value": 4294967293,
+    "instruction": 310378571,
+    "original": "0b01154a",
+    "register": "w11"
+  },
+  {
+    "address": 36288,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 36328,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 36360,
+    "value": 4294967295,
+    "instruction": 310378505,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 36364,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "2a01084a",
+    "register": "w10"
+  },
+  {
+    "address": 36476,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 36516,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 36552,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 36592,
+    "value": 4294967293,
+    "instruction": 310378572,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 36652,
+    "value": 1,
+    "instruction": 1384120362,
+    "original": "4a010c4a",
+    "register": "w10"
+  },
+  {
+    "address": 36780,
+    "value": 4,
+    "instruction": 1384120453,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 36824,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 36860,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 36892,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 36944,
+    "value": 2,
+    "instruction": 1384120393,
+    "original": "29010b4a",
+    "register": "w9"
+  },
+  {
+    "address": 37060,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 37100,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 37680,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 37824,
+    "value": 1,
+    "instruction": 1384120362,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 37916,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 37996,
+    "value": 2,
+    "instruction": 1384120394,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 38128,
+    "value": 26,
+    "instruction": 3531604820,
+    "original": "140109ca",
+    "register": "x20"
+  },
+  {
+    "address": 38692,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 39060,
+    "value": 7,
+    "instruction": 1384120549,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 39364,
+    "value": 7,
+    "instruction": 1384120549,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 39692,
+    "value": 2,
+    "instruction": 1384120389,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 39736,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 39772,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 39812,
+    "value": 2,
+    "instruction": 1384120396,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 39856,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "6b010d4a",
+    "register": "w11"
+  },
+  {
+    "address": 39952,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 39992,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 40028,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 40136,
+    "value": 2,
+    "instruction": 1384120393,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 40232,
+    "value": 2,
+    "instruction": 1384120403,
+    "original": "1301094a",
+    "register": "w19"
+  },
+  {
+    "address": 40340,
+    "value": 0,
+    "instruction": 1384120342,
+    "original": "76010c4a",
+    "register": "w22"
+  },
+  {
+    "address": 40384,
+    "value": 4294967295,
+    "instruction": 310378521,
+    "original": "59010b4a",
+    "register": "w25"
+  },
+  {
+    "address": 40520,
+    "value": 1,
+    "instruction": 1384120377,
+    "original": "1901094a",
+    "register": "w25"
+  },
+  {
+    "address": 40604,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 40644,
+    "value": 4294967295,
+    "instruction": 310378504,
+    "original": "2805084a",
+    "register": "w8"
+  },
+  {
+    "address": 41168,
+    "value": 89,
+    "instruction": 1384123178,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 41200,
+    "value": 7,
+    "instruction": 3531604197,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 41220,
+    "value": 2,
+    "instruction": 1384120390,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 41280,
+    "value": 181,
+    "instruction": 1384126122,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 41312,
+    "value": 11,
+    "instruction": 3531604325,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 41332,
+    "value": 4294967047,
+    "instruction": 310386438,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 41392,
+    "value": 137,
+    "instruction": 1384124714,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 41424,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 41444,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 41504,
+    "value": 163,
+    "instruction": 1384125546,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 41536,
+    "value": 17,
+    "instruction": 3531604517,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 41556,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 41616,
+    "value": 14,
+    "instruction": 1384120789,
+    "original": "1501094a",
+    "register": "w21"
+  },
+  {
+    "address": 41644,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "650214ca",
+    "register": "x5"
+  },
+  {
+    "address": 41664,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "a60e0052",
+    "register": "w6"
+  },
+  {
+    "address": 41696,
+    "value": 2,
+    "instruction": 3531604037,
+    "original": "650214ca",
+    "register": "x5"
+  },
+  {
+    "address": 41716,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "a60e0052",
+    "register": "w6"
+  },
+  {
+    "address": 41776,
+    "value": 119,
+    "instruction": 1384124147,
+    "original": "53010b4a",
+    "register": "w19"
+  },
+  {
+    "address": 41808,
+    "value": 19,
+    "instruction": 3531604581,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 41828,
+    "value": 3,
+    "instruction": 1384120422,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 41896,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "a50216ca",
+    "register": "x5"
+  },
+  {
+    "address": 41916,
+    "value": 3,
+    "instruction": 1384120422,
+    "original": "6602144a",
+    "register": "w6"
+  },
+  {
+    "address": 41940,
+    "value": 246,
+    "instruction": 1384128200,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 41972,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "a50216ca",
+    "register": "x5"
+  },
+  {
+    "address": 41992,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "0601094a",
+    "register": "w6"
+  },
+  {
+    "address": 42052,
+    "value": 178,
+    "instruction": 1384126026,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 42084,
+    "value": 37,
+    "instruction": 3531605157,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 42104,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 42164,
+    "value": 19,
+    "instruction": 1384120938,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 42196,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 42216,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 42252,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 42400,
+    "value": 26,
+    "instruction": 3531604822,
+    "original": "160109ca",
+    "register": "x22"
+  },
+  {
+    "address": 43028,
+    "value": 128,
+    "instruction": 3531608066,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 43088,
+    "value": 2,
+    "instruction": 3531604034,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 43248,
+    "value": 3,
+    "instruction": 1384120421,
+    "original": "0501094a",
+    "register": "w5"
+  },
+  {
+    "address": 43408,
+    "value": 2,
+    "instruction": 1384120406,
+    "original": "1601094a",
+    "register": "w22"
+  },
+  {
+    "address": 43496,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 43536,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 43596,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 43636,
+    "value": 18446744073709551615,
+    "instruction": 2457862153,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 43640,
+    "value": 18446744073709551614,
+    "instruction": 2457862186,
+    "original": "2a0108ca",
+    "register": "x10"
+  },
+  {
+    "address": 43904,
+    "value": 160,
+    "instruction": 1384125450,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 43936,
+    "value": 77,
+    "instruction": 3531606437,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 43956,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 44416,
+    "value": 1,
+    "instruction": 1384120365,
+    "original": "0d01094a",
+    "register": "w13"
+  },
+  {
+    "address": 44836,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 45564,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 45752,
+    "value": 0,
+    "instruction": 3531603976,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 45792,
+    "value": 1,
+    "instruction": 3531604009,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 45796,
+    "value": 1,
+    "instruction": 3531604010,
+    "original": "2a0108ca",
+    "register": "x10"
+  },
+  {
+    "address": 45836,
+    "value": 18446744073709551615,
+    "instruction": 2457862155,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 45840,
+    "value": 18446744073709551614,
+    "instruction": 2457862185,
+    "original": "690109ca",
+    "register": "x9"
+  },
+  {
+    "address": 45928,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 46056,
+    "value": 18446744073709551615,
+    "instruction": 2457862152,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 46100,
+    "value": 0,
+    "instruction": 3531603978,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 46140,
+    "value": 1,
+    "instruction": 3531604011,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 46200,
+    "value": 2,
+    "instruction": 3531604045,
+    "original": "ad010eca",
+    "register": "x13"
+  },
+  {
+    "address": 46268,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 46968,
+    "value": 72,
+    "instruction": 1384122634,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 47000,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 47020,
+    "value": 5,
+    "instruction": 1384120486,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 47056,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 47668,
+    "value": 128,
+    "instruction": 3531608066,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 48296,
+    "value": 2,
+    "instruction": 1384120385,
+    "original": "0101094a",
+    "register": "w1"
+  },
+  {
+    "address": 48300,
+    "value": 128,
+    "instruction": 3531608067,
+    "original": "43010bca",
+    "register": "x3"
+  },
+  {
+    "address": 49160,
+    "value": 18446744073709551614,
+    "instruction": 2457862176,
+    "original": "000109ca",
+    "register": "x0"
+  },
+  {
+    "address": 49220,
+    "value": 18446744073709551614,
+    "instruction": 2457862176,
+    "original": "000109ca",
+    "register": "x0"
+  },
+  {
+    "address": 49944,
+    "value": 75,
+    "instruction": 1384122730,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 49976,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 49996,
+    "value": 5,
+    "instruction": 1384120486,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 50056,
+    "value": 95,
+    "instruction": 1384123370,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 50088,
+    "value": 16,
+    "instruction": 3531604485,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 50108,
+    "value": 3,
+    "instruction": 1384120422,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 53628,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 55380,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "2c010a4a",
+    "register": "w12"
+  },
+  {
+    "address": 57592,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 57792,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 58736,
+    "value": 18446744073709551614,
+    "instruction": 2457862184,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 58792,
+    "value": 0,
+    "instruction": 3531603979,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 58820,
+    "value": 18446744073709551615,
+    "instruction": 2457862153,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 58828,
+    "value": 1,
+    "instruction": 3531604010,
+    "original": "0a0109ca",
+    "register": "x10"
+  },
+  {
+    "address": 58856,
+    "value": 0,
+    "instruction": 3531603977,
+    "original": "690109ca",
+    "register": "x9"
+  },
+  {
+    "address": 58936,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 59292,
+    "value": 1,
+    "instruction": 1384120365,
+    "original": "0d01094a",
+    "register": "w13"
+  },
+  {
+    "address": 60212,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 61188,
+    "value": 1,
+    "instruction": 3531604003,
+    "original": "030109ca",
+    "register": "x3"
+  },
+  {
+    "address": 61260,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 61964,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 62156,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "ab010052",
+    "register": "w11"
+  },
+  {
+    "address": 62160,
+    "value": 1,
+    "instruction": 1384120362,
+    "original": "2a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 62340,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 62392,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 62528,
+    "value": 1,
+    "instruction": 3531604009,
+    "original": "090109ca",
+    "register": "x9"
+  },
+  {
+    "address": 62568,
+    "value": 18446744073709551615,
+    "instruction": 2457862154,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 62588,
+    "value": 18446744073709551614,
+    "instruction": 2457862184,
+    "original": "08010bca",
+    "register": "x8"
+  },
+  {
+    "address": 62632,
+    "value": 18446744073709551615,
+    "instruction": 2457862155,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 62680,
+    "value": 0,
+    "instruction": 3531603976,
+    "original": "08010aca",
+    "register": "x8"
+  },
+  {
+    "address": 62828,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 63180,
+    "value": 120,
+    "instruction": 1384124170,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 63208,
+    "value": 19,
+    "instruction": 3531604581,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 63228,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "46151f52",
+    "register": "w6"
+  },
+  {
+    "address": 63292,
+    "value": 163,
+    "instruction": 1384125546,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 63324,
+    "value": 28,
+    "instruction": 3531604869,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 63344,
+    "value": 4294967047,
+    "instruction": 310386438,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 63408,
+    "value": 189,
+    "instruction": 1384126378,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 63440,
+    "value": 18,
+    "instruction": 3531604549,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 63460,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 65996,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 66028,
+    "value": 4294967295,
+    "instruction": 310378505,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 66032,
+    "value": 4294967294,
+    "instruction": 310378538,
+    "original": "2a01084a",
+    "register": "w10"
+  },
+  {
+    "address": 66068,
+    "value": 4294967293,
+    "instruction": 310378572,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 66104,
+    "value": 0,
+    "instruction": 1384120332,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 66108,
+    "value": 4294967295,
+    "instruction": 310378509,
+    "original": "8d01094a",
+    "register": "w13"
+  },
+  {
+    "address": 66184,
+    "value": 3,
+    "instruction": 1384120425,
+    "original": "29010b4a",
+    "register": "w9"
+  },
+  {
+    "address": 67364,
+    "value": 237,
+    "instruction": 1384127914,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 67396,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 67416,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 67476,
+    "value": 52,
+    "instruction": 1384121994,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 67508,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 67528,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 68212,
+    "value": 0,
+    "instruction": 1384120321,
+    "original": "0101094a",
+    "register": "w1"
+  },
+  {
+    "address": 68548,
+    "value": 18,
+    "instruction": 3531604546,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 68596,
+    "value": 0,
+    "instruction": 3531603971,
+    "original": "030109ca",
+    "register": "x3"
+  },
+  {
+    "address": 71032,
+    "value": 119,
+    "instruction": 1384124138,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 71064,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 71084,
+    "value": 3,
+    "instruction": 1384120422,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 71144,
+    "value": 250,
+    "instruction": 1384128330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 71172,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 71192,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "46711d52",
+    "register": "w6"
+  },
+  {
+    "address": 71532,
+    "value": 0,
+    "instruction": 3531603970,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 72376,
+    "value": 181,
+    "instruction": 1384126122,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 72408,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 72428,
+    "value": 4294967045,
+    "instruction": 310386502,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 72488,
+    "value": 157,
+    "instruction": 1384125354,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 72520,
+    "value": 22,
+    "instruction": 3531604677,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 72540,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 72600,
+    "value": 29,
+    "instruction": 1384121258,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 72628,
+    "value": 13,
+    "instruction": 3531604389,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 72648,
+    "value": 5,
+    "instruction": 1384120486,
+    "original": "46051d52",
+    "register": "w6"
+  },
+  {
+    "address": 72708,
+    "value": 150,
+    "instruction": 1384125130,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 72740,
+    "value": 6,
+    "instruction": 3531604165,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 72760,
+    "value": 4294967043,
+    "instruction": 310386566,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 72820,
+    "value": 135,
+    "instruction": 1384124650,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 72852,
+    "value": 7,
+    "instruction": 3531604197,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 72872,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 74984,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 74988,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "08010052",
+    "register": "w8"
+  },
+  {
+    "address": 75172,
+    "value": 2,
+    "instruction": 1384120394,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 75208,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 75276,
+    "value": 5,
+    "instruction": 1384120488,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 75748,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "6b010f4a",
+    "register": "w11"
+  },
+  {
+    "address": 75848,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 75896,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 76028,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 76724,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 77944,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 79096,
+    "value": 0,
+    "instruction": 1384120321,
+    "original": "0101094a",
+    "register": "w1"
+  },
+  {
+    "address": 79864,
+    "value": 0,
+    "instruction": 3531603971,
+    "original": "030109ca",
+    "register": "x3"
+  },
+  {
+    "address": 81636,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 81732,
+    "value": 3,
+    "instruction": 1384120424,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 82468,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 82588,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 82624,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 82664,
+    "value": 2,
+    "instruction": 1384120396,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 82712,
+    "value": 4294967294,
+    "instruction": 310378541,
+    "original": "ad010e4a",
+    "register": "w13"
+  },
+  {
+    "address": 83904,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 83944,
+    "value": 18446744073709551615,
+    "instruction": 2457862153,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 83948,
+    "value": 18446744073709551614,
+    "instruction": 2457862186,
+    "original": "2a0108ca",
+    "register": "x10"
+  },
+  {
+    "address": 84012,
+    "value": 18446744073709551614,
+    "instruction": 2457862187,
+    "original": "8b010bca",
+    "register": "x11"
+  },
+  {
+    "address": 84052,
+    "value": 0,
+    "instruction": 3531603980,
+    "original": "8c010dca",
+    "register": "x12"
+  },
+  {
+    "address": 84056,
+    "value": 18446744073709551615,
+    "instruction": 2457862153,
+    "original": "890109ca",
+    "register": "x9"
+  },
+  {
+    "address": 84228,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 84492,
+    "value": 1,
+    "instruction": 1384120365,
+    "original": "0d01094a",
+    "register": "w13"
+  },
+  {
+    "address": 84944,
+    "value": 0,
+    "instruction": 1384120329,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 85616,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 85748,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 88508,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 88680,
+    "value": 154,
+    "instruction": 1384125256,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 88688,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 89556,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 90964,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 93748,
+    "value": 108,
+    "instruction": 1384123784,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 93756,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 94456,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 94568,
+    "value": 0,
+    "instruction": 1384120321,
+    "original": "0101094a",
+    "register": "w1"
+  },
+  {
+    "address": 97544,
+    "value": 125,
+    "instruction": 1384124330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 97576,
+    "value": 15,
+    "instruction": 3531604453,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 97596,
+    "value": 7,
+    "instruction": 1384120550,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 97656,
+    "value": 54,
+    "instruction": 1384122058,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 97688,
+    "value": 24,
+    "instruction": 3531604741,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 97708,
+    "value": 3,
+    "instruction": 1384120422,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 98168,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 100160,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 100572,
+    "value": 4294967295,
+    "instruction": 310378506,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 100584,
+    "value": 4294967294,
+    "instruction": 310378537,
+    "original": "29010b4a",
+    "register": "w9"
+  },
+  {
+    "address": 100588,
+    "value": 1,
+    "instruction": 1384120361,
+    "original": "29010a4a",
+    "register": "w9"
+  },
+  {
+    "address": 102292,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 103528,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 104236,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 106052,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 106100,
+    "value": 18446744073709551615,
+    "instruction": 2457862154,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 106152,
+    "value": 2,
+    "instruction": 3531604044,
+    "original": "8c010dca",
+    "register": "x12"
+  },
+  {
+    "address": 106156,
+    "value": 18446744073709551613,
+    "instruction": 2457862221,
+    "original": "8d010aca",
+    "register": "x13"
+  },
+  {
+    "address": 106468,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 106724,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 107944,
+    "value": 242,
+    "instruction": 1384128074,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 107976,
+    "value": 17,
+    "instruction": 3531604517,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 107996,
+    "value": 4294967047,
+    "instruction": 310386438,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 108056,
+    "value": 129,
+    "instruction": 1384124458,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 108088,
+    "value": 17,
+    "instruction": 3531604517,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 108108,
+    "value": 4294967044,
+    "instruction": 310386534,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 108168,
+    "value": 171,
+    "instruction": 1384125802,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 108200,
+    "value": 15,
+    "instruction": 3531604453,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 108220,
+    "value": 4294967042,
+    "instruction": 310386598,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 108280,
+    "value": 99,
+    "instruction": 1384123498,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 108312,
+    "value": 10,
+    "instruction": 3531604293,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 108332,
+    "value": 6,
+    "instruction": 1384120518,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 108392,
+    "value": 145,
+    "instruction": 1384124970,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 108424,
+    "value": 6,
+    "instruction": 3531604165,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 108444,
+    "value": 4294967046,
+    "instruction": 310386470,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 108480,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 108540,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 108636,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "0c01094a",
+    "register": "w12"
+  },
+  {
+    "address": 108988,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 111596,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 111912,
+    "value": 18446744073709551615,
+    "instruction": 2457862152,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 111992,
+    "value": 1,
+    "instruction": 3531604009,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 112072,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 112524,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 112788,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 113576,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 114544,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 114628,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 115780,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 118256,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 118384,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 118424,
+    "value": 0,
+    "instruction": 3531603977,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 118428,
+    "value": 1,
+    "instruction": 3531604009,
+    "original": "290108ca",
+    "register": "x9"
+  },
+  {
+    "address": 119704,
+    "value": 18446744073709551615,
+    "instruction": 2457862153,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 119748,
+    "value": 0,
+    "instruction": 3531603979,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 119880,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 121824,
+    "value": 4,
+    "instruction": 3531604098,
+    "original": "020109ca",
+    "register": "x2"
+  },
+  {
+    "address": 125088,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 125636,
+    "value": 249,
+    "instruction": 1384128298,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 125664,
+    "value": 11,
+    "instruction": 3531604325,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 125684,
+    "value": 4294967041,
+    "instruction": 310386630,
+    "original": "46711d52",
+    "register": "w6"
+  },
+  {
+    "address": 125752,
+    "value": 81,
+    "instruction": 1384122922,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 125784,
+    "value": 11,
+    "instruction": 3531604325,
+    "original": "050109ca",
+    "register": "x5"
+  },
+  {
+    "address": 125804,
+    "value": 1,
+    "instruction": 1384120358,
+    "original": "46010b4a",
+    "register": "w6"
+  },
+  {
+    "address": 125844,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 125936,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 126232,
+    "value": 47,
+    "instruction": 1384121832,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 126240,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 126748,
+    "value": 18446744073709551615,
+    "instruction": 2457862154,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 126796,
+    "value": 2,
+    "instruction": 3531604044,
+    "original": "8c010dca",
+    "register": "x12"
+  },
+  {
+    "address": 126836,
+    "value": 0,
+    "instruction": 3531603981,
+    "original": "ad010eca",
+    "register": "x13"
+  },
+  {
+    "address": 126912,
+    "value": 2,
+    "instruction": 3531604041,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 129720,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 131020,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 131204,
+    "value": 0,
+    "instruction": 3531603978,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 131244,
+    "value": 1,
+    "instruction": 3531604011,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 131292,
+    "value": 18446744073709551615,
+    "instruction": 2457862154,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 132116,
+    "value": 2,
+    "instruction": 3531604042,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 132180,
+    "value": 1,
+    "instruction": 3531604010,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 132220,
+    "value": 0,
+    "instruction": 3531603979,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 132284,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 133016,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 133232,
+    "value": 139,
+    "instruction": 1384124776,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 133240,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 135156,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "6b010052",
+    "register": "w11"
+  },
+  {
+    "address": 135160,
+    "value": 1,
+    "instruction": 1384120364,
+    "original": "4c010b4a",
+    "register": "w12"
+  },
+  {
+    "address": 135276,
+    "value": 0,
+    "instruction": 1384120331,
+    "original": "6b010052",
+    "register": "w11"
+  },
+  {
+    "address": 135280,
+    "value": 1,
+    "instruction": 1384120362,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 135380,
+    "value": 84,
+    "instruction": 1384123016,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 135388,
+    "value": 0,
+    "instruction": 1384120328,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 135676,
+    "value": 18446744073709551615,
+    "instruction": 2457862152,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 135716,
+    "value": 0,
+    "instruction": 3531603977,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 135764,
+    "value": 2,
+    "instruction": 3531604041,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 136164,
+    "value": 0,
+    "instruction": 3531603968,
+    "original": "000109ca",
+    "register": "x0"
+  },
+  {
+    "address": 136636,
+    "value": 18446744073709551615,
+    "instruction": 2457862152,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 136680,
+    "value": 2,
+    "instruction": 3531604042,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 136728,
+    "value": 1,
+    "instruction": 3531604011,
+    "original": "6b010cca",
+    "register": "x11"
+  },
+  {
+    "address": 136732,
+    "value": 18446744073709551614,
+    "instruction": 2457862188,
+    "original": "6c0108ca",
+    "register": "x12"
+  },
+  {
+    "address": 136796,
+    "value": 18446744073709551614,
+    "instruction": 2457862188,
+    "original": "8c010dca",
+    "register": "x12"
+  },
+  {
+    "address": 136816,
+    "value": 1,
+    "instruction": 3531604012,
+    "original": "8c0108ca",
+    "register": "x12"
+  },
+  {
+    "address": 138780,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 138784,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "4b010052",
+    "register": "w11"
+  },
+  {
+    "address": 138816,
+    "value": 0,
+    "instruction": 1384120334,
+    "original": "ce010f4a",
+    "register": "w14"
+  },
+  {
+    "address": 138820,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "cb010b4a",
+    "register": "w11"
+  },
+  {
+    "address": 138924,
+    "value": 0,
+    "instruction": 1384120330,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 138928,
+    "value": 1,
+    "instruction": 1384120363,
+    "original": "4b010052",
+    "register": "w11"
+  },
+  {
+    "address": 138948,
+    "value": 0,
+    "instruction": 1384120332,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 139192,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 139900,
+    "value": 26,
+    "instruction": 3531604820,
+    "original": "140109ca",
+    "register": "x20"
+  },
+  {
+    "address": 141020,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 142200,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 142420,
+    "value": 1,
+    "instruction": 1384120360,
+    "original": "0801094a",
+    "register": "w8"
+  },
+  {
+    "address": 142584,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 143088,
+    "value": 1,
+    "instruction": 3531604008,
+    "original": "080109ca",
+    "register": "x8"
+  },
+  {
+    "address": 143128,
+    "value": 0,
+    "instruction": 3531603977,
+    "original": "29010aca",
+    "register": "x9"
+  },
+  {
+    "address": 143132,
+    "value": 1,
+    "instruction": 3531604009,
+    "original": "290108ca",
+    "register": "x9"
+  },
+  {
+    "address": 143172,
+    "value": 0,
+    "instruction": 3531603978,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 143476,
+    "value": 16,
+    "instruction": 3531604484,
+    "original": "040109ca",
+    "register": "x4"
+  },
+  {
+    "address": 144672,
+    "value": 157,
+    "instruction": 1384125371,
+    "original": "fb02184a",
+    "register": "w27"
+  },
+  {
+    "address": 144680,
+    "value": 255,
+    "instruction": 1384128503,
+    "original": "7703084a",
+    "register": "w23"
+  },
+  {
+    "address": 144712,
+    "value": 87,
+    "instruction": 1384123112,
+    "original": "08010a4a",
+    "register": "w8"
+  },
+  {
+    "address": 144764,
+    "value": 198,
+    "instruction": 1384126667,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 144768,
+    "value": 4294967105,
+    "instruction": 310384587,
+    "original": "6b6d1952",
+    "register": "w11"
+  },
+  {
+    "address": 144776,
+    "value": 4294967230,
+    "instruction": 310380587,
+    "original": "6b01174a",
+    "register": "w11"
+  },
+  {
+    "address": 144816,
+    "value": 234,
+    "instruction": 1384127820,
+    "original": "8c01194a",
+    "register": "w12"
+  },
+  {
+    "address": 144824,
+    "value": 182,
+    "instruction": 1384126156,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 144832,
+    "value": 73,
+    "instruction": 1384122668,
+    "original": "8c01174a",
+    "register": "w12"
+  },
+  {
+    "address": 144868,
+    "value": 215,
+    "instruction": 1384127211,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 144876,
+    "value": 4294967041,
+    "instruction": 310386649,
+    "original": "79010c4a",
+    "register": "w25"
+  },
+  {
+    "address": 144912,
+    "value": 65,
+    "instruction": 1384122410,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 144920,
+    "value": 9,
+    "instruction": 1384120618,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 144928,
+    "value": 246,
+    "instruction": 1384128204,
+    "original": "4c01174a",
+    "register": "w12"
+  },
+  {
+    "address": 144956,
+    "value": 177,
+    "instruction": 1384125996,
+    "original": "8c011c4a",
+    "register": "w12"
+  },
+  {
+    "address": 144964,
+    "value": 4294967077,
+    "instruction": 310385484,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 144972,
+    "value": 4294967258,
+    "instruction": 310379710,
+    "original": "9e01174a",
+    "register": "w30"
+  },
+  {
+    "address": 145016,
+    "value": 244,
+    "instruction": 1384128140,
+    "original": "8c011c4a",
+    "register": "w12"
+  },
+  {
+    "address": 145024,
+    "value": 4294967119,
+    "instruction": 310384140,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 145064,
+    "value": 61,
+    "instruction": 1384122283,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 145068,
+    "value": 4294967229,
+    "instruction": 310380619,
+    "original": "6b611952",
+    "register": "w11"
+  },
+  {
+    "address": 145092,
+    "value": 4294967040,
+    "instruction": 310386664,
+    "original": "6803084a",
+    "register": "w8"
+  },
+  {
+    "address": 145192,
+    "value": 133,
+    "instruction": 1384124588,
+    "original": "8c011e4a",
+    "register": "w12"
+  },
+  {
+    "address": 145200,
+    "value": 4294967048,
+    "instruction": 310386412,
+    "original": "8c010d4a",
+    "register": "w12"
+  },
+  {
+    "address": 145224,
+    "value": 195,
+    "instruction": 1384126573,
+    "original": "ad010f4a",
+    "register": "w13"
+  },
+  {
+    "address": 145228,
+    "value": 4294967287,
+    "instruction": 310378767,
+    "original": "8f01174a",
+    "register": "w15"
+  },
+  {
+    "address": 145280,
+    "value": 159,
+    "instruction": 1384125418,
+    "original": "4a010b4a",
+    "register": "w10"
+  },
+  {
+    "address": 145284,
+    "value": 4294967040,
+    "instruction": 310386666,
+    "original": "4a751952",
+    "register": "w10"
+  },
+  {
+    "address": 145436,
+    "value": 2,
+    "instruction": 1384120395,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 145444,
+    "value": 4294967247,
+    "instruction": 310380043,
+    "original": "6b010c4a",
+    "register": "w11"
+  },
+  {
+    "address": 145452,
+    "value": 4294967088,
+    "instruction": 310385131,
+    "original": "6b01174a",
+    "register": "w11"
+  },
+  {
+    "address": 145544,
+    "value": 0,
+    "instruction": 3531603976,
+    "original": "08010aca",
+    "register": "x8"
+  },
+  {
+    "address": 145584,
+    "value": 18446744073709551615,
+    "instruction": 2457862154,
+    "original": "4a010bca",
+    "register": "x10"
+  },
+  {
+    "address": 145588,
+    "value": 18446744073709551615,
+    "instruction": 2457862155,
+    "original": "4b0108ca",
+    "register": "x11"
+  }
+]

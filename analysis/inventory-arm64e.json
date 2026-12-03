@@ -1,0 +1,5783 @@
+{
+  "architecture": "arm64e",
+  "sha256": "9865d2955d467261e902277e0c70381b26fc92976247ca51da8d1d87054ee2cd",
+  "source_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "fat_offset": 245760,
+  "imagebase": 0,
+  "has_encryption_info": true,
+  "encryption_info": "Command: ENCRYPTION_INFO_64\nOffset:  0xb28\nSize:    0x18\ncrypt offset=0x004000, crypt size=0x024000, crypt id=0",
+  "has_chained_fixups": true,
+  "sections": [
+    {
+      "name": "__text",
+      "segment": "__TEXT",
+      "address": 16384,
+      "size": 132800,
+      "offset": 16384
+    },
+    {
+      "name": "__auth_stubs",
+      "segment": "__TEXT",
+      "address": 149184,
+      "size": 880,
+      "offset": 149184
+    },
+    {
+      "name": "__objc_stubs",
+      "segment": "__TEXT",
+      "address": 150080,
+      "size": 3680,
+      "offset": 150080
+    },
+    {
+      "name": "__init_offsets",
+      "segment": "__TEXT",
+      "address": 153760,
+      "size": 4,
+      "offset": 153760
+    },
+    {
+      "name": "__objc_methlist",
+      "segment": "__TEXT",
+      "address": 153768,
+      "size": 236,
+      "offset": 153768
+    },
+    {
+      "name": "__const",
+      "segment": "__TEXT",
+      "address": 154016,
+      "size": 1723,
+      "offset": 154016
+    },
+    {
+      "name": "__gcc_except_tab",
+      "segment": "__TEXT",
+      "address": 155740,
+      "size": 564,
+      "offset": 155740
+    },
+    {
+      "name": "__objc_methname",
+      "segment": "__TEXT",
+      "address": 156304,
+      "size": 2403,
+      "offset": 156304
+    },
+    {
+      "name": "__cstring",
+      "segment": "__TEXT",
+      "address": 158707,
+      "size": 98,
+      "offset": 158707
+    },
+    {
+      "name": "__objc_classname",
+      "segment": "__TEXT",
+      "address": 158805,
+      "size": 32,
+      "offset": 158805
+    },
+    {
+      "name": "__objc_methtype",
+      "segment": "__TEXT",
+      "address": 158837,
+      "size": 159,
+      "offset": 158837
+    },
+    {
+      "name": "__unwind_info",
+      "segment": "__TEXT",
+      "address": 158996,
+      "size": 448,
+      "offset": 158996
+    },
+    {
+      "name": "__const",
+      "segment": "__DATA_CONST",
+      "address": 163840,
+      "size": 512,
+      "offset": 163840
+    },
+    {
+      "name": "__objc_classlist",
+      "segment": "__DATA_CONST",
+      "address": 164352,
+      "size": 16,
+      "offset": 164352
+    },
+    {
+      "name": "__objc_imageinfo",
+      "segment": "__DATA_CONST",
+      "address": 164368,
+      "size": 8,
+      "offset": 164368
+    },
+    {
+      "name": "__auth_got",
+      "segment": "__DATA_CONST",
+      "address": 164376,
+      "size": 456,
+      "offset": 164376
+    },
+    {
+      "name": "__got",
+      "segment": "__DATA_CONST",
+      "address": 164832,
+      "size": 64,
+      "offset": 164832
+    },
+    {
+      "name": "__auth_ptr",
+      "segment": "__DATA_CONST",
+      "address": 164896,
+      "size": 8,
+      "offset": 164896
+    },
+    {
+      "name": "__objc_const",
+      "segment": "__DATA",
+      "address": 180224,
+      "size": 544,
+      "offset": 180224
+    },
+    {
+      "name": "__objc_selrefs",
+      "segment": "__DATA",
+      "address": 180768,
+      "size": 1056,
+      "offset": 180768
+    },
+    {
+      "name": "__objc_classrefs",
+      "segment": "__DATA",
+      "address": 181824,
+      "size": 216,
+      "offset": 181824
+    },
+    {
+      "name": "__objc_superrefs",
+      "segment": "__DATA",
+      "address": 182040,
+      "size": 8,
+      "offset": 182040
+    },
+    {
+      "name": "__objc_ivar",
+      "segment": "__DATA",
+      "address": 182048,
+      "size": 20,
+      "offset": 182048
+    },
+    {
+      "name": "__objc_data",
+      "segment": "__DATA",
+      "address": 182072,
+      "size": 160,
+      "offset": 182072
+    },
+    {
+      "name": "__data",
+      "segment": "__DATA",
+      "address": 182240,
+      "size": 29992,
+      "offset": 182240
+    },
+    {
+      "name": "__thread_vars",
+      "segment": "__DATA",
+      "address": 212232,
+      "size": 72,
+      "offset": 212232
+    },
+    {
+      "name": "__thread_bss",
+      "segment": "__DATA",
+      "address": 212304,
+      "size": 16,
+      "offset": 0
+    },
+    {
+      "name": "__bss",
+      "segment": "__DATA",
+      "address": 212320,
+      "size": 774,
+      "offset": 0
+    }
+  ],
+  "classes": [
+    {
+      "address": 182072,
+      "ro_address": 180552,
+      "name": "WCDFauxGlassView",
+      "methods": [
+        {
+          "name": "initWithFrame:",
+          "types": "@48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16",
+          "implementation": 16384,
+          "is_class": false
+        },
+        {
+          "name": "layoutSubviews",
+          "types": "v16@0:8",
+          "implementation": 19504,
+          "is_class": false
+        },
+        {
+          "name": "traitCollectionDidChange:",
+          "types": "v24@0:8@16",
+          "implementation": 21176,
+          "is_class": false
+        },
+        {
+          "name": "updateGlassAppearance",
+          "types": "v16@0:8",
+          "implementation": 21868,
+          "is_class": false
+        },
+        {
+          "name": "blurView",
+          "types": "@16@0:8",
+          "implementation": 22936,
+          "is_class": false
+        },
+        {
+          "name": "setBlurView:",
+          "types": "v24@0:8@16",
+          "implementation": 22956,
+          "is_class": false
+        },
+        {
+          "name": "tintOverlay",
+          "types": "@16@0:8",
+          "implementation": 22976,
+          "is_class": false
+        },
+        {
+          "name": "setTintOverlay:",
+          "types": "v24@0:8@16",
+          "implementation": 23324,
+          "is_class": false
+        },
+        {
+          "name": "borderLayer",
+          "types": "@16@0:8",
+          "implementation": 23344,
+          "is_class": false
+        },
+        {
+          "name": "setBorderLayer:",
+          "types": "v24@0:8@16",
+          "implementation": 23364,
+          "is_class": false
+        },
+        {
+          "name": "glassCornerRadius",
+          "types": "d16@0:8",
+          "implementation": 23384,
+          "is_class": false
+        },
+        {
+          "name": "setGlassCornerRadius:",
+          "types": "v24@0:8d16",
+          "implementation": 23404,
+          "is_class": false
+        },
+        {
+          "name": "usesNativeGlassEffect",
+          "types": "B16@0:8",
+          "implementation": 23852,
+          "is_class": false
+        },
+        {
+          "name": "setUsesNativeGlassEffect:",
+          "types": "v20@0:8B16",
+          "implementation": 23872,
+          "is_class": false
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": "v16@0:8",
+          "implementation": 24320,
+          "is_class": false
+        }
+      ],
+      "superclass": "_OBJC_CLASS_$_UIView",
+      "ivars": [
+        {
+          "name": "_usesNativeGlassEffect",
+          "type": "B",
+          "offset_address": 182048,
+          "offset": 8,
+          "size": 1
+        },
+        {
+          "name": "_blurView",
+          "type": "@\"UIVisualEffectView\"",
+          "offset_address": 182052,
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "_tintOverlay",
+          "type": "@\"UIView\"",
+          "offset_address": 182056,
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "_borderLayer",
+          "type": "@\"CAShapeLayer\"",
+          "offset_address": 182060,
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "_glassCornerRadius",
+          "type": "d",
+          "offset_address": 182064,
+          "offset": 40,
+          "size": 8
+        }
+      ],
+      "properties": [
+        {
+          "name": "blurView",
+          "attributes": "T@\"UIVisualEffectView\",&,N,V_blurView"
+        },
+        {
+          "name": "tintOverlay",
+          "attributes": "T@\"UIView\",&,N,V_tintOverlay"
+        },
+        {
+          "name": "borderLayer",
+          "attributes": "T@\"CAShapeLayer\",&,N,V_borderLayer"
+        },
+        {
+          "name": "glassCornerRadius",
+          "attributes": "Td,N,V_glassCornerRadius"
+        },
+        {
+          "name": "usesNativeGlassEffect",
+          "attributes": "TB,N,V_usesNativeGlassEffect"
+        }
+      ]
+    },
+    {
+      "address": 182152,
+      "ro_address": 180696,
+      "name": "WCDNilTextShim",
+      "methods": [
+        {
+          "name": "text",
+          "types": "@16@0:8",
+          "implementation": 25080,
+          "is_class": false
+        },
+        {
+          "name": "shared",
+          "types": "@16@0:8",
+          "implementation": 24424,
+          "is_class": true
+        }
+      ],
+      "superclass": "_OBJC_CLASS_$_NSObject",
+      "ivars": [],
+      "properties": []
+    }
+  ],
+  "strings": [
+    {
+      "address": 156304,
+      "section": "__objc_methname",
+      "text": "CGColor"
+    },
+    {
+      "address": 156312,
+      "section": "__objc_methname",
+      "text": "CGPath"
+    },
+    {
+      "address": 156319,
+      "section": "__objc_methname",
+      "text": "connectedScenes"
+    },
+    {
+      "address": 156335,
+      "section": "__objc_methname",
+      "text": "T@\"UIView\",&,N,V_tintOverlay"
+    },
+    {
+      "address": 156364,
+      "section": "__objc_methname",
+      "text": "coordinateSpace"
+    },
+    {
+      "address": 156380,
+      "section": "__objc_methname",
+      "text": "TB,N,V_usesNativeGlassEffect"
+    },
+    {
+      "address": 156409,
+      "section": "__objc_methname",
+      "text": "initWithEffect:"
+    },
+    {
+      "address": 156425,
+      "section": "__objc_methname",
+      "text": "_blurView"
+    },
+    {
+      "address": 156435,
+      "section": "__objc_methname",
+      "text": "setBorderLayer:"
+    },
+    {
+      "address": 156451,
+      "section": "__objc_methname",
+      "text": "_glassCornerRadius"
+    },
+    {
+      "address": 156470,
+      "section": "__objc_methname",
+      "text": "setShadowColor:"
+    },
+    {
+      "address": 156486,
+      "section": "__objc_methname",
+      "text": "_usesNativeGlassEffect"
+    },
+    {
+      "address": 156509,
+      "section": "__objc_methname",
+      "text": "setTag:"
+    },
+    {
+      "address": 156517,
+      "section": "__objc_methname",
+      "text": "addObserverForName:object:queue:usingBlock:"
+    },
+    {
+      "address": 156561,
+      "section": "__objc_methname",
+      "text": "tag"
+    },
+    {
+      "address": 156565,
+      "section": "__objc_methname",
+      "text": "addSubview:"
+    },
+    {
+      "address": 156577,
+      "section": "__objc_methname",
+      "text": "windows"
+    },
+    {
+      "address": 156585,
+      "section": "__objc_methname",
+      "text": ".cxx_destruct"
+    },
+    {
+      "address": 156599,
+      "section": "__objc_methname",
+      "text": "activationState"
+    },
+    {
+      "address": 156615,
+      "section": "__objc_methname",
+      "text": "T@\"CAShapeLayer\",&,N,V_borderLayer"
+    },
+    {
+      "address": 156650,
+      "section": "__objc_methname",
+      "text": "containsString:"
+    },
+    {
+      "address": 156666,
+      "section": "__objc_methname",
+      "text": "T@\"UIVisualEffectView\",&,N,V_blurView"
+    },
+    {
+      "address": 156704,
+      "section": "__objc_methname",
+      "text": "filters"
+    },
+    {
+      "address": 156712,
+      "section": "__objc_methname",
+      "text": "Td,N,V_glassCornerRadius"
+    },
+    {
+      "address": 156737,
+      "section": "__objc_methname",
+      "text": "opacity"
+    },
+    {
+      "address": 156745,
+      "section": "__objc_methname",
+      "text": "_borderLayer"
+    },
+    {
+      "address": 156758,
+      "section": "__objc_methname",
+      "text": "setCornerCurve:"
+    },
+    {
+      "address": 156774,
+      "section": "__objc_methname",
+      "text": "_tintOverlay"
+    },
+    {
+      "address": 156787,
+      "section": "__objc_methname",
+      "text": "setStrokeColor:"
+    },
+    {
+      "address": 156803,
+      "section": "__objc_methname",
+      "text": "addObject:"
+    },
+    {
+      "address": 156814,
+      "section": "__objc_methname",
+      "text": "setTintOverlay:"
+    },
+    {
+      "address": 156830,
+      "section": "__objc_methname",
+      "text": "addSublayer:"
+    },
+    {
+      "address": 156843,
+      "section": "__objc_methname",
+      "text": "traitCollection"
+    },
+    {
+      "address": 156859,
+      "section": "__objc_methname",
+      "text": "alpha"
+    },
+    {
+      "address": 156865,
+      "section": "__objc_methname",
+      "text": "animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"
+    },
+    {
+      "address": 156967,
+      "section": "__objc_methname",
+      "text": "applicationState"
+    },
+    {
+      "address": 156984,
+      "section": "__objc_methname",
+      "text": "array"
+    },
+    {
+      "address": 156990,
+      "section": "__objc_methname",
+      "text": "arrayWithObjects:count:"
+    },
+    {
+      "address": 157014,
+      "section": "__objc_methname",
+      "text": "bezierPathWithRoundedRect:cornerRadius:"
+    },
+    {
+      "address": 157054,
+      "section": "__objc_methname",
+      "text": "blackColor"
+    },
+    {
+      "address": 157065,
+      "section": "__objc_methname",
+      "text": "blurView"
+    },
+    {
+      "address": 157074,
+      "section": "__objc_methname",
+      "text": "borderLayer"
+    },
+    {
+      "address": 157086,
+      "section": "__objc_methname",
+      "text": "bounds"
+    },
+    {
+      "address": 157093,
+      "section": "__objc_methname",
+      "text": "bringSubviewToFront:"
+    },
+    {
+      "address": 157114,
+      "section": "__objc_methname",
+      "text": "childViewControllers"
+    },
+    {
+      "address": 157135,
+      "section": "__objc_methname",
+      "text": "clearColor"
+    },
+    {
+      "address": 157146,
+      "section": "__objc_methname",
+      "text": "colorWithDynamicProvider:"
+    },
+    {
+      "address": 157172,
+      "section": "__objc_methname",
+      "text": "colorWithWhite:alpha:"
+    },
+    {
+      "address": 157194,
+      "section": "__objc_methname",
+      "text": "contentView"
+    },
+    {
+      "address": 157206,
+      "section": "__objc_methname",
+      "text": "convertRect:fromCoordinateSpace:"
+    },
+    {
+      "address": 157239,
+      "section": "__objc_methname",
+      "text": "convertRect:toView:"
+    },
+    {
+      "address": 157259,
+      "section": "__objc_methname",
+      "text": "cornerRadius"
+    },
+    {
+      "address": 157272,
+      "section": "__objc_methname",
+      "text": "count"
+    },
+    {
+      "address": 157278,
+      "section": "__objc_methname",
+      "text": "countByEnumeratingWithState:objects:count:"
+    },
+    {
+      "address": 157321,
+      "section": "__objc_methname",
+      "text": "currentDevice"
+    },
+    {
+      "address": 157335,
+      "section": "__objc_methname",
+      "text": "defaultCenter"
+    },
+    {
+      "address": 157349,
+      "section": "__objc_methname",
+      "text": "didMoveToSuperview"
+    },
+    {
+      "address": 157368,
+      "section": "__objc_methname",
+      "text": "edgesForExtendedLayout"
+    },
+    {
+      "address": 157391,
+      "section": "__objc_methname",
+      "text": "effectWithStyle:"
+    },
+    {
+      "address": 157408,
+      "section": "__objc_methname",
+      "text": "extendedLayoutIncludesOpaqueBars"
+    },
+    {
+      "address": 157441,
+      "section": "__objc_methname",
+      "text": "firstObject"
+    },
+    {
+      "address": 157453,
+      "section": "__objc_methname",
+      "text": "forwardingTargetForSelector:"
+    },
+    {
+      "address": 157482,
+      "section": "__objc_methname",
+      "text": "frame"
+    },
+    {
+      "address": 157488,
+      "section": "__objc_methname",
+      "text": "glassCornerRadius"
+    },
+    {
+      "address": 157506,
+      "section": "__objc_methname",
+      "text": "indexOfObject:"
+    },
+    {
+      "address": 157521,
+      "section": "__objc_methname",
+      "text": "init"
+    },
+    {
+      "address": 157526,
+      "section": "__objc_methname",
+      "text": "initWithFrame:"
+    },
+    {
+      "address": 157541,
+      "section": "__objc_methname",
+      "text": "insertSubview:atIndex:"
+    },
+    {
+      "address": 157564,
+      "section": "__objc_methname",
+      "text": "interfaceOrientation"
+    },
+    {
+      "address": 157585,
+      "section": "__objc_methname",
+      "text": "intrinsicContentSize"
+    },
+    {
+      "address": 157606,
+      "section": "__objc_methname",
+      "text": "isEqualToString:"
+    },
+    {
+      "address": 157623,
+      "section": "__objc_methname",
+      "text": "isHidden"
+    },
+    {
+      "address": 157632,
+      "section": "__objc_methname",
+      "text": "isKeyWindow"
+    },
+    {
+      "address": 157644,
+      "section": "__objc_methname",
+      "text": "isMainThread"
+    },
+    {
+      "address": 157657,
+      "section": "__objc_methname",
+      "text": "isNavigationBarHidden"
+    },
+    {
+      "address": 157679,
+      "section": "__objc_methname",
+      "text": "isStatusBarHidden"
+    },
+    {
+      "address": 157697,
+      "section": "__objc_methname",
+      "text": "isTranslucent"
+    },
+    {
+      "address": 157711,
+      "section": "__objc_methname",
+      "text": "items"
+    },
+    {
+      "address": 157717,
+      "section": "__objc_methname",
+      "text": "lastObject"
+    },
+    {
+      "address": 157728,
+      "section": "__objc_methname",
+      "text": "layer"
+    },
+    {
+      "address": 157734,
+      "section": "__objc_methname",
+      "text": "layoutSubviews"
+    },
+    {
+      "address": 157749,
+      "section": "__objc_methname",
+      "text": "length"
+    },
+    {
+      "address": 157756,
+      "section": "__objc_methname",
+      "text": "mainQueue"
+    },
+    {
+      "address": 157766,
+      "section": "__objc_methname",
+      "text": "mainScreen"
+    },
+    {
+      "address": 157777,
+      "section": "__objc_methname",
+      "text": "navigationBar"
+    },
+    {
+      "address": 157791,
+      "section": "__objc_methname",
+      "text": "navigationController"
+    },
+    {
+      "address": 157812,
+      "section": "__objc_methname",
+      "text": "objectAtIndexedSubscript:"
+    },
+    {
+      "address": 157838,
+      "section": "__objc_methname",
+      "text": "operatingSystemVersion"
+    },
+    {
+      "address": 157861,
+      "section": "__objc_methname",
+      "text": "performWithoutAnimation:"
+    },
+    {
+      "address": 157886,
+      "section": "__objc_methname",
+      "text": "prefersStatusBarHidden"
+    },
+    {
+      "address": 157909,
+      "section": "__objc_methname",
+      "text": "presentedViewController"
+    },
+    {
+      "address": 157933,
+      "section": "__objc_methname",
+      "text": "processInfo"
+    },
+    {
+      "address": 157945,
+      "section": "__objc_methname",
+      "text": "removeFromSuperview"
+    },
+    {
+      "address": 157965,
+      "section": "__objc_methname",
+      "text": "rootViewController"
+    },
+    {
+      "address": 157984,
+      "section": "__objc_methname",
+      "text": "safeAreaInsets"
+    },
+    {
+      "address": 157999,
+      "section": "__objc_methname",
+      "text": "scale"
+    },
+    {
+      "address": 158005,
+      "section": "__objc_methname",
+      "text": "screen"
+    },
+    {
+      "address": 158012,
+      "section": "__objc_methname",
+      "text": "selectedItem"
+    },
+    {
+      "address": 158025,
+      "section": "__objc_methname",
+      "text": "sendSubviewToBack:"
+    },
+    {
+      "address": 158044,
+      "section": "__objc_methname",
+      "text": "setAlpha:"
+    },
+    {
+      "address": 158054,
+      "section": "__objc_methname",
+      "text": "setAutoresizingMask:"
+    },
+    {
+      "address": 158075,
+      "section": "__objc_methname",
+      "text": "setBackgroundColor:"
+    },
+    {
+      "address": 158095,
+      "section": "__objc_methname",
+      "text": "setBlurView:"
+    },
+    {
+      "address": 158108,
+      "section": "__objc_methname",
+      "text": "setClipsToBounds:"
+    },
+    {
+      "address": 158126,
+      "section": "__objc_methname",
+      "text": "setCornerRadius:"
+    },
+    {
+      "address": 158143,
+      "section": "__objc_methname",
+      "text": "setFillColor:"
+    },
+    {
+      "address": 158157,
+      "section": "__objc_methname",
+      "text": "setFilters:"
+    },
+    {
+      "address": 158169,
+      "section": "__objc_methname",
+      "text": "setFrame:"
+    },
+    {
+      "address": 158179,
+      "section": "__objc_methname",
+      "text": "setGlassCornerRadius:"
+    },
+    {
+      "address": 158201,
+      "section": "__objc_methname",
+      "text": "setHidden:"
+    },
+    {
+      "address": 158212,
+      "section": "__objc_methname",
+      "text": "setLineWidth:"
+    },
+    {
+      "address": 158226,
+      "section": "__objc_methname",
+      "text": "setNeedsLayout"
+    },
+    {
+      "address": 158241,
+      "section": "__objc_methname",
+      "text": "setOpacity:"
+    },
+    {
+      "address": 158253,
+      "section": "__objc_methname",
+      "text": "setPath:"
+    },
+    {
+      "address": 158262,
+      "section": "__objc_methname",
+      "text": "setSelectedItem:"
+    },
+    {
+      "address": 158279,
+      "section": "__objc_methname",
+      "text": "setShadowOffset:"
+    },
+    {
+      "address": 158296,
+      "section": "__objc_methname",
+      "text": "setShadowOpacity:"
+    },
+    {
+      "address": 158314,
+      "section": "__objc_methname",
+      "text": "setShadowPath:"
+    },
+    {
+      "address": 158329,
+      "section": "__objc_methname",
+      "text": "setShadowRadius:"
+    },
+    {
+      "address": 158346,
+      "section": "__objc_methname",
+      "text": "setUserInteractionEnabled:"
+    },
+    {
+      "address": 158373,
+      "section": "__objc_methname",
+      "text": "setUsesNativeGlassEffect:"
+    },
+    {
+      "address": 158399,
+      "section": "__objc_methname",
+      "text": "shared"
+    },
+    {
+      "address": 158406,
+      "section": "__objc_methname",
+      "text": "sharedApplication"
+    },
+    {
+      "address": 158424,
+      "section": "__objc_methname",
+      "text": "sizeThatFits:"
+    },
+    {
+      "address": 158438,
+      "section": "__objc_methname",
+      "text": "sortUsingComparator:"
+    },
+    {
+      "address": 158459,
+      "section": "__objc_methname",
+      "text": "statusBarFrame"
+    },
+    {
+      "address": 158474,
+      "section": "__objc_methname",
+      "text": "statusBarManager"
+    },
+    {
+      "address": 158491,
+      "section": "__objc_methname",
+      "text": "subviews"
+    },
+    {
+      "address": 158500,
+      "section": "__objc_methname",
+      "text": "superview"
+    },
+    {
+      "address": 158510,
+      "section": "__objc_methname",
+      "text": "text"
+    },
+    {
+      "address": 158515,
+      "section": "__objc_methname",
+      "text": "tintOverlay"
+    },
+    {
+      "address": 158527,
+      "section": "__objc_methname",
+      "text": "titleForState:"
+    },
+    {
+      "address": 158542,
+      "section": "__objc_methname",
+      "text": "traitCollectionDidChange:"
+    },
+    {
+      "address": 158568,
+      "section": "__objc_methname",
+      "text": "updateGlassAppearance"
+    },
+    {
+      "address": 158590,
+      "section": "__objc_methname",
+      "text": "userInterfaceIdiom"
+    },
+    {
+      "address": 158609,
+      "section": "__objc_methname",
+      "text": "userInterfaceStyle"
+    },
+    {
+      "address": 158628,
+      "section": "__objc_methname",
+      "text": "usesNativeGlassEffect"
+    },
+    {
+      "address": 158650,
+      "section": "__objc_methname",
+      "text": "viewIfLoaded"
+    },
+    {
+      "address": 158663,
+      "section": "__objc_methname",
+      "text": "viewWithTag:"
+    },
+    {
+      "address": 158676,
+      "section": "__objc_methname",
+      "text": "window"
+    },
+    {
+      "address": 158683,
+      "section": "__objc_methname",
+      "text": "windowLevel"
+    },
+    {
+      "address": 158695,
+      "section": "__objc_methname",
+      "text": "windowScene"
+    },
+    {
+      "address": 158707,
+      "section": "__cstring",
+      "text": "@\"UIColor\"16@?0@\"UITraitCollection\"8"
+    },
+    {
+      "address": 158744,
+      "section": "__cstring",
+      "text": "\u0013"
+    },
+    {
+      "address": 158746,
+      "section": "__cstring",
+      "text": "v8@?0"
+    },
+    {
+      "address": 158752,
+      "section": "__cstring",
+      "text": "v16@?0@\"NSNotification\"8"
+    },
+    {
+      "address": 158777,
+      "section": "__cstring",
+      "text": "q24@?0@\"UIView\"8@\"UIView\"16"
+    },
+    {
+      "address": 158805,
+      "section": "__objc_classname",
+      "text": "WCDFauxGlassView"
+    },
+    {
+      "address": 158822,
+      "section": "__objc_classname",
+      "text": "WCDNilTextShim"
+    },
+    {
+      "address": 158837,
+      "section": "__objc_methtype",
+      "text": "@48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16"
+    },
+    {
+      "address": 158879,
+      "section": "__objc_methtype",
+      "text": "v16@0:8"
+    },
+    {
+      "address": 158887,
+      "section": "__objc_methtype",
+      "text": "v24@0:8@16"
+    },
+    {
+      "address": 158898,
+      "section": "__objc_methtype",
+      "text": "@16@0:8"
+    },
+    {
+      "address": 158906,
+      "section": "__objc_methtype",
+      "text": "d16@0:8"
+    },
+    {
+      "address": 158914,
+      "section": "__objc_methtype",
+      "text": "v24@0:8d16"
+    },
+    {
+      "address": 158925,
+      "section": "__objc_methtype",
+      "text": "B16@0:8"
+    },
+    {
+      "address": 158933,
+      "section": "__objc_methtype",
+      "text": "v20@0:8B16"
+    },
+    {
+      "address": 158944,
+      "section": "__objc_methtype",
+      "text": "B"
+    },
+    {
+      "address": 158946,
+      "section": "__objc_methtype",
+      "text": "@\"UIVisualEffectView\""
+    },
+    {
+      "address": 158968,
+      "section": "__objc_methtype",
+      "text": "@\"UIView\""
+    },
+    {
+      "address": 158978,
+      "section": "__objc_methtype",
+      "text": "@\"CAShapeLayer\""
+    },
+    {
+      "address": 158994,
+      "section": "__objc_methtype",
+      "text": "d"
+    }
+  ],
+  "decoded_strings": [],
+  "initializers": [
+    25404
+  ],
+  "selector_references": [
+    {
+      "address": 180768,
+      "target": 157734,
+      "name": "layoutSubviews"
+    },
+    {
+      "address": 180776,
+      "target": 158542,
+      "name": "traitCollectionDidChange:"
+    },
+    {
+      "address": 180784,
+      "target": 157585,
+      "name": "intrinsicContentSize"
+    },
+    {
+      "address": 180792,
+      "target": 158424,
+      "name": "sizeThatFits:"
+    },
+    {
+      "address": 180800,
+      "target": 157349,
+      "name": "didMoveToSuperview"
+    },
+    {
+      "address": 180808,
+      "target": 157453,
+      "name": "forwardingTargetForSelector:"
+    },
+    {
+      "address": 180816,
+      "target": 158262,
+      "name": "setSelectedItem:"
+    },
+    {
+      "address": 180824,
+      "target": 157521,
+      "name": "init"
+    },
+    {
+      "address": 180832,
+      "target": 158510,
+      "name": "text"
+    },
+    {
+      "address": 180840,
+      "target": 156304,
+      "name": "CGColor"
+    },
+    {
+      "address": 180848,
+      "target": 156312,
+      "name": "CGPath"
+    },
+    {
+      "address": 180856,
+      "target": 156599,
+      "name": "activationState"
+    },
+    {
+      "address": 180864,
+      "target": 156803,
+      "name": "addObject:"
+    },
+    {
+      "address": 180872,
+      "target": 156517,
+      "name": "addObserverForName:object:queue:usingBlock:"
+    },
+    {
+      "address": 180880,
+      "target": 156830,
+      "name": "addSublayer:"
+    },
+    {
+      "address": 180888,
+      "target": 156565,
+      "name": "addSubview:"
+    },
+    {
+      "address": 180896,
+      "target": 156859,
+      "name": "alpha"
+    },
+    {
+      "address": 180904,
+      "target": 156865,
+      "name": "animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"
+    },
+    {
+      "address": 180912,
+      "target": 156967,
+      "name": "applicationState"
+    },
+    {
+      "address": 180920,
+      "target": 156984,
+      "name": "array"
+    },
+    {
+      "address": 180928,
+      "target": 156990,
+      "name": "arrayWithObjects:count:"
+    },
+    {
+      "address": 180936,
+      "target": 157014,
+      "name": "bezierPathWithRoundedRect:cornerRadius:"
+    },
+    {
+      "address": 180944,
+      "target": 157054,
+      "name": "blackColor"
+    },
+    {
+      "address": 180952,
+      "target": 157065,
+      "name": "blurView"
+    },
+    {
+      "address": 180960,
+      "target": 157086,
+      "name": "bounds"
+    },
+    {
+      "address": 180968,
+      "target": 157093,
+      "name": "bringSubviewToFront:"
+    },
+    {
+      "address": 180976,
+      "target": 157114,
+      "name": "childViewControllers"
+    },
+    {
+      "address": 180984,
+      "target": 157135,
+      "name": "clearColor"
+    },
+    {
+      "address": 180992,
+      "target": 157146,
+      "name": "colorWithDynamicProvider:"
+    },
+    {
+      "address": 181000,
+      "target": 157172,
+      "name": "colorWithWhite:alpha:"
+    },
+    {
+      "address": 181008,
+      "target": 156319,
+      "name": "connectedScenes"
+    },
+    {
+      "address": 181016,
+      "target": 156650,
+      "name": "containsString:"
+    },
+    {
+      "address": 181024,
+      "target": 157194,
+      "name": "contentView"
+    },
+    {
+      "address": 181032,
+      "target": 157206,
+      "name": "convertRect:fromCoordinateSpace:"
+    },
+    {
+      "address": 181040,
+      "target": 157239,
+      "name": "convertRect:toView:"
+    },
+    {
+      "address": 181048,
+      "target": 156364,
+      "name": "coordinateSpace"
+    },
+    {
+      "address": 181056,
+      "target": 157259,
+      "name": "cornerRadius"
+    },
+    {
+      "address": 181064,
+      "target": 157272,
+      "name": "count"
+    },
+    {
+      "address": 181072,
+      "target": 157278,
+      "name": "countByEnumeratingWithState:objects:count:"
+    },
+    {
+      "address": 181080,
+      "target": 157321,
+      "name": "currentDevice"
+    },
+    {
+      "address": 181088,
+      "target": 157335,
+      "name": "defaultCenter"
+    },
+    {
+      "address": 181096,
+      "target": 157368,
+      "name": "edgesForExtendedLayout"
+    },
+    {
+      "address": 181104,
+      "target": 157391,
+      "name": "effectWithStyle:"
+    },
+    {
+      "address": 181112,
+      "target": 157408,
+      "name": "extendedLayoutIncludesOpaqueBars"
+    },
+    {
+      "address": 181120,
+      "target": 156704,
+      "name": "filters"
+    },
+    {
+      "address": 181128,
+      "target": 157441,
+      "name": "firstObject"
+    },
+    {
+      "address": 181136,
+      "target": 157482,
+      "name": "frame"
+    },
+    {
+      "address": 181144,
+      "target": 157488,
+      "name": "glassCornerRadius"
+    },
+    {
+      "address": 181152,
+      "target": 157506,
+      "name": "indexOfObject:"
+    },
+    {
+      "address": 181160,
+      "target": 156409,
+      "name": "initWithEffect:"
+    },
+    {
+      "address": 181168,
+      "target": 157526,
+      "name": "initWithFrame:"
+    },
+    {
+      "address": 181176,
+      "target": 157541,
+      "name": "insertSubview:atIndex:"
+    },
+    {
+      "address": 181184,
+      "target": 157564,
+      "name": "interfaceOrientation"
+    },
+    {
+      "address": 181192,
+      "target": 157606,
+      "name": "isEqualToString:"
+    },
+    {
+      "address": 181200,
+      "target": 157623,
+      "name": "isHidden"
+    },
+    {
+      "address": 181208,
+      "target": 157632,
+      "name": "isKeyWindow"
+    },
+    {
+      "address": 181216,
+      "target": 157644,
+      "name": "isMainThread"
+    },
+    {
+      "address": 181224,
+      "target": 157657,
+      "name": "isNavigationBarHidden"
+    },
+    {
+      "address": 181232,
+      "target": 157679,
+      "name": "isStatusBarHidden"
+    },
+    {
+      "address": 181240,
+      "target": 157697,
+      "name": "isTranslucent"
+    },
+    {
+      "address": 181248,
+      "target": 157711,
+      "name": "items"
+    },
+    {
+      "address": 181256,
+      "target": 157717,
+      "name": "lastObject"
+    },
+    {
+      "address": 181264,
+      "target": 157728,
+      "name": "layer"
+    },
+    {
+      "address": 181272,
+      "target": 157749,
+      "name": "length"
+    },
+    {
+      "address": 181280,
+      "target": 157756,
+      "name": "mainQueue"
+    },
+    {
+      "address": 181288,
+      "target": 157766,
+      "name": "mainScreen"
+    },
+    {
+      "address": 181296,
+      "target": 157777,
+      "name": "navigationBar"
+    },
+    {
+      "address": 181304,
+      "target": 157791,
+      "name": "navigationController"
+    },
+    {
+      "address": 181312,
+      "target": 157812,
+      "name": "objectAtIndexedSubscript:"
+    },
+    {
+      "address": 181320,
+      "target": 156737,
+      "name": "opacity"
+    },
+    {
+      "address": 181328,
+      "target": 157838,
+      "name": "operatingSystemVersion"
+    },
+    {
+      "address": 181336,
+      "target": 157861,
+      "name": "performWithoutAnimation:"
+    },
+    {
+      "address": 181344,
+      "target": 157886,
+      "name": "prefersStatusBarHidden"
+    },
+    {
+      "address": 181352,
+      "target": 157909,
+      "name": "presentedViewController"
+    },
+    {
+      "address": 181360,
+      "target": 157933,
+      "name": "processInfo"
+    },
+    {
+      "address": 181368,
+      "target": 157945,
+      "name": "removeFromSuperview"
+    },
+    {
+      "address": 181376,
+      "target": 157965,
+      "name": "rootViewController"
+    },
+    {
+      "address": 181384,
+      "target": 157984,
+      "name": "safeAreaInsets"
+    },
+    {
+      "address": 181392,
+      "target": 157999,
+      "name": "scale"
+    },
+    {
+      "address": 181400,
+      "target": 158005,
+      "name": "screen"
+    },
+    {
+      "address": 181408,
+      "target": 158012,
+      "name": "selectedItem"
+    },
+    {
+      "address": 181416,
+      "target": 158025,
+      "name": "sendSubviewToBack:"
+    },
+    {
+      "address": 181424,
+      "target": 158044,
+      "name": "setAlpha:"
+    },
+    {
+      "address": 181432,
+      "target": 158054,
+      "name": "setAutoresizingMask:"
+    },
+    {
+      "address": 181440,
+      "target": 158075,
+      "name": "setBackgroundColor:"
+    },
+    {
+      "address": 181448,
+      "target": 158108,
+      "name": "setClipsToBounds:"
+    },
+    {
+      "address": 181456,
+      "target": 156758,
+      "name": "setCornerCurve:"
+    },
+    {
+      "address": 181464,
+      "target": 158126,
+      "name": "setCornerRadius:"
+    },
+    {
+      "address": 181472,
+      "target": 158143,
+      "name": "setFillColor:"
+    },
+    {
+      "address": 181480,
+      "target": 158157,
+      "name": "setFilters:"
+    },
+    {
+      "address": 181488,
+      "target": 158169,
+      "name": "setFrame:"
+    },
+    {
+      "address": 181496,
+      "target": 158179,
+      "name": "setGlassCornerRadius:"
+    },
+    {
+      "address": 181504,
+      "target": 158201,
+      "name": "setHidden:"
+    },
+    {
+      "address": 181512,
+      "target": 158212,
+      "name": "setLineWidth:"
+    },
+    {
+      "address": 181520,
+      "target": 158226,
+      "name": "setNeedsLayout"
+    },
+    {
+      "address": 181528,
+      "target": 158241,
+      "name": "setOpacity:"
+    },
+    {
+      "address": 181536,
+      "target": 158253,
+      "name": "setPath:"
+    },
+    {
+      "address": 181544,
+      "target": 156470,
+      "name": "setShadowColor:"
+    },
+    {
+      "address": 181552,
+      "target": 158279,
+      "name": "setShadowOffset:"
+    },
+    {
+      "address": 181560,
+      "target": 158296,
+      "name": "setShadowOpacity:"
+    },
+    {
+      "address": 181568,
+      "target": 158314,
+      "name": "setShadowPath:"
+    },
+    {
+      "address": 181576,
+      "target": 158329,
+      "name": "setShadowRadius:"
+    },
+    {
+      "address": 181584,
+      "target": 156787,
+      "name": "setStrokeColor:"
+    },
+    {
+      "address": 181592,
+      "target": 156509,
+      "name": "setTag:"
+    },
+    {
+      "address": 181600,
+      "target": 158346,
+      "name": "setUserInteractionEnabled:"
+    },
+    {
+      "address": 181608,
+      "target": 158399,
+      "name": "shared"
+    },
+    {
+      "address": 181616,
+      "target": 158406,
+      "name": "sharedApplication"
+    },
+    {
+      "address": 181624,
+      "target": 158438,
+      "name": "sortUsingComparator:"
+    },
+    {
+      "address": 181632,
+      "target": 158459,
+      "name": "statusBarFrame"
+    },
+    {
+      "address": 181640,
+      "target": 158474,
+      "name": "statusBarManager"
+    },
+    {
+      "address": 181648,
+      "target": 158491,
+      "name": "subviews"
+    },
+    {
+      "address": 181656,
+      "target": 158500,
+      "name": "superview"
+    },
+    {
+      "address": 181664,
+      "target": 156561,
+      "name": "tag"
+    },
+    {
+      "address": 181672,
+      "target": 158527,
+      "name": "titleForState:"
+    },
+    {
+      "address": 181680,
+      "target": 156843,
+      "name": "traitCollection"
+    },
+    {
+      "address": 181688,
+      "target": 158568,
+      "name": "updateGlassAppearance"
+    },
+    {
+      "address": 181696,
+      "target": 158590,
+      "name": "userInterfaceIdiom"
+    },
+    {
+      "address": 181704,
+      "target": 158609,
+      "name": "userInterfaceStyle"
+    },
+    {
+      "address": 181712,
+      "target": 158650,
+      "name": "viewIfLoaded"
+    },
+    {
+      "address": 181720,
+      "target": 158663,
+      "name": "viewWithTag:"
+    },
+    {
+      "address": 181728,
+      "target": 158676,
+      "name": "window"
+    },
+    {
+      "address": 181736,
+      "target": 158683,
+      "name": "windowLevel"
+    },
+    {
+      "address": 181744,
+      "target": 158695,
+      "name": "windowScene"
+    },
+    {
+      "address": 181752,
+      "target": 156577,
+      "name": "windows"
+    },
+    {
+      "address": 181760,
+      "target": 158095,
+      "name": "setBlurView:"
+    },
+    {
+      "address": 181768,
+      "target": 158515,
+      "name": "tintOverlay"
+    },
+    {
+      "address": 181776,
+      "target": 156814,
+      "name": "setTintOverlay:"
+    },
+    {
+      "address": 181784,
+      "target": 157074,
+      "name": "borderLayer"
+    },
+    {
+      "address": 181792,
+      "target": 156435,
+      "name": "setBorderLayer:"
+    },
+    {
+      "address": 181800,
+      "target": 158628,
+      "name": "usesNativeGlassEffect"
+    },
+    {
+      "address": 181808,
+      "target": 158373,
+      "name": "setUsesNativeGlassEffect:"
+    },
+    {
+      "address": 181816,
+      "target": 156585,
+      "name": ".cxx_destruct"
+    }
+  ],
+  "cfstrings": [
+    {
+      "address": 182272,
+      "flags": 1992,
+      "target": 182256,
+      "length": 13,
+      "raw_hex": "818a353a2b90755a4bccde1ba8",
+      "text": "��5:+�uZK��\u001b�"
+    },
+    {
+      "address": 182864,
+      "flags": 1992,
+      "target": 182331,
+      "length": 10,
+      "raw_hex": "518b519e7b64c647d490",
+      "text": "Q�Q�{d�GԐ"
+    },
+    {
+      "address": 182896,
+      "flags": 1992,
+      "target": 182592,
+      "length": 26,
+      "raw_hex": "253258974f97362ffe0968fba5688e59c4ee649cec149e946ecc",
+      "text": "%2X�O�6/�\th��h�Y��d��\u0014��n�"
+    },
+    {
+      "address": 182928,
+      "flags": 1992,
+      "target": 182653,
+      "length": 15,
+      "raw_hex": "0cc939164b98e65bc48ec8901b3f42",
+      "text": "\f�9\u0016K��[ĎȐ\u001b?B"
+    },
+    {
+      "address": 182960,
+      "flags": 1992,
+      "target": 182768,
+      "length": 26,
+      "raw_hex": "916e78c65e7a85ba8500b2ad5e3c2513087bf29fda85c650ddd1",
+      "text": "�nx�^z���\u0000��^<%\u0013\b{�څ�P��"
+    },
+    {
+      "address": 183280,
+      "flags": 1992,
+      "target": 183040,
+      "length": 33,
+      "raw_hex": "dac474ecd937521d02b6ddf726e04f801b15f19a7669048272065acfab0302fc31",
+      "text": "��t��7R\u001d\u0002���&�O�\u001b\u0015�vi\u0004�r\u0006Zϫ\u0003\u0002�1"
+    },
+    {
+      "address": 184352,
+      "flags": 1992,
+      "target": 183344,
+      "length": 19,
+      "raw_hex": "08e80650e14a452e0b967d3f7a0efc2a432a2a",
+      "text": "\b�\u0006P�JE.\u000b�}?z\u000e�*C**"
+    },
+    {
+      "address": 184384,
+      "flags": 1992,
+      "target": 183440,
+      "length": 27,
+      "raw_hex": "1e68d86d12d65d9086f37124a2958b77f8f4f2739a6623d641580e",
+      "text": "\u001eh�m\u0012�]���q$���w���s�f#�AX\u000e"
+    },
+    {
+      "address": 184416,
+      "flags": 1992,
+      "target": 183504,
+      "length": 16,
+      "raw_hex": "88d52bfc15377a810b1877b81e8ffdd4",
+      "text": "��+�\u00157z�\u000b\u0018w�\u001e���"
+    },
+    {
+      "address": 184448,
+      "flags": 1992,
+      "target": 183634,
+      "length": 15,
+      "raw_hex": "69029cddfcff1f22d72f5498744d5d",
+      "text": "i\u0002����\u001f\"�/T�tM]"
+    },
+    {
+      "address": 184480,
+      "flags": 1992,
+      "target": 183763,
+      "length": 11,
+      "raw_hex": "18a18e0744bd028ec918ec",
+      "text": "\u0018��\u0007D�\u0002��\u0018�"
+    },
+    {
+      "address": 184512,
+      "flags": 1992,
+      "target": 183872,
+      "length": 28,
+      "raw_hex": "f87cf72982a8d0cc2446a76f8e7d3e497459e40999cd4ee3927dea11",
+      "text": "�|�)����$F�o�}>ItY�\t��N�}�\u0011"
+    },
+    {
+      "address": 184544,
+      "flags": 1992,
+      "target": 184032,
+      "length": 34,
+      "raw_hex": "87c4cba40dfb2232eb6d5a4652183117de218568e2cdfb2de2cd7bb00887df073209",
+      "text": "��ˤ\r�\"2�mZFR\u00181\u0017�!�h���-��{�\b��\u00072\t"
+    },
+    {
+      "address": 184576,
+      "flags": 1992,
+      "target": 184259,
+      "length": 8,
+      "raw_hex": "4c869e06d26620bf",
+      "text": "L��\u0006�f �"
+    },
+    {
+      "address": 184608,
+      "flags": 1992,
+      "target": 184304,
+      "length": 20,
+      "raw_hex": "35908c4386bc7bf57e2a33c6bfef5fabf984cfa7",
+      "text": "5��C��{�~*3ƿ�_���ϧ"
+    },
+    {
+      "address": 185008,
+      "flags": 1992,
+      "target": 184648,
+      "length": 6,
+      "raw_hex": "33f82f985d35",
+      "text": "3�/�]5"
+    },
+    {
+      "address": 185040,
+      "flags": 1992,
+      "target": 184784,
+      "length": 18,
+      "raw_hex": "265144219f7fc4793f9daf4fa977e83c6a46",
+      "text": "&QD!��y?��O�w�<jF"
+    },
+    {
+      "address": 185232,
+      "flags": 1992,
+      "target": 185152,
+      "length": 76,
+      "raw_hex": "dd4e16024bdf734231439caefeb0a394baef84364523a104952302e4dd509dd3400d35771deb2d34797577dd848ed58ff3df563eb205e709832e8a282449f267d10135c346b11a16f2eb3106",
+      "text": "�N\u0016\u0002K�sB1C��������6E#�\u0004�#\u0002��P��@\r5w\u001d�-4yuw݄�Տ��V>�\u0005�\t�.�($I�g�\u00015�F�\u001a\u0016��1\u0006"
+    },
+    {
+      "address": 185584,
+      "flags": 1992,
+      "target": 185549,
+      "length": 9,
+      "raw_hex": "a7ae751a0578ee370b",
+      "text": "��u\u001a\u0005x�7\u000b"
+    },
+    {
+      "address": 185616,
+      "flags": 1992,
+      "target": 185570,
+      "length": 9,
+      "raw_hex": "de7c6276ecceaa994c",
+      "text": "�|bv�Ϊ�L"
+    },
+    {
+      "address": 185696,
+      "flags": 1992,
+      "target": 185659,
+      "length": 9,
+      "raw_hex": "881a9a2612b2429619",
+      "text": "�\u001a�&\u0012�B�\u0019"
+    },
+    {
+      "address": 185872,
+      "flags": 1992,
+      "target": 185739,
+      "length": 9,
+      "raw_hex": "9b412bcdc9ecf8f63a",
+      "text": "�A+�����:"
+    },
+    {
+      "address": 185904,
+      "flags": 1992,
+      "target": 185792,
+      "length": 21,
+      "raw_hex": "7137ccc90c176132551f1478c992d3f70ed4898afa",
+      "text": "q7��\f\u0017a2U\u001f\u0014xɒ��\u000eԉ��"
+    },
+    {
+      "address": 185936,
+      "flags": 1992,
+      "target": 185828,
+      "length": 12,
+      "raw_hex": "84bcbb05b90271c57bc6186e",
+      "text": "���\u0005�\u0002q�{�\u0018n"
+    },
+    {
+      "address": 185968,
+      "flags": 1992,
+      "target": 185848,
+      "length": 5,
+      "raw_hex": "2628c24064",
+      "text": "&(�@d"
+    },
+    {
+      "address": 186000,
+      "flags": 1992,
+      "target": 185862,
+      "length": 6,
+      "raw_hex": "3f8c57f99adc",
+      "text": "?�W���"
+    },
+    {
+      "address": 186128,
+      "flags": 1992,
+      "target": 186048,
+      "length": 14,
+      "raw_hex": "d16cd6d9a9e4b6397ce3e3fa01bf",
+      "text": "�l�٩�9|���\u0001�"
+    },
+    {
+      "address": 186160,
+      "flags": 1992,
+      "target": 186096,
+      "length": 23,
+      "raw_hex": "8c8194658f0877d8d192a626e6e24c32f04d62a21f6ab5",
+      "text": "���e�\bw�ђ�&��L2�Mb�\u001fj�"
+    },
+    {
+      "address": 186384,
+      "flags": 1992,
+      "target": 186224,
+      "length": 16,
+      "raw_hex": "c2f8fe0e2ff0d5f40917dd6e3729d14d",
+      "text": "���\u000e/���\t\u0017�n7)�M"
+    },
+    {
+      "address": 186416,
+      "flags": 1992,
+      "target": 186288,
+      "length": 16,
+      "raw_hex": "a4e637676b82a2a404c19c0b50b8a709",
+      "text": "��7gk���\u0004��\u000bP��\t"
+    },
+    {
+      "address": 186448,
+      "flags": 1992,
+      "target": 186321,
+      "length": 14,
+      "raw_hex": "192faffc124efdc7870e74163a50",
+      "text": "\u0019/��\u0012N�Ǉ\u000et\u0016:P"
+    },
+    {
+      "address": 186480,
+      "flags": 1992,
+      "target": 186347,
+      "length": 9,
+      "raw_hex": "dbf0f35d87ca8d3c43",
+      "text": "���]�ʍ<C"
+    },
+    {
+      "address": 186512,
+      "flags": 1992,
+      "target": 186364,
+      "length": 5,
+      "raw_hex": "7dd335b512",
+      "text": "}�5�\u0012"
+    },
+    {
+      "address": 186576,
+      "flags": 1992,
+      "target": 186556,
+      "length": 10,
+      "raw_hex": "ece99d2f5f4c5a5d6a42",
+      "text": "��/_LZ]jB"
+    }
+  ],
+  "bindings": [
+    {
+      "address": 163872,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 163936,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 164000,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 164032,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 164192,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 164224,
+      "name": "__NSConcreteGlobalBlock"
+    },
+    {
+      "address": 164376,
+      "name": "___objc_personality_v0"
+    },
+    {
+      "address": 164384,
+      "name": "_class_addMethod"
+    },
+    {
+      "address": 164392,
+      "name": "_class_getClassMethod"
+    },
+    {
+      "address": 164400,
+      "name": "_class_getInstanceMethod"
+    },
+    {
+      "address": 164408,
+      "name": "_method_getArgumentType"
+    },
+    {
+      "address": 164416,
+      "name": "_method_getImplementation"
+    },
+    {
+      "address": 164424,
+      "name": "_method_getNumberOfArguments"
+    },
+    {
+      "address": 164432,
+      "name": "_method_getReturnType"
+    },
+    {
+      "address": 164440,
+      "name": "_method_getTypeEncoding"
+    },
+    {
+      "address": 164448,
+      "name": "_method_setImplementation"
+    },
+    {
+      "address": 164456,
+      "name": "_objc_alloc"
+    },
+    {
+      "address": 164464,
+      "name": "_objc_alloc_init"
+    },
+    {
+      "address": 164472,
+      "name": "_objc_autoreleasePoolPop"
+    },
+    {
+      "address": 164480,
+      "name": "_objc_autoreleasePoolPush"
+    },
+    {
+      "address": 164488,
+      "name": "_objc_autoreleaseReturnValue"
+    },
+    {
+      "address": 164496,
+      "name": "_objc_begin_catch"
+    },
+    {
+      "address": 164504,
+      "name": "_objc_end_catch"
+    },
+    {
+      "address": 164512,
+      "name": "_objc_enumerationMutation"
+    },
+    {
+      "address": 164520,
+      "name": "_objc_exception_rethrow"
+    },
+    {
+      "address": 164528,
+      "name": "_objc_msgSend"
+    },
+    {
+      "address": 164536,
+      "name": "_objc_msgSend"
+    },
+    {
+      "address": 164544,
+      "name": "_objc_msgSendSuper2"
+    },
+    {
+      "address": 164552,
+      "name": "_objc_opt_class"
+    },
+    {
+      "address": 164560,
+      "name": "_objc_opt_isKindOfClass"
+    },
+    {
+      "address": 164568,
+      "name": "_objc_opt_respondsToSelector"
+    },
+    {
+      "address": 164576,
+      "name": "_objc_release"
+    },
+    {
+      "address": 164584,
+      "name": "_objc_retain"
+    },
+    {
+      "address": 164592,
+      "name": "_objc_retainAutorelease"
+    },
+    {
+      "address": 164600,
+      "name": "_objc_retainAutoreleaseReturnValue"
+    },
+    {
+      "address": 164608,
+      "name": "_objc_retainAutoreleasedReturnValue"
+    },
+    {
+      "address": 164616,
+      "name": "_objc_storeStrong"
+    },
+    {
+      "address": 164624,
+      "name": "_objc_terminate"
+    },
+    {
+      "address": 164632,
+      "name": "_objc_unsafeClaimAutoreleasedReturnValue"
+    },
+    {
+      "address": 164640,
+      "name": "_object_getClass"
+    },
+    {
+      "address": 164648,
+      "name": "_sel_registerName"
+    },
+    {
+      "address": 164656,
+      "name": "_NSClassFromString"
+    },
+    {
+      "address": 164664,
+      "name": "_NSLog"
+    },
+    {
+      "address": 164672,
+      "name": "_NSSelectorFromString"
+    },
+    {
+      "address": 164680,
+      "name": "_NSStringFromClass"
+    },
+    {
+      "address": 164688,
+      "name": "__Unwind_Resume"
+    },
+    {
+      "address": 164696,
+      "name": "___stack_chk_fail"
+    },
+    {
+      "address": 164704,
+      "name": "_dispatch_async"
+    },
+    {
+      "address": 164712,
+      "name": "_dispatch_once"
+    },
+    {
+      "address": 164720,
+      "name": "_dlsym"
+    },
+    {
+      "address": 164728,
+      "name": "_getprogname"
+    },
+    {
+      "address": 164736,
+      "name": "_memcmp"
+    },
+    {
+      "address": 164744,
+      "name": "_strcmp"
+    },
+    {
+      "address": 164752,
+      "name": "_CGRectEqualToRect"
+    },
+    {
+      "address": 164760,
+      "name": "_CGRectGetMaxX"
+    },
+    {
+      "address": 164768,
+      "name": "_CGRectGetMaxY"
+    },
+    {
+      "address": 164776,
+      "name": "_CGRectGetMidY"
+    },
+    {
+      "address": 164784,
+      "name": "_CGRectGetMinY"
+    },
+    {
+      "address": 164792,
+      "name": "_CGRectGetWidth"
+    },
+    {
+      "address": 164800,
+      "name": "_CGRectInset"
+    },
+    {
+      "address": 164808,
+      "name": "_CGRectIntersection"
+    },
+    {
+      "address": 164816,
+      "name": "_CGRectIsEmpty"
+    },
+    {
+      "address": 164824,
+      "name": "_CGRectIsNull"
+    },
+    {
+      "address": 164832,
+      "name": "_UIApplicationDidBecomeActiveNotification"
+    },
+    {
+      "address": 164840,
+      "name": "_UIApplicationDidFinishLaunchingNotification"
+    },
+    {
+      "address": 164848,
+      "name": "_UIWindowLevelNormal"
+    },
+    {
+      "address": 164856,
+      "name": "_kCACornerCurveContinuous"
+    },
+    {
+      "address": 164864,
+      "name": "__NSConcreteStackBlock"
+    },
+    {
+      "address": 164872,
+      "name": "___stack_chk_guard"
+    },
+    {
+      "address": 164880,
+      "name": "__dispatch_main_q"
+    },
+    {
+      "address": 164888,
+      "name": "_CGRectZero"
+    },
+    {
+      "address": 164896,
+      "name": "___chkstk_darwin"
+    },
+    {
+      "address": 181824,
+      "name": "_OBJC_CLASS_$_UIColor"
+    },
+    {
+      "address": 181832,
+      "name": "_OBJC_CLASS_$_UIVisualEffect"
+    },
+    {
+      "address": 181840,
+      "name": "_OBJC_CLASS_$_UIBlurEffect"
+    },
+    {
+      "address": 181848,
+      "name": "_OBJC_CLASS_$_UIVisualEffectView"
+    },
+    {
+      "address": 181856,
+      "name": "_OBJC_CLASS_$_UIView"
+    },
+    {
+      "address": 181864,
+      "name": "_OBJC_CLASS_$_CAShapeLayer"
+    },
+    {
+      "address": 181872,
+      "name": "_OBJC_CLASS_$_UIBezierPath"
+    },
+    {
+      "address": 181880,
+      "name": "_OBJC_CLASS_$_UIScreen"
+    },
+    {
+      "address": 181896,
+      "name": "_OBJC_CLASS_$_NSNotificationCenter"
+    },
+    {
+      "address": 181904,
+      "name": "_OBJC_CLASS_$_NSArray"
+    },
+    {
+      "address": 181912,
+      "name": "_OBJC_CLASS_$_NSOperationQueue"
+    },
+    {
+      "address": 181920,
+      "name": "_OBJC_CLASS_$_UIApplication"
+    },
+    {
+      "address": 181928,
+      "name": "_OBJC_CLASS_$_NSProcessInfo"
+    },
+    {
+      "address": 181936,
+      "name": "_OBJC_CLASS_$_CALayer"
+    },
+    {
+      "address": 181944,
+      "name": "_OBJC_CLASS_$_UIButton"
+    },
+    {
+      "address": 181960,
+      "name": "_OBJC_CLASS_$_UINavigationBar"
+    },
+    {
+      "address": 181968,
+      "name": "_OBJC_CLASS_$_NSMutableArray"
+    },
+    {
+      "address": 181976,
+      "name": "_OBJC_CLASS_$_UIStackView"
+    },
+    {
+      "address": 181984,
+      "name": "_OBJC_CLASS_$_UITableViewCell"
+    },
+    {
+      "address": 181992,
+      "name": "_OBJC_CLASS_$_UITabBar"
+    },
+    {
+      "address": 182000,
+      "name": "_OBJC_CLASS_$_UILabel"
+    },
+    {
+      "address": 182008,
+      "name": "_OBJC_CLASS_$_NSThread"
+    },
+    {
+      "address": 182016,
+      "name": "_OBJC_CLASS_$_UIDevice"
+    },
+    {
+      "address": 182024,
+      "name": "_OBJC_CLASS_$_UIWindow"
+    },
+    {
+      "address": 182032,
+      "name": "_OBJC_CLASS_$_UIWindowScene"
+    },
+    {
+      "address": 182080,
+      "name": "_OBJC_CLASS_$_UIView"
+    },
+    {
+      "address": 182088,
+      "name": "__objc_empty_cache"
+    },
+    {
+      "address": 182112,
+      "name": "_OBJC_METACLASS_$_NSObject"
+    },
+    {
+      "address": 182120,
+      "name": "_OBJC_METACLASS_$_UIView"
+    },
+    {
+      "address": 182128,
+      "name": "__objc_empty_cache"
+    },
+    {
+      "address": 182160,
+      "name": "_OBJC_CLASS_$_NSObject"
+    },
+    {
+      "address": 182168,
+      "name": "__objc_empty_cache"
+    },
+    {
+      "address": 182192,
+      "name": "_OBJC_METACLASS_$_NSObject"
+    },
+    {
+      "address": 182200,
+      "name": "_OBJC_METACLASS_$_NSObject"
+    },
+    {
+      "address": 182208,
+      "name": "__objc_empty_cache"
+    },
+    {
+      "address": 182272,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 182864,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 182896,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 182928,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 182960,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 183280,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184352,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184384,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184416,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184448,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184480,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184512,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184544,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184576,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 184608,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185008,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185040,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185232,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185584,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185616,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185696,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185872,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185904,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185936,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 185968,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186000,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186128,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186160,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186384,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186416,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186448,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186480,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186512,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 186576,
+      "name": "___CFConstantStringClassReference"
+    },
+    {
+      "address": 212232,
+      "name": "__tlv_bootstrap"
+    },
+    {
+      "address": 212256,
+      "name": "__tlv_bootstrap"
+    },
+    {
+      "address": 212280,
+      "name": "__tlv_bootstrap"
+    }
+  ],
+  "relocations": [
+    {
+      "address": 163856,
+      "target": 158707
+    },
+    {
+      "address": 163888,
+      "target": 18388
+    },
+    {
+      "address": 163896,
+      "target": 163840
+    },
+    {
+      "address": 163920,
+      "target": 158746
+    },
+    {
+      "address": 163952,
+      "target": 25016
+    },
+    {
+      "address": 163960,
+      "target": 163904
+    },
+    {
+      "address": 163984,
+      "target": 158752
+    },
+    {
+      "address": 164016,
+      "target": 45516
+    },
+    {
+      "address": 164024,
+      "target": 163968
+    },
+    {
+      "address": 164048,
+      "target": 49400
+    },
+    {
+      "address": 164056,
+      "target": 163904
+    },
+    {
+      "address": 164080,
+      "target": 98764
+    },
+    {
+      "address": 164088,
+      "target": 98772
+    },
+    {
+      "address": 164096,
+      "target": 158746
+    },
+    {
+      "address": 164128,
+      "target": 98764
+    },
+    {
+      "address": 164136,
+      "target": 98772
+    },
+    {
+      "address": 164144,
+      "target": 158746
+    },
+    {
+      "address": 164176,
+      "target": 158777
+    },
+    {
+      "address": 164208,
+      "target": 119496
+    },
+    {
+      "address": 164216,
+      "target": 164160
+    },
+    {
+      "address": 164240,
+      "target": 120120
+    },
+    {
+      "address": 164248,
+      "target": 163840
+    },
+    {
+      "address": 164256,
+      "target": 184820
+    },
+    {
+      "address": 164264,
+      "target": 122464
+    },
+    {
+      "address": 164272,
+      "target": 212688
+    },
+    {
+      "address": 164280,
+      "target": 184853
+    },
+    {
+      "address": 164288,
+      "target": 122500
+    },
+    {
+      "address": 164296,
+      "target": 212696
+    },
+    {
+      "address": 164304,
+      "target": 184928
+    },
+    {
+      "address": 164312,
+      "target": 123080
+    },
+    {
+      "address": 164320,
+      "target": 212704
+    },
+    {
+      "address": 164328,
+      "target": 184982
+    },
+    {
+      "address": 164336,
+      "target": 123120
+    },
+    {
+      "address": 164344,
+      "target": 212712
+    },
+    {
+      "address": 164352,
+      "target": 182072
+    },
+    {
+      "address": 164360,
+      "target": 182152
+    },
+    {
+      "address": 180248,
+      "target": 158805
+    },
+    {
+      "address": 180304,
+      "target": 182048
+    },
+    {
+      "address": 180312,
+      "target": 156486
+    },
+    {
+      "address": 180320,
+      "target": 158944
+    },
+    {
+      "address": 180336,
+      "target": 182052
+    },
+    {
+      "address": 180344,
+      "target": 156425
+    },
+    {
+      "address": 180352,
+      "target": 158946
+    },
+    {
+      "address": 180368,
+      "target": 182056
+    },
+    {
+      "address": 180376,
+      "target": 156774
+    },
+    {
+      "address": 180384,
+      "target": 158968
+    },
+    {
+      "address": 180400,
+      "target": 182060
+    },
+    {
+      "address": 180408,
+      "target": 156745
+    },
+    {
+      "address": 180416,
+      "target": 158978
+    },
+    {
+      "address": 180432,
+      "target": 182064
+    },
+    {
+      "address": 180440,
+      "target": 156451
+    },
+    {
+      "address": 180448,
+      "target": 158994
+    },
+    {
+      "address": 180472,
+      "target": 157065
+    },
+    {
+      "address": 180480,
+      "target": 156666
+    },
+    {
+      "address": 180488,
+      "target": 158515
+    },
+    {
+      "address": 180496,
+      "target": 156335
+    },
+    {
+      "address": 180504,
+      "target": 157074
+    },
+    {
+      "address": 180512,
+      "target": 156615
+    },
+    {
+      "address": 180520,
+      "target": 157488
+    },
+    {
+      "address": 180528,
+      "target": 156712
+    },
+    {
+      "address": 180536,
+      "target": 158628
+    },
+    {
+      "address": 180544,
+      "target": 156380
+    },
+    {
+      "address": 180568,
+      "target": 158744
+    },
+    {
+      "address": 180576,
+      "target": 158805
+    },
+    {
+      "address": 180584,
+      "target": 153792
+    },
+    {
+      "address": 180600,
+      "target": 180296
+    },
+    {
+      "address": 180616,
+      "target": 180464
+    },
+    {
+      "address": 180648,
+      "target": 158822
+    },
+    {
+      "address": 180656,
+      "target": 153768
+    },
+    {
+      "address": 180720,
+      "target": 158822
+    },
+    {
+      "address": 180728,
+      "target": 153984
+    },
+    {
+      "address": 180768,
+      "target": 157734
+    },
+    {
+      "address": 180776,
+      "target": 158542
+    },
+    {
+      "address": 180784,
+      "target": 157585
+    },
+    {
+      "address": 180792,
+      "target": 158424
+    },
+    {
+      "address": 180800,
+      "target": 157349
+    },
+    {
+      "address": 180808,
+      "target": 157453
+    },
+    {
+      "address": 180816,
+      "target": 158262
+    },
+    {
+      "address": 180824,
+      "target": 157521
+    },
+    {
+      "address": 180832,
+      "target": 158510
+    },
+    {
+      "address": 180840,
+      "target": 156304
+    },
+    {
+      "address": 180848,
+      "target": 156312
+    },
+    {
+      "address": 180856,
+      "target": 156599
+    },
+    {
+      "address": 180864,
+      "target": 156803
+    },
+    {
+      "address": 180872,
+      "target": 156517
+    },
+    {
+      "address": 180880,
+      "target": 156830
+    },
+    {
+      "address": 180888,
+      "target": 156565
+    },
+    {
+      "address": 180896,
+      "target": 156859
+    },
+    {
+      "address": 180904,
+      "target": 156865
+    },
+    {
+      "address": 180912,
+      "target": 156967
+    },
+    {
+      "address": 180920,
+      "target": 156984
+    },
+    {
+      "address": 180928,
+      "target": 156990
+    },
+    {
+      "address": 180936,
+      "target": 157014
+    },
+    {
+      "address": 180944,
+      "target": 157054
+    },
+    {
+      "address": 180952,
+      "target": 157065
+    },
+    {
+      "address": 180960,
+      "target": 157086
+    },
+    {
+      "address": 180968,
+      "target": 157093
+    },
+    {
+      "address": 180976,
+      "target": 157114
+    },
+    {
+      "address": 180984,
+      "target": 157135
+    },
+    {
+      "address": 180992,
+      "target": 157146
+    },
+    {
+      "address": 181000,
+      "target": 157172
+    },
+    {
+      "address": 181008,
+      "target": 156319
+    },
+    {
+      "address": 181016,
+      "target": 156650
+    },
+    {
+      "address": 181024,
+      "target": 157194
+    },
+    {
+      "address": 181032,
+      "target": 157206
+    },
+    {
+      "address": 181040,
+      "target": 157239
+    },
+    {
+      "address": 181048,
+      "target": 156364
+    },
+    {
+      "address": 181056,
+      "target": 157259
+    },
+    {
+      "address": 181064,
+      "target": 157272
+    },
+    {
+      "address": 181072,
+      "target": 157278
+    },
+    {
+      "address": 181080,
+      "target": 157321
+    },
+    {
+      "address": 181088,
+      "target": 157335
+    },
+    {
+      "address": 181096,
+      "target": 157368
+    },
+    {
+      "address": 181104,
+      "target": 157391
+    },
+    {
+      "address": 181112,
+      "target": 157408
+    },
+    {
+      "address": 181120,
+      "target": 156704
+    },
+    {
+      "address": 181128,
+      "target": 157441
+    },
+    {
+      "address": 181136,
+      "target": 157482
+    },
+    {
+      "address": 181144,
+      "target": 157488
+    },
+    {
+      "address": 181152,
+      "target": 157506
+    },
+    {
+      "address": 181160,
+      "target": 156409
+    },
+    {
+      "address": 181168,
+      "target": 157526
+    },
+    {
+      "address": 181176,
+      "target": 157541
+    },
+    {
+      "address": 181184,
+      "target": 157564
+    },
+    {
+      "address": 181192,
+      "target": 157606
+    },
+    {
+      "address": 181200,
+      "target": 157623
+    },
+    {
+      "address": 181208,
+      "target": 157632
+    },
+    {
+      "address": 181216,
+      "target": 157644
+    },
+    {
+      "address": 181224,
+      "target": 157657
+    },
+    {
+      "address": 181232,
+      "target": 157679
+    },
+    {
+      "address": 181240,
+      "target": 157697
+    },
+    {
+      "address": 181248,
+      "target": 157711
+    },
+    {
+      "address": 181256,
+      "target": 157717
+    },
+    {
+      "address": 181264,
+      "target": 157728
+    },
+    {
+      "address": 181272,
+      "target": 157749
+    },
+    {
+      "address": 181280,
+      "target": 157756
+    },
+    {
+      "address": 181288,
+      "target": 157766
+    },
+    {
+      "address": 181296,
+      "target": 157777
+    },
+    {
+      "address": 181304,
+      "target": 157791
+    },
+    {
+      "address": 181312,
+      "target": 157812
+    },
+    {
+      "address": 181320,
+      "target": 156737
+    },
+    {
+      "address": 181328,
+      "target": 157838
+    },
+    {
+      "address": 181336,
+      "target": 157861
+    },
+    {
+      "address": 181344,
+      "target": 157886
+    },
+    {
+      "address": 181352,
+      "target": 157909
+    },
+    {
+      "address": 181360,
+      "target": 157933
+    },
+    {
+      "address": 181368,
+      "target": 157945
+    },
+    {
+      "address": 181376,
+      "target": 157965
+    },
+    {
+      "address": 181384,
+      "target": 157984
+    },
+    {
+      "address": 181392,
+      "target": 157999
+    },
+    {
+      "address": 181400,
+      "target": 158005
+    },
+    {
+      "address": 181408,
+      "target": 158012
+    },
+    {
+      "address": 181416,
+      "target": 158025
+    },
+    {
+      "address": 181424,
+      "target": 158044
+    },
+    {
+      "address": 181432,
+      "target": 158054
+    },
+    {
+      "address": 181440,
+      "target": 158075
+    },
+    {
+      "address": 181448,
+      "target": 158108
+    },
+    {
+      "address": 181456,
+      "target": 156758
+    },
+    {
+      "address": 181464,
+      "target": 158126
+    },
+    {
+      "address": 181472,
+      "target": 158143
+    },
+    {
+      "address": 181480,
+      "target": 158157
+    },
+    {
+      "address": 181488,
+      "target": 158169
+    },
+    {
+      "address": 181496,
+      "target": 158179
+    },
+    {
+      "address": 181504,
+      "target": 158201
+    },
+    {
+      "address": 181512,
+      "target": 158212
+    },
+    {
+      "address": 181520,
+      "target": 158226
+    },
+    {
+      "address": 181528,
+      "target": 158241
+    },
+    {
+      "address": 181536,
+      "target": 158253
+    },
+    {
+      "address": 181544,
+      "target": 156470
+    },
+    {
+      "address": 181552,
+      "target": 158279
+    },
+    {
+      "address": 181560,
+      "target": 158296
+    },
+    {
+      "address": 181568,
+      "target": 158314
+    },
+    {
+      "address": 181576,
+      "target": 158329
+    },
+    {
+      "address": 181584,
+      "target": 156787
+    },
+    {
+      "address": 181592,
+      "target": 156509
+    },
+    {
+      "address": 181600,
+      "target": 158346
+    },
+    {
+      "address": 181608,
+      "target": 158399
+    },
+    {
+      "address": 181616,
+      "target": 158406
+    },
+    {
+      "address": 181624,
+      "target": 158438
+    },
+    {
+      "address": 181632,
+      "target": 158459
+    },
+    {
+      "address": 181640,
+      "target": 158474
+    },
+    {
+      "address": 181648,
+      "target": 158491
+    },
+    {
+      "address": 181656,
+      "target": 158500
+    },
+    {
+      "address": 181664,
+      "target": 156561
+    },
+    {
+      "address": 181672,
+      "target": 158527
+    },
+    {
+      "address": 181680,
+      "target": 156843
+    },
+    {
+      "address": 181688,
+      "target": 158568
+    },
+    {
+      "address": 181696,
+      "target": 158590
+    },
+    {
+      "address": 181704,
+      "target": 158609
+    },
+    {
+      "address": 181712,
+      "target": 158650
+    },
+    {
+      "address": 181720,
+      "target": 158663
+    },
+    {
+      "address": 181728,
+      "target": 158676
+    },
+    {
+      "address": 181736,
+      "target": 158683
+    },
+    {
+      "address": 181744,
+      "target": 158695
+    },
+    {
+      "address": 181752,
+      "target": 156577
+    },
+    {
+      "address": 181760,
+      "target": 158095
+    },
+    {
+      "address": 181768,
+      "target": 158515
+    },
+    {
+      "address": 181776,
+      "target": 156814
+    },
+    {
+      "address": 181784,
+      "target": 157074
+    },
+    {
+      "address": 181792,
+      "target": 156435
+    },
+    {
+      "address": 181800,
+      "target": 158628
+    },
+    {
+      "address": 181808,
+      "target": 158373
+    },
+    {
+      "address": 181816,
+      "target": 156585
+    },
+    {
+      "address": 181888,
+      "target": 182152
+    },
+    {
+      "address": 181952,
+      "target": 182072
+    },
+    {
+      "address": 182040,
+      "target": 182072
+    },
+    {
+      "address": 182072,
+      "target": 182112
+    },
+    {
+      "address": 182104,
+      "target": 180552
+    },
+    {
+      "address": 182144,
+      "target": 180224
+    },
+    {
+      "address": 182152,
+      "target": 182192
+    },
+    {
+      "address": 182184,
+      "target": 180696
+    },
+    {
+      "address": 182224,
+      "target": 180624
+    },
+    {
+      "address": 182288,
+      "target": 182256
+    },
+    {
+      "address": 182880,
+      "target": 182331
+    },
+    {
+      "address": 182912,
+      "target": 182592
+    },
+    {
+      "address": 182944,
+      "target": 182653
+    },
+    {
+      "address": 182976,
+      "target": 182768
+    },
+    {
+      "address": 183296,
+      "target": 183040
+    },
+    {
+      "address": 184368,
+      "target": 183344
+    },
+    {
+      "address": 184400,
+      "target": 183440
+    },
+    {
+      "address": 184432,
+      "target": 183504
+    },
+    {
+      "address": 184464,
+      "target": 183634
+    },
+    {
+      "address": 184496,
+      "target": 183763
+    },
+    {
+      "address": 184528,
+      "target": 183872
+    },
+    {
+      "address": 184560,
+      "target": 184032
+    },
+    {
+      "address": 184592,
+      "target": 184259
+    },
+    {
+      "address": 184624,
+      "target": 184304
+    },
+    {
+      "address": 185024,
+      "target": 184648
+    },
+    {
+      "address": 185056,
+      "target": 184784
+    },
+    {
+      "address": 185248,
+      "target": 185152
+    },
+    {
+      "address": 185600,
+      "target": 185549
+    },
+    {
+      "address": 185632,
+      "target": 185570
+    },
+    {
+      "address": 185712,
+      "target": 185659
+    },
+    {
+      "address": 185888,
+      "target": 185739
+    },
+    {
+      "address": 185920,
+      "target": 185792
+    },
+    {
+      "address": 185952,
+      "target": 185828
+    },
+    {
+      "address": 185984,
+      "target": 185848
+    },
+    {
+      "address": 186016,
+      "target": 185862
+    },
+    {
+      "address": 186144,
+      "target": 186048
+    },
+    {
+      "address": 186176,
+      "target": 186096
+    },
+    {
+      "address": 186400,
+      "target": 186224
+    },
+    {
+      "address": 186432,
+      "target": 186288
+    },
+    {
+      "address": 186464,
+      "target": 186321
+    },
+    {
+      "address": 186496,
+      "target": 186347
+    },
+    {
+      "address": 186528,
+      "target": 186364
+    },
+    {
+      "address": 186592,
+      "target": 186556
+    }
+  ],
+  "symbols": [
+    {
+      "name": "radr://5614542",
+      "value": 90260802,
+      "type": "TYPE.PREBOUND"
+    },
+    {
+      "name": "_OBJC_CLASS_$_WCDFauxGlassView",
+      "value": 182072,
+      "type": "TYPE.SECTION"
+    },
+    {
+      "name": "_OBJC_CLASS_$_WCDNilTextShim",
+      "value": 182152,
+      "type": "TYPE.SECTION"
+    },
+    {
+      "name": "_OBJC_METACLASS_$_WCDFauxGlassView",
+      "value": 182112,
+      "type": "TYPE.SECTION"
+    },
+    {
+      "name": "_OBJC_METACLASS_$_WCDNilTextShim",
+      "value": 182192,
+      "type": "TYPE.SECTION"
+    },
+    {
+      "name": "_CGRectEqualToRect",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectGetMaxX",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectGetMaxY",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectGetMidY",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectGetMinY",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectGetWidth",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectInset",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectIntersection",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectIsEmpty",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectIsNull",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_CGRectZero",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_NSClassFromString",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_NSLog",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_NSSelectorFromString",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_NSStringFromClass",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_CALayer",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_CAShapeLayer",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSArray",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSMutableArray",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSNotificationCenter",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSObject",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSOperationQueue",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSProcessInfo",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_NSThread",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIApplication",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIBezierPath",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIBlurEffect",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIButton",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIColor",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIDevice",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UILabel",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UINavigationBar",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIScreen",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIStackView",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UITabBar",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UITableViewCell",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIView",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIVisualEffect",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIVisualEffectView",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIWindow",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_CLASS_$_UIWindowScene",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_METACLASS_$_NSObject",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_OBJC_METACLASS_$_UIView",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_UIApplicationDidBecomeActiveNotification",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_UIApplicationDidFinishLaunchingNotification",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_UIWindowLevelNormal",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__NSConcreteGlobalBlock",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__NSConcreteStackBlock",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__Unwind_Resume",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "___CFConstantStringClassReference",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "___chkstk_darwin",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "___objc_personality_v0",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "___stack_chk_fail",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "___stack_chk_guard",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__dispatch_main_q",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__objc_empty_cache",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "__tlv_bootstrap",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_class_addMethod",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_class_getClassMethod",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_class_getInstanceMethod",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_dispatch_async",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_dispatch_once",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_dlsym",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_getprogname",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_kCACornerCurveContinuous",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_memcmp",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_getArgumentType",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_getImplementation",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_getNumberOfArguments",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_getReturnType",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_getTypeEncoding",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_method_setImplementation",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_alloc",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_alloc_init",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_autoreleasePoolPop",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_autoreleasePoolPush",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_autoreleaseReturnValue",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_begin_catch",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_end_catch",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_enumerationMutation",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_exception_rethrow",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_msgSend",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_msgSendSuper2",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_opt_class",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_opt_isKindOfClass",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_opt_respondsToSelector",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_release",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_retain",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_retainAutorelease",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_retainAutoreleaseReturnValue",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_retainAutoreleasedReturnValue",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_storeStrong",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_terminate",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_objc_unsafeClaimAutoreleasedReturnValue",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_object_getClass",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_sel_registerName",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    },
+    {
+      "name": "_strcmp",
+      "value": 0,
+      "type": "TYPE.UNDEFINED"
+    }
+  ],
+  "stubs": [
+    {
+      "address": 150080,
+      "name": "objc_msgSend$CGColor"
+    },
+    {
+      "address": 150112,
+      "name": "objc_msgSend$CGPath"
+    },
+    {
+      "address": 150144,
+      "name": "objc_msgSend$activationState"
+    },
+    {
+      "address": 150176,
+      "name": "objc_msgSend$addObject:"
+    },
+    {
+      "address": 150208,
+      "name": "objc_msgSend$addObserverForName:object:queue:usingBlock:"
+    },
+    {
+      "address": 150240,
+      "name": "objc_msgSend$addSublayer:"
+    },
+    {
+      "address": 150272,
+      "name": "objc_msgSend$addSubview:"
+    },
+    {
+      "address": 150304,
+      "name": "objc_msgSend$alpha"
+    },
+    {
+      "address": 150336,
+      "name": "objc_msgSend$animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:"
+    },
+    {
+      "address": 150368,
+      "name": "objc_msgSend$applicationState"
+    },
+    {
+      "address": 150400,
+      "name": "objc_msgSend$array"
+    },
+    {
+      "address": 150432,
+      "name": "objc_msgSend$arrayWithObjects:count:"
+    },
+    {
+      "address": 150464,
+      "name": "objc_msgSend$bezierPathWithRoundedRect:cornerRadius:"
+    },
+    {
+      "address": 150496,
+      "name": "objc_msgSend$blackColor"
+    },
+    {
+      "address": 150528,
+      "name": "objc_msgSend$blurView"
+    },
+    {
+      "address": 150560,
+      "name": "objc_msgSend$bounds"
+    },
+    {
+      "address": 150592,
+      "name": "objc_msgSend$bringSubviewToFront:"
+    },
+    {
+      "address": 150624,
+      "name": "objc_msgSend$childViewControllers"
+    },
+    {
+      "address": 150656,
+      "name": "objc_msgSend$clearColor"
+    },
+    {
+      "address": 150688,
+      "name": "objc_msgSend$colorWithDynamicProvider:"
+    },
+    {
+      "address": 150720,
+      "name": "objc_msgSend$colorWithWhite:alpha:"
+    },
+    {
+      "address": 150752,
+      "name": "objc_msgSend$connectedScenes"
+    },
+    {
+      "address": 150784,
+      "name": "objc_msgSend$containsString:"
+    },
+    {
+      "address": 150816,
+      "name": "objc_msgSend$contentView"
+    },
+    {
+      "address": 150848,
+      "name": "objc_msgSend$convertRect:fromCoordinateSpace:"
+    },
+    {
+      "address": 150880,
+      "name": "objc_msgSend$convertRect:toView:"
+    },
+    {
+      "address": 150912,
+      "name": "objc_msgSend$coordinateSpace"
+    },
+    {
+      "address": 150944,
+      "name": "objc_msgSend$cornerRadius"
+    },
+    {
+      "address": 150976,
+      "name": "objc_msgSend$count"
+    },
+    {
+      "address": 151008,
+      "name": "objc_msgSend$countByEnumeratingWithState:objects:count:"
+    },
+    {
+      "address": 151040,
+      "name": "objc_msgSend$currentDevice"
+    },
+    {
+      "address": 151072,
+      "name": "objc_msgSend$defaultCenter"
+    },
+    {
+      "address": 151104,
+      "name": "objc_msgSend$edgesForExtendedLayout"
+    },
+    {
+      "address": 151136,
+      "name": "objc_msgSend$effectWithStyle:"
+    },
+    {
+      "address": 151168,
+      "name": "objc_msgSend$extendedLayoutIncludesOpaqueBars"
+    },
+    {
+      "address": 151200,
+      "name": "objc_msgSend$filters"
+    },
+    {
+      "address": 151232,
+      "name": "objc_msgSend$firstObject"
+    },
+    {
+      "address": 151264,
+      "name": "objc_msgSend$frame"
+    },
+    {
+      "address": 151296,
+      "name": "objc_msgSend$glassCornerRadius"
+    },
+    {
+      "address": 151328,
+      "name": "objc_msgSend$indexOfObject:"
+    },
+    {
+      "address": 151360,
+      "name": "objc_msgSend$initWithEffect:"
+    },
+    {
+      "address": 151392,
+      "name": "objc_msgSend$initWithFrame:"
+    },
+    {
+      "address": 151424,
+      "name": "objc_msgSend$insertSubview:atIndex:"
+    },
+    {
+      "address": 151456,
+      "name": "objc_msgSend$interfaceOrientation"
+    },
+    {
+      "address": 151488,
+      "name": "objc_msgSend$isEqualToString:"
+    },
+    {
+      "address": 151520,
+      "name": "objc_msgSend$isHidden"
+    },
+    {
+      "address": 151552,
+      "name": "objc_msgSend$isKeyWindow"
+    },
+    {
+      "address": 151584,
+      "name": "objc_msgSend$isMainThread"
+    },
+    {
+      "address": 151616,
+      "name": "objc_msgSend$isNavigationBarHidden"
+    },
+    {
+      "address": 151648,
+      "name": "objc_msgSend$isStatusBarHidden"
+    },
+    {
+      "address": 151680,
+      "name": "objc_msgSend$isTranslucent"
+    },
+    {
+      "address": 151712,
+      "name": "objc_msgSend$items"
+    },
+    {
+      "address": 151744,
+      "name": "objc_msgSend$lastObject"
+    },
+    {
+      "address": 151776,
+      "name": "objc_msgSend$layer"
+    },
+    {
+      "address": 151808,
+      "name": "objc_msgSend$length"
+    },
+    {
+      "address": 151840,
+      "name": "objc_msgSend$mainQueue"
+    },
+    {
+      "address": 151872,
+      "name": "objc_msgSend$mainScreen"
+    },
+    {
+      "address": 151904,
+      "name": "objc_msgSend$navigationBar"
+    },
+    {
+      "address": 151936,
+      "name": "objc_msgSend$navigationController"
+    },
+    {
+      "address": 151968,
+      "name": "objc_msgSend$objectAtIndexedSubscript:"
+    },
+    {
+      "address": 152000,
+      "name": "objc_msgSend$opacity"
+    },
+    {
+      "address": 152032,
+      "name": "objc_msgSend$operatingSystemVersion"
+    },
+    {
+      "address": 152064,
+      "name": "objc_msgSend$performWithoutAnimation:"
+    },
+    {
+      "address": 152096,
+      "name": "objc_msgSend$prefersStatusBarHidden"
+    },
+    {
+      "address": 152128,
+      "name": "objc_msgSend$presentedViewController"
+    },
+    {
+      "address": 152160,
+      "name": "objc_msgSend$processInfo"
+    },
+    {
+      "address": 152192,
+      "name": "objc_msgSend$removeFromSuperview"
+    },
+    {
+      "address": 152224,
+      "name": "objc_msgSend$rootViewController"
+    },
+    {
+      "address": 152256,
+      "name": "objc_msgSend$safeAreaInsets"
+    },
+    {
+      "address": 152288,
+      "name": "objc_msgSend$scale"
+    },
+    {
+      "address": 152320,
+      "name": "objc_msgSend$screen"
+    },
+    {
+      "address": 152352,
+      "name": "objc_msgSend$selectedItem"
+    },
+    {
+      "address": 152384,
+      "name": "objc_msgSend$sendSubviewToBack:"
+    },
+    {
+      "address": 152416,
+      "name": "objc_msgSend$setAlpha:"
+    },
+    {
+      "address": 152448,
+      "name": "objc_msgSend$setAutoresizingMask:"
+    },
+    {
+      "address": 152480,
+      "name": "objc_msgSend$setBackgroundColor:"
+    },
+    {
+      "address": 152512,
+      "name": "objc_msgSend$setClipsToBounds:"
+    },
+    {
+      "address": 152544,
+      "name": "objc_msgSend$setCornerCurve:"
+    },
+    {
+      "address": 152576,
+      "name": "objc_msgSend$setCornerRadius:"
+    },
+    {
+      "address": 152608,
+      "name": "objc_msgSend$setFillColor:"
+    },
+    {
+      "address": 152640,
+      "name": "objc_msgSend$setFilters:"
+    },
+    {
+      "address": 152672,
+      "name": "objc_msgSend$setFrame:"
+    },
+    {
+      "address": 152704,
+      "name": "objc_msgSend$setGlassCornerRadius:"
+    },
+    {
+      "address": 152736,
+      "name": "objc_msgSend$setHidden:"
+    },
+    {
+      "address": 152768,
+      "name": "objc_msgSend$setLineWidth:"
+    },
+    {
+      "address": 152800,
+      "name": "objc_msgSend$setNeedsLayout"
+    },
+    {
+      "address": 152832,
+      "name": "objc_msgSend$setOpacity:"
+    },
+    {
+      "address": 152864,
+      "name": "objc_msgSend$setPath:"
+    },
+    {
+      "address": 152896,
+      "name": "objc_msgSend$setShadowColor:"
+    },
+    {
+      "address": 152928,
+      "name": "objc_msgSend$setShadowOffset:"
+    },
+    {
+      "address": 152960,
+      "name": "objc_msgSend$setShadowOpacity:"
+    },
+    {
+      "address": 152992,
+      "name": "objc_msgSend$setShadowPath:"
+    },
+    {
+      "address": 153024,
+      "name": "objc_msgSend$setShadowRadius:"
+    },
+    {
+      "address": 153056,
+      "name": "objc_msgSend$setStrokeColor:"
+    },
+    {
+      "address": 153088,
+      "name": "objc_msgSend$setTag:"
+    },
+    {
+      "address": 153120,
+      "name": "objc_msgSend$setUserInteractionEnabled:"
+    },
+    {
+      "address": 153152,
+      "name": "objc_msgSend$shared"
+    },
+    {
+      "address": 153184,
+      "name": "objc_msgSend$sharedApplication"
+    },
+    {
+      "address": 153216,
+      "name": "objc_msgSend$sortUsingComparator:"
+    },
+    {
+      "address": 153248,
+      "name": "objc_msgSend$statusBarFrame"
+    },
+    {
+      "address": 153280,
+      "name": "objc_msgSend$statusBarManager"
+    },
+    {
+      "address": 153312,
+      "name": "objc_msgSend$subviews"
+    },
+    {
+      "address": 153344,
+      "name": "objc_msgSend$superview"
+    },
+    {
+      "address": 153376,
+      "name": "objc_msgSend$tag"
+    },
+    {
+      "address": 153408,
+      "name": "objc_msgSend$titleForState:"
+    },
+    {
+      "address": 153440,
+      "name": "objc_msgSend$traitCollection"
+    },
+    {
+      "address": 153472,
+      "name": "objc_msgSend$updateGlassAppearance"
+    },
+    {
+      "address": 153504,
+      "name": "objc_msgSend$userInterfaceIdiom"
+    },
+    {
+      "address": 153536,
+      "name": "objc_msgSend$userInterfaceStyle"
+    },
+    {
+      "address": 153568,
+      "name": "objc_msgSend$viewIfLoaded"
+    },
+    {
+      "address": 153600,
+      "name": "objc_msgSend$viewWithTag:"
+    },
+    {
+      "address": 153632,
+      "name": "objc_msgSend$window"
+    },
+    {
+      "address": 153664,
+      "name": "objc_msgSend$windowLevel"
+    },
+    {
+      "address": 153696,
+      "name": "objc_msgSend$windowScene"
+    },
+    {
+      "address": 153728,
+      "name": "objc_msgSend$windows"
+    }
+  ],
+  "functions": [
+    {
+      "address": 16384,
+      "end": 18388,
+      "size": 2004,
+      "name": "-[WCDFauxGlassView initWithFrame:]"
+    },
+    {
+      "address": 18388,
+      "end": 19504,
+      "size": 1116,
+      "name": "sub_47d4"
+    },
+    {
+      "address": 19504,
+      "end": 21176,
+      "size": 1672,
+      "name": "-[WCDFauxGlassView layoutSubviews]"
+    },
+    {
+      "address": 21176,
+      "end": 21868,
+      "size": 692,
+      "name": "-[WCDFauxGlassView traitCollectionDidChange:]"
+    },
+    {
+      "address": 21868,
+      "end": 22936,
+      "size": 1068,
+      "name": "-[WCDFauxGlassView updateGlassAppearance]"
+    },
+    {
+      "address": 22936,
+      "end": 22956,
+      "size": 20,
+      "name": "-[WCDFauxGlassView blurView]"
+    },
+    {
+      "address": 22956,
+      "end": 22976,
+      "size": 20,
+      "name": "-[WCDFauxGlassView setBlurView:]"
+    },
+    {
+      "address": 22976,
+      "end": 23324,
+      "size": 348,
+      "name": "-[WCDFauxGlassView tintOverlay]"
+    },
+    {
+      "address": 23324,
+      "end": 23344,
+      "size": 20,
+      "name": "-[WCDFauxGlassView setTintOverlay:]"
+    },
+    {
+      "address": 23344,
+      "end": 23364,
+      "size": 20,
+      "name": "-[WCDFauxGlassView borderLayer]"
+    },
+    {
+      "address": 23364,
+      "end": 23384,
+      "size": 20,
+      "name": "-[WCDFauxGlassView setBorderLayer:]"
+    },
+    {
+      "address": 23384,
+      "end": 23404,
+      "size": 20,
+      "name": "-[WCDFauxGlassView glassCornerRadius]"
+    },
+    {
+      "address": 23404,
+      "end": 23852,
+      "size": 448,
+      "name": "-[WCDFauxGlassView setGlassCornerRadius:]"
+    },
+    {
+      "address": 23852,
+      "end": 23872,
+      "size": 20,
+      "name": "-[WCDFauxGlassView usesNativeGlassEffect]"
+    },
+    {
+      "address": 23872,
+      "end": 24320,
+      "size": 448,
+      "name": "-[WCDFauxGlassView setUsesNativeGlassEffect:]"
+    },
+    {
+      "address": 24320,
+      "end": 24424,
+      "size": 104,
+      "name": "-[WCDFauxGlassView .cxx_destruct]"
+    },
+    {
+      "address": 24424,
+      "end": 25016,
+      "size": 592,
+      "name": "+[WCDNilTextShim shared]"
+    },
+    {
+      "address": 25016,
+      "end": 25080,
+      "size": 64,
+      "name": "sub_61b8"
+    },
+    {
+      "address": 25080,
+      "end": 25404,
+      "size": 324,
+      "name": "-[WCDNilTextShim text]"
+    },
+    {
+      "address": 25404,
+      "end": 28524,
+      "size": 3120,
+      "name": "sub_633c"
+    },
+    {
+      "address": 28524,
+      "end": 31808,
+      "size": 3284,
+      "name": "sub_6f6c"
+    },
+    {
+      "address": 31808,
+      "end": 33892,
+      "size": 2084,
+      "name": "sub_7c40"
+    },
+    {
+      "address": 33892,
+      "end": 42096,
+      "size": 8204,
+      "name": "sub_8464"
+    },
+    {
+      "address": 42096,
+      "end": 45516,
+      "size": 3420,
+      "name": "sub_a470"
+    },
+    {
+      "address": 45516,
+      "end": 45520,
+      "size": 4,
+      "name": "sub_b1cc"
+    },
+    {
+      "address": 45520,
+      "end": 49400,
+      "size": 3880,
+      "name": "sub_b1d0"
+    },
+    {
+      "address": 49400,
+      "end": 49540,
+      "size": 140,
+      "name": "sub_c0f8"
+    },
+    {
+      "address": 49540,
+      "end": 51864,
+      "size": 2324,
+      "name": "sub_c184"
+    },
+    {
+      "address": 51864,
+      "end": 51892,
+      "size": 28,
+      "name": "sub_ca98"
+    },
+    {
+      "address": 51892,
+      "end": 54080,
+      "size": 2188,
+      "name": "sub_cab4"
+    },
+    {
+      "address": 54080,
+      "end": 54164,
+      "size": 84,
+      "name": "sub_d340"
+    },
+    {
+      "address": 54164,
+      "end": 54256,
+      "size": 92,
+      "name": "sub_d394"
+    },
+    {
+      "address": 54256,
+      "end": 54348,
+      "size": 92,
+      "name": "sub_d3f0"
+    },
+    {
+      "address": 54348,
+      "end": 56984,
+      "size": 2636,
+      "name": "sub_d44c"
+    },
+    {
+      "address": 56984,
+      "end": 57088,
+      "size": 104,
+      "name": "sub_de98"
+    },
+    {
+      "address": 57088,
+      "end": 57208,
+      "size": 120,
+      "name": "sub_df00"
+    },
+    {
+      "address": 57208,
+      "end": 57300,
+      "size": 92,
+      "name": "sub_df78"
+    },
+    {
+      "address": 57300,
+      "end": 57392,
+      "size": 92,
+      "name": "sub_dfd4"
+    },
+    {
+      "address": 57392,
+      "end": 57484,
+      "size": 92,
+      "name": "sub_e030"
+    },
+    {
+      "address": 57484,
+      "end": 57576,
+      "size": 92,
+      "name": "sub_e08c"
+    },
+    {
+      "address": 57576,
+      "end": 57668,
+      "size": 92,
+      "name": "sub_e0e8"
+    },
+    {
+      "address": 57668,
+      "end": 58260,
+      "size": 592,
+      "name": "sub_e144"
+    },
+    {
+      "address": 58260,
+      "end": 60724,
+      "size": 2464,
+      "name": "sub_e394"
+    },
+    {
+      "address": 60724,
+      "end": 62440,
+      "size": 1716,
+      "name": "sub_ed34"
+    },
+    {
+      "address": 62440,
+      "end": 68316,
+      "size": 5876,
+      "name": "sub_f3e8"
+    },
+    {
+      "address": 68316,
+      "end": 69460,
+      "size": 1144,
+      "name": "sub_10adc"
+    },
+    {
+      "address": 69460,
+      "end": 70412,
+      "size": 952,
+      "name": "sub_10f54"
+    },
+    {
+      "address": 70412,
+      "end": 71136,
+      "size": 724,
+      "name": "sub_1130c"
+    },
+    {
+      "address": 71136,
+      "end": 72788,
+      "size": 1652,
+      "name": "sub_115e0"
+    },
+    {
+      "address": 72788,
+      "end": 73368,
+      "size": 580,
+      "name": "sub_11c54"
+    },
+    {
+      "address": 73368,
+      "end": 73468,
+      "size": 100,
+      "name": "sub_11e98"
+    },
+    {
+      "address": 73468,
+      "end": 73552,
+      "size": 84,
+      "name": "sub_11efc"
+    },
+    {
+      "address": 73552,
+      "end": 73644,
+      "size": 92,
+      "name": "sub_11f50"
+    },
+    {
+      "address": 73644,
+      "end": 73784,
+      "size": 140,
+      "name": "sub_11fac"
+    },
+    {
+      "address": 73784,
+      "end": 76820,
+      "size": 3036,
+      "name": "sub_12038"
+    },
+    {
+      "address": 76820,
+      "end": 83704,
+      "size": 6884,
+      "name": "sub_12c14"
+    },
+    {
+      "address": 83704,
+      "end": 84224,
+      "size": 520,
+      "name": "sub_146f8"
+    },
+    {
+      "address": 84224,
+      "end": 87480,
+      "size": 3256,
+      "name": "sub_14900"
+    },
+    {
+      "address": 87480,
+      "end": 95152,
+      "size": 7672,
+      "name": "sub_155b8"
+    },
+    {
+      "address": 95152,
+      "end": 98148,
+      "size": 2996,
+      "name": "sub_173b0"
+    },
+    {
+      "address": 98148,
+      "end": 98764,
+      "size": 616,
+      "name": "sub_17f64"
+    },
+    {
+      "address": 98764,
+      "end": 98772,
+      "size": 8,
+      "name": "sub_181cc"
+    },
+    {
+      "address": 98772,
+      "end": 98780,
+      "size": 8,
+      "name": "sub_181d4"
+    },
+    {
+      "address": 98780,
+      "end": 98796,
+      "size": 16,
+      "name": "sub_181dc"
+    },
+    {
+      "address": 98796,
+      "end": 104020,
+      "size": 5224,
+      "name": "sub_181ec"
+    },
+    {
+      "address": 104020,
+      "end": 104048,
+      "size": 28,
+      "name": "sub_19654"
+    },
+    {
+      "address": 104048,
+      "end": 108480,
+      "size": 4432,
+      "name": "sub_19670"
+    },
+    {
+      "address": 108480,
+      "end": 119496,
+      "size": 11016,
+      "name": "sub_1a7c0"
+    },
+    {
+      "address": 119496,
+      "end": 120120,
+      "size": 624,
+      "name": "sub_1d2c8"
+    },
+    {
+      "address": 120120,
+      "end": 120260,
+      "size": 140,
+      "name": "sub_1d538"
+    },
+    {
+      "address": 120260,
+      "end": 120276,
+      "size": 16,
+      "name": "sub_1d5c4"
+    },
+    {
+      "address": 120276,
+      "end": 122400,
+      "size": 2124,
+      "name": "sub_1d5d4"
+    },
+    {
+      "address": 122400,
+      "end": 122464,
+      "size": 64,
+      "name": "sub_1de20"
+    },
+    {
+      "address": 122464,
+      "end": 122500,
+      "size": 36,
+      "name": "sub_1de60"
+    },
+    {
+      "address": 122500,
+      "end": 123080,
+      "size": 580,
+      "name": "sub_1de84"
+    },
+    {
+      "address": 123080,
+      "end": 123120,
+      "size": 40,
+      "name": "sub_1e0c8"
+    },
+    {
+      "address": 123120,
+      "end": 123156,
+      "size": 36,
+      "name": "sub_1e0f0"
+    },
+    {
+      "address": 123156,
+      "end": 137604,
+      "size": 14448,
+      "name": "sub_1e114"
+    },
+    {
+      "address": 137604,
+      "end": 138148,
+      "size": 544,
+      "name": "sub_21984"
+    },
+    {
+      "address": 138148,
+      "end": 140648,
+      "size": 2500,
+      "name": "sub_21ba4"
+    },
+    {
+      "address": 140648,
+      "end": 141468,
+      "size": 820,
+      "name": "sub_22568"
+    },
+    {
+      "address": 141468,
+      "end": 145972,
+      "size": 4504,
+      "name": "sub_2289c"
+    },
+    {
+      "address": 145972,
+      "end": 146824,
+      "size": 852,
+      "name": "sub_23a34"
+    },
+    {
+      "address": 146824,
+      "end": 148680,
+      "size": 1856,
+      "name": "sub_23d88"
+    },
+    {
+      "address": 148680,
+      "end": 148720,
+      "size": 40,
+      "name": "sub_244c8"
+    },
+    {
+      "address": 148720,
+      "end": 148748,
+      "size": 28,
+      "name": "sub_244f0"
+    },
+    {
+      "address": 148748,
+      "end": 148972,
+      "size": 224,
+      "name": "sub_2450c"
+    },
+    {
+      "address": 148972,
+      "end": 149184,
+      "size": 212,
+      "name": "sub_245ec"
+    }
+  ],
+  "labels": {
+    "0x28020": "__NSConcreteGlobalBlock",
+    "0x28060": "__NSConcreteGlobalBlock",
+    "0x280a0": "__NSConcreteGlobalBlock",
+    "0x280c0": "__NSConcreteGlobalBlock",
+    "0x28160": "__NSConcreteGlobalBlock",
+    "0x28180": "__NSConcreteGlobalBlock",
+    "0x28218": "___objc_personality_v0",
+    "0x28220": "_class_addMethod",
+    "0x28228": "_class_getClassMethod",
+    "0x28230": "_class_getInstanceMethod",
+    "0x28238": "_method_getArgumentType",
+    "0x28240": "_method_getImplementation",
+    "0x28248": "_method_getNumberOfArguments",
+    "0x28250": "_method_getReturnType",
+    "0x28258": "_method_getTypeEncoding",
+    "0x28260": "_method_setImplementation",
+    "0x28268": "_objc_alloc",
+    "0x28270": "_objc_alloc_init",
+    "0x28278": "_objc_autoreleasePoolPop",
+    "0x28280": "_objc_autoreleasePoolPush",
+    "0x28288": "_objc_autoreleaseReturnValue",
+    "0x28290": "_objc_begin_catch",
+    "0x28298": "_objc_end_catch",
+    "0x282a0": "_objc_enumerationMutation",
+    "0x282a8": "_objc_exception_rethrow",
+    "0x282b0": "_objc_msgSend",
+    "0x282b8": "_objc_msgSend",
+    "0x282c0": "_objc_msgSendSuper2",
+    "0x282c8": "_objc_opt_class",
+    "0x282d0": "_objc_opt_isKindOfClass",
+    "0x282d8": "_objc_opt_respondsToSelector",
+    "0x282e0": "_objc_release",
+    "0x282e8": "_objc_retain",
+    "0x282f0": "_objc_retainAutorelease",
+    "0x282f8": "_objc_retainAutoreleaseReturnValue",
+    "0x28300": "_objc_retainAutoreleasedReturnValue",
+    "0x28308": "_objc_storeStrong",
+    "0x28310": "_objc_terminate",
+    "0x28318": "_objc_unsafeClaimAutoreleasedReturnValue",
+    "0x28320": "_object_getClass",
+    "0x28328": "_sel_registerName",
+    "0x28330": "_NSClassFromString",
+    "0x28338": "_NSLog",
+    "0x28340": "_NSSelectorFromString",
+    "0x28348": "_NSStringFromClass",
+    "0x28350": "__Unwind_Resume",
+    "0x28358": "___stack_chk_fail",
+    "0x28360": "_dispatch_async",
+    "0x28368": "_dispatch_once",
+    "0x28370": "_dlsym",
+    "0x28378": "_getprogname",
+    "0x28380": "_memcmp",
+    "0x28388": "_strcmp",
+    "0x28390": "_CGRectEqualToRect",
+    "0x28398": "_CGRectGetMaxX",
+    "0x283a0": "_CGRectGetMaxY",
+    "0x283a8": "_CGRectGetMidY",
+    "0x283b0": "_CGRectGetMinY",
+    "0x283b8": "_CGRectGetWidth",
+    "0x283c0": "_CGRectInset",
+    "0x283c8": "_CGRectIntersection",
+    "0x283d0": "_CGRectIsEmpty",
+    "0x283d8": "_CGRectIsNull",
+    "0x283e0": "_UIApplicationDidBecomeActiveNotification",
+    "0x283e8": "_UIApplicationDidFinishLaunchingNotification",
+    "0x283f0": "_UIWindowLevelNormal",
+    "0x283f8": "_kCACornerCurveContinuous",
+    "0x28400": "__NSConcreteStackBlock",
+    "0x28408": "___stack_chk_guard",
+    "0x28410": "__dispatch_main_q",
+    "0x28418": "_CGRectZero",
+    "0x28420": "___chkstk_darwin",
+    "0x2c640": "_OBJC_CLASS_$_UIColor",
+    "0x2c648": "_OBJC_CLASS_$_UIVisualEffect",
+    "0x2c650": "_OBJC_CLASS_$_UIBlurEffect",
+    "0x2c658": "_OBJC_CLASS_$_UIVisualEffectView",
+    "0x2c660": "_OBJC_CLASS_$_UIView",
+    "0x2c668": "_OBJC_CLASS_$_CAShapeLayer",
+    "0x2c670": "_OBJC_CLASS_$_UIBezierPath",
+    "0x2c678": "_OBJC_CLASS_$_UIScreen",
+    "0x2c688": "_OBJC_CLASS_$_NSNotificationCenter",
+    "0x2c690": "_OBJC_CLASS_$_NSArray",
+    "0x2c698": "_OBJC_CLASS_$_NSOperationQueue",
+    "0x2c6a0": "_OBJC_CLASS_$_UIApplication",
+    "0x2c6a8": "_OBJC_CLASS_$_NSProcessInfo",
+    "0x2c6b0": "_OBJC_CLASS_$_CALayer",
+    "0x2c6b8": "_OBJC_CLASS_$_UIButton",
+    "0x2c6c8": "_OBJC_CLASS_$_UINavigationBar",
+    "0x2c6d0": "_OBJC_CLASS_$_NSMutableArray",
+    "0x2c6d8": "_OBJC_CLASS_$_UIStackView",
+    "0x2c6e0": "_OBJC_CLASS_$_UITableViewCell",
+    "0x2c6e8": "_OBJC_CLASS_$_UITabBar",
+    "0x2c6f0": "_OBJC_CLASS_$_UILabel",
+    "0x2c6f8": "_OBJC_CLASS_$_NSThread",
+    "0x2c700": "_OBJC_CLASS_$_UIDevice",
+    "0x2c708": "_OBJC_CLASS_$_UIWindow",
+    "0x2c710": "_OBJC_CLASS_$_UIWindowScene",
+    "0x2c740": "_OBJC_CLASS_$_UIView",
+    "0x2c748": "__objc_empty_cache",
+    "0x2c760": "_OBJC_METACLASS_$_NSObject",
+    "0x2c768": "_OBJC_METACLASS_$_UIView",
+    "0x2c770": "__objc_empty_cache",
+    "0x2c790": "_OBJC_CLASS_$_NSObject",
+    "0x2c798": "__objc_empty_cache",
+    "0x2c7b0": "_OBJC_METACLASS_$_NSObject",
+    "0x2c7b8": "_OBJC_METACLASS_$_NSObject",
+    "0x2c7c0": "__objc_empty_cache",
+    "0x2c800": "CFString '��5:+�uZK��\\x1b�'",
+    "0x2ca50": "CFString 'Q�Q�{d�GԐ'",
+    "0x2ca70": "CFString '%2X�O�6/�\\th��h�Y��d��\\x14��n�'",
+    "0x2ca90": "CFString '\\x0c�9\\x16K��[ĎȐ\\x1b?B'",
+    "0x2cab0": "CFString '�nx�^z���\\x00��^<%\\x13\\x08{�څ�P��'",
+    "0x2cbf0": "CFString '��t��7R\\x1d\\x02���&�O�\\x1b\\x15�vi\\x04�r\\x06Zϫ\\x03\\x02�1'",
+    "0x2d020": "CFString '\\x08�\\x06P�JE.\\x0b�}?z\\x0e�*C**'",
+    "0x2d040": "CFString '\\x1eh�m\\x12�]���q$���w���s�f#�AX\\x0e'",
+    "0x2d060": "CFString '��+�\\x157z�\\x0b\\x18w�\\x1e���'",
+    "0x2d080": "CFString 'i\\x02����\\x1f\"�/T�tM]'",
+    "0x2d0a0": "CFString '\\x18��\\x07D�\\x02��\\x18�'",
+    "0x2d0c0": "CFString '�|�)����$F�o�}>ItY�\\t��N�}�\\x11'",
+    "0x2d0e0": "CFString '��ˤ\\r�\"2�mZFR\\x181\\x17�!�h���-��{�\\x08��\\x072\\t'",
+    "0x2d100": "CFString 'L��\\x06�f �'",
+    "0x2d120": "CFString '5��C��{�~*3ƿ�_���ϧ'",
+    "0x2d2b0": "CFString '3�/�]5'",
+    "0x2d2d0": "CFString '&QD!�\\x7f�y?��O�w�<jF'",
+    "0x2d390": "CFString '�N\\x16\\x02K�sB1C��������6E#�\\x04�#\\x02��P��@\\r5w\\x1d�-4yuw݄�Տ��V>�\\x05�\\t�.�($I�g�\\x015�F�\\x1a\\x16��1\\x06'",
+    "0x2d4f0": "CFString '��u\\x1a\\x05x�7\\x0b'",
+    "0x2d510": "CFString '�|bv�Ϊ�L'",
+    "0x2d560": "CFString '�\\x1a�&\\x12�B�\\x19'",
+    "0x2d610": "CFString '�A+�����:'",
+    "0x2d630": "CFString 'q7��\\x0c\\x17a2U\\x1f\\x14xɒ��\\x0eԉ��'",
+    "0x2d650": "CFString '���\\x05�\\x02q�{�\\x18n'",
+    "0x2d670": "CFString '&(�@d'",
+    "0x2d690": "CFString '?�W���'",
+    "0x2d710": "CFString '�l�٩�9|���\\x01�'",
+    "0x2d730": "CFString '���e�\\x08w�ђ�&��L2�Mb�\\x1fj�'",
+    "0x2d810": "CFString '���\\x0e/���\\t\\x17�n7)�M'",
+    "0x2d830": "CFString '��7gk���\\x04��\\x0bP��\\t'",
+    "0x2d850": "CFString '\\x19/��\\x12N�Ǉ\\x0et\\x16:P'",
+    "0x2d870": "CFString '���]�ʍ<C'",
+    "0x2d890": "CFString '}�5�\\x12'",
+    "0x2d8d0": "CFString '��/_LZ]jB'",
+    "0x33d08": "__tlv_bootstrap",
+    "0x33d20": "__tlv_bootstrap",
+    "0x33d38": "__tlv_bootstrap",
+    "0x26290": "'CGColor'",
+    "0x26298": "'CGPath'",
+    "0x2629f": "'connectedScenes'",
+    "0x262af": "'T@\"UIView\",&,N,V_tintOverlay'",
+    "0x262cc": "'coordinateSpace'",
+    "0x262dc": "'TB,N,V_usesNativeGlassEffect'",
+    "0x262f9": "'initWithEffect:'",
+    "0x26309": "'_blurView'",
+    "0x26313": "'setBorderLayer:'",
+    "0x26323": "'_glassCornerRadius'",
+    "0x26336": "'setShadowColor:'",
+    "0x26346": "'_usesNativeGlassEffect'",
+    "0x2635d": "'setTag:'",
+    "0x26365": "'addObserverForName:object:queue:usingBlock:'",
+    "0x26391": "'tag'",
+    "0x26395": "'addSubview:'",
+    "0x263a1": "'windows'",
+    "0x263a9": "'.cxx_destruct'",
+    "0x263b7": "'activationState'",
+    "0x263c7": "'T@\"CAShapeLayer\",&,N,V_borderLayer'",
+    "0x263ea": "'containsString:'",
+    "0x263fa": "'T@\"UIVisualEffectView\",&,N,V_blurView'",
+    "0x26420": "'filters'",
+    "0x26428": "'Td,N,V_glassCornerRadius'",
+    "0x26441": "'opacity'",
+    "0x26449": "'_borderLayer'",
+    "0x26456": "'setCornerCurve:'",
+    "0x26466": "'_tintOverlay'",
+    "0x26473": "'setStrokeColor:'",
+    "0x26483": "'addObject:'",
+    "0x2648e": "'setTintOverlay:'",
+    "0x2649e": "'addSublayer:'",
+    "0x264ab": "'traitCollection'",
+    "0x264bb": "'alpha'",
+    "0x264c1": "'animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:'",
+    "0x26527": "'applicationState'",
+    "0x26538": "'array'",
+    "0x2653e": "'arrayWithObjects:count:'",
+    "0x26556": "'bezierPathWithRoundedRect:cornerRadius:'",
+    "0x2657e": "'blackColor'",
+    "0x26589": "'blurView'",
+    "0x26592": "'borderLayer'",
+    "0x2659e": "'bounds'",
+    "0x265a5": "'bringSubviewToFront:'",
+    "0x265ba": "'childViewControllers'",
+    "0x265cf": "'clearColor'",
+    "0x265da": "'colorWithDynamicProvider:'",
+    "0x265f4": "'colorWithWhite:alpha:'",
+    "0x2660a": "'contentView'",
+    "0x26616": "'convertRect:fromCoordinateSpace:'",
+    "0x26637": "'convertRect:toView:'",
+    "0x2664b": "'cornerRadius'",
+    "0x26658": "'count'",
+    "0x2665e": "'countByEnumeratingWithState:objects:count:'",
+    "0x26689": "'currentDevice'",
+    "0x26697": "'defaultCenter'",
+    "0x266a5": "'didMoveToSuperview'",
+    "0x266b8": "'edgesForExtendedLayout'",
+    "0x266cf": "'effectWithStyle:'",
+    "0x266e0": "'extendedLayoutIncludesOpaqueBars'",
+    "0x26701": "'firstObject'",
+    "0x2670d": "'forwardingTargetForSelector:'",
+    "0x2672a": "'frame'",
+    "0x26730": "'glassCornerRadius'",
+    "0x26742": "'indexOfObject:'",
+    "0x26751": "'init'",
+    "0x26756": "'initWithFrame:'",
+    "0x26765": "'insertSubview:atIndex:'",
+    "0x2677c": "'interfaceOrientation'",
+    "0x26791": "'intrinsicContentSize'",
+    "0x267a6": "'isEqualToString:'",
+    "0x267b7": "'isHidden'",
+    "0x267c0": "'isKeyWindow'",
+    "0x267cc": "'isMainThread'",
+    "0x267d9": "'isNavigationBarHidden'",
+    "0x267ef": "'isStatusBarHidden'",
+    "0x26801": "'isTranslucent'",
+    "0x2680f": "'items'",
+    "0x26815": "'lastObject'",
+    "0x26820": "'layer'",
+    "0x26826": "'layoutSubviews'",
+    "0x26835": "'length'",
+    "0x2683c": "'mainQueue'",
+    "0x26846": "'mainScreen'",
+    "0x26851": "'navigationBar'",
+    "0x2685f": "'navigationController'",
+    "0x26874": "'objectAtIndexedSubscript:'",
+    "0x2688e": "'operatingSystemVersion'",
+    "0x268a5": "'performWithoutAnimation:'",
+    "0x268be": "'prefersStatusBarHidden'",
+    "0x268d5": "'presentedViewController'",
+    "0x268ed": "'processInfo'",
+    "0x268f9": "'removeFromSuperview'",
+    "0x2690d": "'rootViewController'",
+    "0x26920": "'safeAreaInsets'",
+    "0x2692f": "'scale'",
+    "0x26935": "'screen'",
+    "0x2693c": "'selectedItem'",
+    "0x26949": "'sendSubviewToBack:'",
+    "0x2695c": "'setAlpha:'",
+    "0x26966": "'setAutoresizingMask:'",
+    "0x2697b": "'setBackgroundColor:'",
+    "0x2698f": "'setBlurView:'",
+    "0x2699c": "'setClipsToBounds:'",
+    "0x269ae": "'setCornerRadius:'",
+    "0x269bf": "'setFillColor:'",
+    "0x269cd": "'setFilters:'",
+    "0x269d9": "'setFrame:'",
+    "0x269e3": "'setGlassCornerRadius:'",
+    "0x269f9": "'setHidden:'",
+    "0x26a04": "'setLineWidth:'",
+    "0x26a12": "'setNeedsLayout'",
+    "0x26a21": "'setOpacity:'",
+    "0x26a2d": "'setPath:'",
+    "0x26a36": "'setSelectedItem:'",
+    "0x26a47": "'setShadowOffset:'",
+    "0x26a58": "'setShadowOpacity:'",
+    "0x26a6a": "'setShadowPath:'",
+    "0x26a79": "'setShadowRadius:'",
+    "0x26a8a": "'setUserInteractionEnabled:'",
+    "0x26aa5": "'setUsesNativeGlassEffect:'",
+    "0x26abf": "'shared'",
+    "0x26ac6": "'sharedApplication'",
+    "0x26ad8": "'sizeThatFits:'",
+    "0x26ae6": "'sortUsingComparator:'",
+    "0x26afb": "'statusBarFrame'",
+    "0x26b0a": "'statusBarManager'",
+    "0x26b1b": "'subviews'",
+    "0x26b24": "'superview'",
+    "0x26b2e": "'text'",
+    "0x26b33": "'tintOverlay'",
+    "0x26b3f": "'titleForState:'",
+    "0x26b4e": "'traitCollectionDidChange:'",
+    "0x26b68": "'updateGlassAppearance'",
+    "0x26b7e": "'userInterfaceIdiom'",
+    "0x26b91": "'userInterfaceStyle'",
+    "0x26ba4": "'usesNativeGlassEffect'",
+    "0x26bba": "'viewIfLoaded'",
+    "0x26bc7": "'viewWithTag:'",
+    "0x26bd4": "'window'",
+    "0x26bdb": "'windowLevel'",
+    "0x26be7": "'windowScene'",
+    "0x26bf3": "'@\"UIColor\"16@?0@\"UITraitCollection\"8'",
+    "0x26c18": "'\\x13'",
+    "0x26c1a": "'v8@?0'",
+    "0x26c20": "'v16@?0@\"NSNotification\"8'",
+    "0x26c39": "'q24@?0@\"UIView\"8@\"UIView\"16'",
+    "0x26c55": "'WCDFauxGlassView'",
+    "0x26c66": "'WCDNilTextShim'",
+    "0x26c75": "'@48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16'",
+    "0x26c9f": "'v16@0:8'",
+    "0x26ca7": "'v24@0:8@16'",
+    "0x26cb2": "'@16@0:8'",
+    "0x26cba": "'d16@0:8'",
+    "0x26cc2": "'v24@0:8d16'",
+    "0x26ccd": "'B16@0:8'",
+    "0x26cd5": "'v20@0:8B16'",
+    "0x26ce0": "'B'",
+    "0x26ce2": "'@\"UIVisualEffectView\"'",
+    "0x26cf8": "'@\"UIView\"'",
+    "0x26d02": "'@\"CAShapeLayer\"'",
+    "0x26d12": "'d'",
+    "0x2c220": "SEL layoutSubviews",
+    "0x2c228": "SEL traitCollectionDidChange:",
+    "0x2c230": "SEL intrinsicContentSize",
+    "0x2c238": "SEL sizeThatFits:",
+    "0x2c240": "SEL didMoveToSuperview",
+    "0x2c248": "SEL forwardingTargetForSelector:",
+    "0x2c250": "SEL setSelectedItem:",
+    "0x2c258": "SEL init",
+    "0x2c260": "SEL text",
+    "0x2c268": "SEL CGColor",
+    "0x2c270": "SEL CGPath",
+    "0x2c278": "SEL activationState",
+    "0x2c280": "SEL addObject:",
+    "0x2c288": "SEL addObserverForName:object:queue:usingBlock:",
+    "0x2c290": "SEL addSublayer:",
+    "0x2c298": "SEL addSubview:",
+    "0x2c2a0": "SEL alpha",
+    "0x2c2a8": "SEL animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:",
+    "0x2c2b0": "SEL applicationState",
+    "0x2c2b8": "SEL array",
+    "0x2c2c0": "SEL arrayWithObjects:count:",
+    "0x2c2c8": "SEL bezierPathWithRoundedRect:cornerRadius:",
+    "0x2c2d0": "SEL blackColor",
+    "0x2c2d8": "SEL blurView",
+    "0x2c2e0": "SEL bounds",
+    "0x2c2e8": "SEL bringSubviewToFront:",
+    "0x2c2f0": "SEL childViewControllers",
+    "0x2c2f8": "SEL clearColor",
+    "0x2c300": "SEL colorWithDynamicProvider:",
+    "0x2c308": "SEL colorWithWhite:alpha:",
+    "0x2c310": "SEL connectedScenes",
+    "0x2c318": "SEL containsString:",
+    "0x2c320": "SEL contentView",
+    "0x2c328": "SEL convertRect:fromCoordinateSpace:",
+    "0x2c330": "SEL convertRect:toView:",
+    "0x2c338": "SEL coordinateSpace",
+    "0x2c340": "SEL cornerRadius",
+    "0x2c348": "SEL count",
+    "0x2c350": "SEL countByEnumeratingWithState:objects:count:",
+    "0x2c358": "SEL currentDevice",
+    "0x2c360": "SEL defaultCenter",
+    "0x2c368": "SEL edgesForExtendedLayout",
+    "0x2c370": "SEL effectWithStyle:",
+    "0x2c378": "SEL extendedLayoutIncludesOpaqueBars",
+    "0x2c380": "SEL filters",
+    "0x2c388": "SEL firstObject",
+    "0x2c390": "SEL frame",
+    "0x2c398": "SEL glassCornerRadius",
+    "0x2c3a0": "SEL indexOfObject:",
+    "0x2c3a8": "SEL initWithEffect:",
+    "0x2c3b0": "SEL initWithFrame:",
+    "0x2c3b8": "SEL insertSubview:atIndex:",
+    "0x2c3c0": "SEL interfaceOrientation",
+    "0x2c3c8": "SEL isEqualToString:",
+    "0x2c3d0": "SEL isHidden",
+    "0x2c3d8": "SEL isKeyWindow",
+    "0x2c3e0": "SEL isMainThread",
+    "0x2c3e8": "SEL isNavigationBarHidden",
+    "0x2c3f0": "SEL isStatusBarHidden",
+    "0x2c3f8": "SEL isTranslucent",
+    "0x2c400": "SEL items",
+    "0x2c408": "SEL lastObject",
+    "0x2c410": "SEL layer",
+    "0x2c418": "SEL length",
+    "0x2c420": "SEL mainQueue",
+    "0x2c428": "SEL mainScreen",
+    "0x2c430": "SEL navigationBar",
+    "0x2c438": "SEL navigationController",
+    "0x2c440": "SEL objectAtIndexedSubscript:",
+    "0x2c448": "SEL opacity",
+    "0x2c450": "SEL operatingSystemVersion",
+    "0x2c458": "SEL performWithoutAnimation:",
+    "0x2c460": "SEL prefersStatusBarHidden",
+    "0x2c468": "SEL presentedViewController",
+    "0x2c470": "SEL processInfo",
+    "0x2c478": "SEL removeFromSuperview",
+    "0x2c480": "SEL rootViewController",
+    "0x2c488": "SEL safeAreaInsets",
+    "0x2c490": "SEL scale",
+    "0x2c498": "SEL screen",
+    "0x2c4a0": "SEL selectedItem",
+    "0x2c4a8": "SEL sendSubviewToBack:",
+    "0x2c4b0": "SEL setAlpha:",
+    "0x2c4b8": "SEL setAutoresizingMask:",
+    "0x2c4c0": "SEL setBackgroundColor:",
+    "0x2c4c8": "SEL setClipsToBounds:",
+    "0x2c4d0": "SEL setCornerCurve:",
+    "0x2c4d8": "SEL setCornerRadius:",
+    "0x2c4e0": "SEL setFillColor:",
+    "0x2c4e8": "SEL setFilters:",
+    "0x2c4f0": "SEL setFrame:",
+    "0x2c4f8": "SEL setGlassCornerRadius:",
+    "0x2c500": "SEL setHidden:",
+    "0x2c508": "SEL setLineWidth:",
+    "0x2c510": "SEL setNeedsLayout",
+    "0x2c518": "SEL setOpacity:",
+    "0x2c520": "SEL setPath:",
+    "0x2c528": "SEL setShadowColor:",
+    "0x2c530": "SEL setShadowOffset:",
+    "0x2c538": "SEL setShadowOpacity:",
+    "0x2c540": "SEL setShadowPath:",
+    "0x2c548": "SEL setShadowRadius:",
+    "0x2c550": "SEL setStrokeColor:",
+    "0x2c558": "SEL setTag:",
+    "0x2c560": "SEL setUserInteractionEnabled:",
+    "0x2c568": "SEL shared",
+    "0x2c570": "SEL sharedApplication",
+    "0x2c578": "SEL sortUsingComparator:",
+    "0x2c580": "SEL statusBarFrame",
+    "0x2c588": "SEL statusBarManager",
+    "0x2c590": "SEL subviews",
+    "0x2c598": "SEL superview",
+    "0x2c5a0": "SEL tag",
+    "0x2c5a8": "SEL titleForState:",
+    "0x2c5b0": "SEL traitCollection",
+    "0x2c5b8": "SEL updateGlassAppearance",
+    "0x2c5c0": "SEL userInterfaceIdiom",
+    "0x2c5c8": "SEL userInterfaceStyle",
+    "0x2c5d0": "SEL viewIfLoaded",
+    "0x2c5d8": "SEL viewWithTag:",
+    "0x2c5e0": "SEL window",
+    "0x2c5e8": "SEL windowLevel",
+    "0x2c5f0": "SEL windowScene",
+    "0x2c5f8": "SEL windows",
+    "0x2c600": "SEL setBlurView:",
+    "0x2c608": "SEL tintOverlay",
+    "0x2c610": "SEL setTintOverlay:",
+    "0x2c618": "SEL borderLayer",
+    "0x2c620": "SEL setBorderLayer:",
+    "0x2c628": "SEL usesNativeGlassEffect",
+    "0x2c630": "SEL setUsesNativeGlassEffect:",
+    "0x2c638": "SEL .cxx_destruct",
+    "0x4000": "-[WCDFauxGlassView initWithFrame:]",
+    "0x4c30": "-[WCDFauxGlassView layoutSubviews]",
+    "0x52b8": "-[WCDFauxGlassView traitCollectionDidChange:]",
+    "0x556c": "-[WCDFauxGlassView updateGlassAppearance]",
+    "0x5998": "-[WCDFauxGlassView blurView]",
+    "0x59ac": "-[WCDFauxGlassView setBlurView:]",
+    "0x59c0": "-[WCDFauxGlassView tintOverlay]",
+    "0x5b1c": "-[WCDFauxGlassView setTintOverlay:]",
+    "0x5b30": "-[WCDFauxGlassView borderLayer]",
+    "0x5b44": "-[WCDFauxGlassView setBorderLayer:]",
+    "0x5b58": "-[WCDFauxGlassView glassCornerRadius]",
+    "0x5b6c": "-[WCDFauxGlassView setGlassCornerRadius:]",
+    "0x5d2c": "-[WCDFauxGlassView usesNativeGlassEffect]",
+    "0x5d40": "-[WCDFauxGlassView setUsesNativeGlassEffect:]",
+    "0x5f00": "-[WCDFauxGlassView .cxx_destruct]",
+    "0x2c738": "CLASS WCDFauxGlassView",
+    "0x61f8": "-[WCDNilTextShim text]",
+    "0x5f68": "+[WCDNilTextShim shared]",
+    "0x2c788": "CLASS WCDNilTextShim",
+    "0x24a40": "objc_msgSend$CGColor",
+    "0x24a60": "objc_msgSend$CGPath",
+    "0x24a80": "objc_msgSend$activationState",
+    "0x24aa0": "objc_msgSend$addObject:",
+    "0x24ac0": "objc_msgSend$addObserverForName:object:queue:usingBlock:",
+    "0x24ae0": "objc_msgSend$addSublayer:",
+    "0x24b00": "objc_msgSend$addSubview:",
+    "0x24b20": "objc_msgSend$alpha",
+    "0x24b40": "objc_msgSend$animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:",
+    "0x24b60": "objc_msgSend$applicationState",
+    "0x24b80": "objc_msgSend$array",
+    "0x24ba0": "objc_msgSend$arrayWithObjects:count:",
+    "0x24bc0": "objc_msgSend$bezierPathWithRoundedRect:cornerRadius:",
+    "0x24be0": "objc_msgSend$blackColor",
+    "0x24c00": "objc_msgSend$blurView",
+    "0x24c20": "objc_msgSend$bounds",
+    "0x24c40": "objc_msgSend$bringSubviewToFront:",
+    "0x24c60": "objc_msgSend$childViewControllers",
+    "0x24c80": "objc_msgSend$clearColor",
+    "0x24ca0": "objc_msgSend$colorWithDynamicProvider:",
+    "0x24cc0": "objc_msgSend$colorWithWhite:alpha:",
+    "0x24ce0": "objc_msgSend$connectedScenes",
+    "0x24d00": "objc_msgSend$containsString:",
+    "0x24d20": "objc_msgSend$contentView",
+    "0x24d40": "objc_msgSend$convertRect:fromCoordinateSpace:",
+    "0x24d60": "objc_msgSend$convertRect:toView:",
+    "0x24d80": "objc_msgSend$coordinateSpace",
+    "0x24da0": "objc_msgSend$cornerRadius",
+    "0x24dc0": "objc_msgSend$count",
+    "0x24de0": "objc_msgSend$countByEnumeratingWithState:objects:count:",
+    "0x24e00": "objc_msgSend$currentDevice",
+    "0x24e20": "objc_msgSend$defaultCenter",
+    "0x24e40": "objc_msgSend$edgesForExtendedLayout",
+    "0x24e60": "objc_msgSend$effectWithStyle:",
+    "0x24e80": "objc_msgSend$extendedLayoutIncludesOpaqueBars",
+    "0x24ea0": "objc_msgSend$filters",
+    "0x24ec0": "objc_msgSend$firstObject",
+    "0x24ee0": "objc_msgSend$frame",
+    "0x24f00": "objc_msgSend$glassCornerRadius",
+    "0x24f20": "objc_msgSend$indexOfObject:",
+    "0x24f40": "objc_msgSend$initWithEffect:",
+    "0x24f60": "objc_msgSend$initWithFrame:",
+    "0x24f80": "objc_msgSend$insertSubview:atIndex:",
+    "0x24fa0": "objc_msgSend$interfaceOrientation",
+    "0x24fc0": "objc_msgSend$isEqualToString:",
+    "0x24fe0": "objc_msgSend$isHidden",
+    "0x25000": "objc_msgSend$isKeyWindow",
+    "0x25020": "objc_msgSend$isMainThread",
+    "0x25040": "objc_msgSend$isNavigationBarHidden",
+    "0x25060": "objc_msgSend$isStatusBarHidden",
+    "0x25080": "objc_msgSend$isTranslucent",
+    "0x250a0": "objc_msgSend$items",
+    "0x250c0": "objc_msgSend$lastObject",
+    "0x250e0": "objc_msgSend$layer",
+    "0x25100": "objc_msgSend$length",
+    "0x25120": "objc_msgSend$mainQueue",
+    "0x25140": "objc_msgSend$mainScreen",
+    "0x25160": "objc_msgSend$navigationBar",
+    "0x25180": "objc_msgSend$navigationController",
+    "0x251a0": "objc_msgSend$objectAtIndexedSubscript:",
+    "0x251c0": "objc_msgSend$opacity",
+    "0x251e0": "objc_msgSend$operatingSystemVersion",
+    "0x25200": "objc_msgSend$performWithoutAnimation:",
+    "0x25220": "objc_msgSend$prefersStatusBarHidden",
+    "0x25240": "objc_msgSend$presentedViewController",
+    "0x25260": "objc_msgSend$processInfo",
+    "0x25280": "objc_msgSend$removeFromSuperview",
+    "0x252a0": "objc_msgSend$rootViewController",
+    "0x252c0": "objc_msgSend$safeAreaInsets",
+    "0x252e0": "objc_msgSend$scale",
+    "0x25300": "objc_msgSend$screen",
+    "0x25320": "objc_msgSend$selectedItem",
+    "0x25340": "objc_msgSend$sendSubviewToBack:",
+    "0x25360": "objc_msgSend$setAlpha:",
+    "0x25380": "objc_msgSend$setAutoresizingMask:",
+    "0x253a0": "objc_msgSend$setBackgroundColor:",
+    "0x253c0": "objc_msgSend$setClipsToBounds:",
+    "0x253e0": "objc_msgSend$setCornerCurve:",
+    "0x25400": "objc_msgSend$setCornerRadius:",
+    "0x25420": "objc_msgSend$setFillColor:",
+    "0x25440": "objc_msgSend$setFilters:",
+    "0x25460": "objc_msgSend$setFrame:",
+    "0x25480": "objc_msgSend$setGlassCornerRadius:",
+    "0x254a0": "objc_msgSend$setHidden:",
+    "0x254c0": "objc_msgSend$setLineWidth:",
+    "0x254e0": "objc_msgSend$setNeedsLayout",
+    "0x25500": "objc_msgSend$setOpacity:",
+    "0x25520": "objc_msgSend$setPath:",
+    "0x25540": "objc_msgSend$setShadowColor:",
+    "0x25560": "objc_msgSend$setShadowOffset:",
+    "0x25580": "objc_msgSend$setShadowOpacity:",
+    "0x255a0": "objc_msgSend$setShadowPath:",
+    "0x255c0": "objc_msgSend$setShadowRadius:",
+    "0x255e0": "objc_msgSend$setStrokeColor:",
+    "0x25600": "objc_msgSend$setTag:",
+    "0x25620": "objc_msgSend$setUserInteractionEnabled:",
+    "0x25640": "objc_msgSend$shared",
+    "0x25660": "objc_msgSend$sharedApplication",
+    "0x25680": "objc_msgSend$sortUsingComparator:",
+    "0x256a0": "objc_msgSend$statusBarFrame",
+    "0x256c0": "objc_msgSend$statusBarManager",
+    "0x256e0": "objc_msgSend$subviews",
+    "0x25700": "objc_msgSend$superview",
+    "0x25720": "objc_msgSend$tag",
+    "0x25740": "objc_msgSend$titleForState:",
+    "0x25760": "objc_msgSend$traitCollection",
+    "0x25780": "objc_msgSend$updateGlassAppearance",
+    "0x257a0": "objc_msgSend$userInterfaceIdiom",
+    "0x257c0": "objc_msgSend$userInterfaceStyle",
+    "0x257e0": "objc_msgSend$viewIfLoaded",
+    "0x25800": "objc_msgSend$viewWithTag:",
+    "0x25820": "objc_msgSend$window",
+    "0x25840": "objc_msgSend$windowLevel",
+    "0x25860": "objc_msgSend$windowScene",
+    "0x25880": "objc_msgSend$windows"
+  }
+}
