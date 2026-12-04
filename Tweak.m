@@ -3,6 +3,9 @@
 #import <objc/message.h>
 #import "RuntimeHook.h"
 #import "TopInsetMath.h"
+#import "WCDContentPop.h"
+#import "WCDDiagnostics.h"
+#import "WCDSettings.h"
 #include <stdlib.h>
 
 static const NSInteger WCDFauxGlassTag = 0x57434447; // 'WCDG'
@@ -1736,10 +1739,19 @@ static unsigned WCDInstallLayoutHooks(void) {
 }
 
 static void WCDInstallAllHooks(void) {
+    static BOOL reportedInstallation;
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
     unsigned glassCount = WCDInstallLowIOSGlassHooks();
     unsigned layoutCount = WCDInstallLayoutHooks();
+    unsigned contentPopCount = WCDInstallContentPopHooks();
+    unsigned settingsCount = WCDInstallSettingsHooks();
+    if (!reportedInstallation || visualCount || softEdgeCount || glassCount || layoutCount ||
+        settingsCount || contentPopCount) {
+        WCDLog(@"Hook installation: visual=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u",
+               visualCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount);
+        reportedInstallation = YES;
+    }
     if (visualCount || softEdgeCount || glassCount || layoutCount) {
         NSLog(@"[WCDuoStyle] installed hooks: visual=%u softEdge=%u lowIOSGlass=%u layout=%u",
               visualCount, softEdgeCount, glassCount, layoutCount);
@@ -1756,10 +1768,12 @@ static void WCDInstallAllHooks(void) {
 __attribute__((constructor)) static void WCDStart(void) {
     if (strcmp(getprogname(), "WeChat")) return;
     @autoreleasepool {
-        WCDInstallVisualSwitchHooks();
-        WCDInstallSoftEdgeHooks();
-        WCDInstallLowIOSGlassHooks();
-        WCDInstallLayoutHooks();
+        unsigned visual = WCDInstallVisualSwitchHooks();
+        unsigned softEdge = WCDInstallSoftEdgeHooks();
+        unsigned glass = WCDInstallLowIOSGlassHooks();
+        unsigned layout = WCDInstallLayoutHooks();
+        WCDLog(@"%@ loaded: visual=%u softEdge=%u lowIOSGlass=%u layout=%u",
+               WCDVersion(), visual, softEdge, glass, layout);
 
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification,

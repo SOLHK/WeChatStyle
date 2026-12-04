@@ -11,7 +11,7 @@ TARGET_CXX = $(CURDIR)/scripts/hikari-clang.py
 endif
 
 TWEAK_NAME = WCDuoStyle
-WCDuoStyle_FILES = Tweak.m
+WCDuoStyle_FILES = Tweak.m WCDSettings.m WCDContentPop.m WCDDiagnostics.m
 WCDuoStyle_CFLAGS = -fobjc-arc -Wall -Wextra -Werror -Wno-unused-parameter -Wno-deprecated-declarations
 WCDuoStyle_FRAMEWORKS = Foundation UIKit QuartzCore
 

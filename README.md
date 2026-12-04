@@ -2,6 +2,8 @@
 
 WCDuoStyle 是适用于 iOS 微信的越狱插件。iOS 26 及以上使用系统原生液态玻璃，较早的系统使用仿液态样式。插件还调整了搜索、导航、底栏和安全区的显示。当前版本以微信 8.0.81 为开发基线。
 
+WeChatStyle 测试版的入口在「我 → 设置 → WeChatStyle」。进入后可导出本次微信运行期间的插件诊断日志。iOS 26 及以上默认启用插件的原生内容区滑动返回，可在此页调整。
+
 ## 安装
 
 从 [Releases](https://github.com/5hux1n/WCDuoStyle/releases) 下载与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信。已有相同插件时直接升级对应的包。
@@ -14,7 +16,7 @@ WCDuoStyle 是适用于 iOS 微信的越狱插件。iOS 26 及以上使用系统
 
 ## 构建
 
-需要 macOS、Xcode 和 Theos。RootHide 使用支持 RootHide 的 Theos。默认查找 `~/theos` 和 `~/theos-roothide`，可用 `WCD_THEOS` 和 `WCD_THEOS_ROOTHIDE` 指定安装路径。
+需要 macOS、Xcode、iOS 26 或更新的 SDK，以及 Theos。RootHide 使用支持 RootHide 的 Theos。默认查找 `~/theos` 和 `~/theos-roothide`，可用 `WCD_THEOS` 和 `WCD_THEOS_ROOTHIDE` 指定安装路径。
 
 ```sh
 WCD_OBFUSCATE=0 ./scripts/build-local.sh rootless

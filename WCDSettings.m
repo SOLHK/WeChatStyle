@@ -1,0 +1,236 @@
+#import <UIKit/UIKit.h>
+#import "RuntimeHook.h"
+#import "WCDContentPop.h"
+#import "WCDDiagnostics.h"
+#import "WCDSettings.h"
+
+static NSString *const WCDSettingsTitle = @"WeChatStyle";
+
+@interface WCDSettingsViewController : UITableViewController
+@end
+
+@implementation WCDSettingsViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = WCDSettingsTitle;
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+    return 2;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return section == 0 ? 1 : 2;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (section != 0) return nil;
+    if (@available(iOS 26.0, *)) {
+        return @"在支持的页面，从内容区向右滑动可返回上一页。关闭后恢复微信原有行为。";
+    }
+    return @"内容区侧滑返回需要 iOS 26 或更新版本。";
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 0) {
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ContentPop"];
+        if (!cell) {
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ContentPop"];
+            cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.textLabel.text = @"内容区侧滑返回";
+            cell.textLabel.numberOfLines = 0;
+            cell.textLabel.adjustsFontForContentSizeCategory = YES;
+            UISwitch *toggle = [[UISwitch alloc] init];
+            toggle.accessibilityLabel = cell.textLabel.text;
+            [toggle addTarget:self action:@selector(contentPopChanged:) forControlEvents:UIControlEventValueChanged];
+            cell.accessoryView = toggle;
+        }
+        UISwitch *toggle = (UISwitch *)cell.accessoryView;
+        if (@available(iOS 26.0, *)) {
+            toggle.on = WCDContentPopEnabled();
+        } else {
+            toggle.enabled = NO;
+        }
+        return cell;
+    }
+
+    if (indexPath.row == 0) {
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ExportLog"];
+        if (!cell) {
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ExportLog"];
+            cell.textLabel.text = @"导出日志";
+            cell.textLabel.adjustsFontForContentSizeCategory = YES;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        }
+        return cell;
+    }
+
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"Version"];
+    if (!cell) {
+        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"Version"];
+        cell.textLabel.text = @"插件版本";
+        cell.detailTextLabel.text = WCDVersion();
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    }
+    return cell;
+}
+
+- (void)contentPopChanged:(UISwitch *)toggle {
+    WCDSetContentPopEnabled(toggle.isOn);
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController) return;
+
+    WCDLog(@"settings: log export requested");
+    NSError *error = nil;
+    NSURL *exportURL = WCDWriteDiagnosticExport(&error);
+    if (!exportURL) {
+        WCDLog(@"settings: log export failed (code=%ld)", (long)error.code);
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"导出日志失败"
+                                                                        message:@"无法写入诊断日志，请重试。"
+                                                                 preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+
+    UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[exportURL]
+                                                                        applicationActivities:nil];
+    UIView *source = [tableView cellForRowAtIndexPath:indexPath] ?: tableView;
+    share.popoverPresentationController.sourceView = source;
+    share.popoverPresentationController.sourceRect = source.bounds;
+    share.completionWithItemsHandler = ^(UIActivityType activity, BOOL completed, NSArray *items, NSError *shareError) {
+        [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+        if (shareError) WCDLog(@"settings: log sharing failed (code=%ld)", (long)shareError.code);
+    };
+    [self presentViewController:share animated:YES completion:nil];
+}
+
+@end
+
+// This table-manager path was observed on WeChat 8.0.80. Check the host's
+// runtime encodings before using it, including the section insertion index.
+@protocol WCDSettingsSection <NSObject>
++ (instancetype)defaultSection;
+- (void)addCell:(id)cell;
+@end
+
+@protocol WCDSettingsCell <NSObject>
++ (instancetype)normalCellForSel:(SEL)selector target:(id)target title:(NSString *)title;
+@end
+
+@protocol WCDSettingsTableManager <NSObject>
+- (NSArray *)getAllSections;
+- (void)insertSection:(id)section At:(unsigned int)index;
+- (UITableView *)getTableView;
+@end
+
+static char WCDSectionKey, WCDBarItemKey;
+static IMP WCDOriginalSettingsReload, WCDOriginalSettingsAppear;
+
+static SEL WCDOpenSettingsSelector(void) {
+    return sel_registerName("wcdStyleOpenSettings");
+}
+
+static void WCDOpenSettings(UIViewController *controller, SEL selector) {
+    UINavigationController *nav = controller.navigationController;
+    if (nav.topViewController != controller || controller.presentedViewController || nav.transitionCoordinator) return;
+    WCDSettingsViewController *settings = [[WCDSettingsViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    [nav pushViewController:settings animated:YES];
+    WCDLog(@"settings: opened");
+}
+
+static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result, const char *arguments) {
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!WCDMethodMatches(method, result, (unsigned)strlen(arguments) + 2, NULL)) return NO;
+    for (unsigned index = 0; arguments[index]; index++) {
+        char type[128];
+        method_getArgumentType(method, index + 2, type, sizeof(type));
+        if (type[0] != arguments[index]) return NO;
+    }
+    return YES;
+}
+
+static BOOL WCDInsertSettingsSection(UIViewController *controller) {
+    Ivar managerIvar = class_getInstanceVariable(object_getClass(controller), "m_tableViewMgr");
+    if (!managerIvar || ivar_getTypeEncoding(managerIvar)[0] != '@') return NO;
+    id<WCDSettingsTableManager> manager = object_getIvar(controller, managerIvar);
+    Class managerClass = object_getClass(manager);
+    if (!WCDSettingsMethodMatches(managerClass, @selector(getAllSections), @encode(id), "") ||
+        !WCDSettingsMethodMatches(managerClass, @selector(getTableView), @encode(id), "") ||
+        !WCDSettingsMethodMatches(managerClass, @selector(insertSection:At:), @encode(void), "@I")) return NO;
+    NSArray *sections = [manager getAllSections];
+    UITableView *table = [manager getTableView];
+    if (![sections isKindOfClass:NSArray.class] || ![table isKindOfClass:UITableView.class]) return NO;
+
+    id<WCDSettingsSection> section = objc_getAssociatedObject(manager, &WCDSectionKey);
+    if (section && [sections indexOfObjectIdenticalTo:section] != NSNotFound) return YES;
+    if (!section) {
+        Class<WCDSettingsSection> sectionClass = NSClassFromString(@"WCTableViewSectionManager");
+        Class<WCDSettingsCell> cellClass = NSClassFromString(@"WCTableViewCellManager");
+        if (!WCDSettingsMethodMatches(object_getClass(sectionClass), @selector(defaultSection), @encode(id), "") ||
+            !WCDSettingsMethodMatches(object_getClass(cellClass), @selector(normalCellForSel:target:title:),
+                                      @encode(id), ":@@")) return NO;
+        section = [sectionClass defaultSection];
+        if (!WCDSettingsMethodMatches(object_getClass(section), @selector(addCell:), @encode(void), "@")) return NO;
+        id cell = [cellClass normalCellForSel:WCDOpenSettingsSelector() target:controller title:WCDSettingsTitle];
+        if (!cell) return NO;
+        [section addCell:cell];
+        objc_setAssociatedObject(manager, &WCDSectionKey, section, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+
+    [manager insertSection:section At:0];
+    [table reloadData];
+    WCDLog(@"settings: native WeChatStyle row inserted");
+    return YES;
+}
+
+static void WCDUpdateSettingsEntry(UIViewController *controller) {
+    BOOL hasNativeRow = WCDInsertSettingsSection(controller);
+    UIBarButtonItem *entry = objc_getAssociatedObject(controller, &WCDBarItemKey);
+    NSArray<UIBarButtonItem *> *items = controller.navigationItem.rightBarButtonItems ?: @[];
+    BOOL hasBarItem = entry && [items indexOfObjectIdenticalTo:entry] != NSNotFound;
+    if (hasNativeRow) {
+        if (hasBarItem) {
+            NSMutableArray<UIBarButtonItem *> *remainingItems = [items mutableCopy];
+            [remainingItems removeObjectIdenticalTo:entry];
+            controller.navigationItem.rightBarButtonItems = remainingItems;
+        }
+    } else if (!hasBarItem && controller.navigationController) {
+        if (!entry) {
+            entry = [[UIBarButtonItem alloc] initWithTitle:WCDSettingsTitle style:UIBarButtonItemStylePlain
+                                                  target:controller action:WCDOpenSettingsSelector()];
+            objc_setAssociatedObject(controller, &WCDBarItemKey, entry, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            WCDLog(@"settings: using navigation-bar entry for this settings screen");
+        }
+        controller.navigationItem.rightBarButtonItems = [items arrayByAddingObject:entry];
+    }
+}
+
+static void WCDSettingsReload(UIViewController *controller, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalSettingsReload)(controller, selector);
+    WCDUpdateSettingsEntry(controller);
+}
+
+static void WCDSettingsAppear(UIViewController *controller, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalSettingsAppear)(controller, selector, animated);
+    WCDUpdateSettingsEntry(controller);
+}
+
+unsigned WCDInstallSettingsHooks(void) {
+    Class settingsClass = NSClassFromString(@"NewSettingViewController");
+    if (![settingsClass isSubclassOfClass:UIViewController.class]) return 0;
+    SEL action = WCDOpenSettingsSelector();
+    if (!class_addMethod(settingsClass, action, (IMP)WCDOpenSettings, "v@:") &&
+        class_getMethodImplementation(settingsClass, action) != (IMP)WCDOpenSettings) return 0;
+
+    unsigned installed = WCDInstallMethod(settingsClass, sel_registerName("reloadTableData"),
+                                          (IMP)WCDSettingsReload, &WCDOriginalSettingsReload, @encode(void), 2, NULL);
+    installed += WCDInstallMethod(settingsClass, @selector(viewDidAppear:),
+                                  (IMP)WCDSettingsAppear, &WCDOriginalSettingsAppear, @encode(void), 3, @encode(BOOL));
+    return installed;
+}
