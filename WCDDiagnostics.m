@@ -1,11 +1,12 @@
 #import "WCDDiagnostics.h"
+#import "WCDFrameRate.h"
 #import <UserNotifications/UserNotifications.h>
 #include <stdarg.h>
 
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.3.5";
+    return @"1.3.6";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -104,6 +105,9 @@ void WCDCollectNotificationDiagnostics(void (^completion)(void)) {
 }
 
 NSURL *WCDWriteDiagnosticExport(NSError **error) {
+    NSProcessInfo *process = NSProcessInfo.processInfo;
+    WCDLog(@"refreshRate export setting=%d lowPower=%d thermal=%ld", WCDHighRefreshEnabled(),
+           process.lowPowerModeEnabled, (long)process.thermalState);
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {

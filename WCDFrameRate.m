@@ -3,6 +3,7 @@
 #import <os/log.h>
 #import "WCDFrameRate.h"
 #import "WCDDiagnostics.h"
+#import "WCDHostFrameRate.h"
 
 static NSString *const WCDHighRefreshPreference = @"im.mjh.wcduostyle.highRefresh120Enabled";
 static char WCDFrameLinkKey;
@@ -20,57 +21,81 @@ NSString *WCDHighRefreshUnavailableReason(UIScreen *screen) {
     return nil;
 }
 
-// A short sample verifies the cadence UIKit grants to each foreground request.
+// On iOS 27 the scene creates a link that follows it between displays. This
+// declaration also lets the project build with its supported iOS 26 SDK.
+@protocol WCDSceneDisplayLink <NSObject>
+- (CADisplayLink *)displayLinkWithTarget:(id)target selector:(SEL)selector;
+@end
+
 @interface WCDFrameRateTarget : NSObject
-- (void)recordUpdateAt:(NSTimeInterval)time;
 - (void)frame:(CADisplayLink *)link;
 @end
+typedef struct {
+    NSTimeInterval elapsed, scheduled;
+    NSUInteger intervals;
+    BOOL logged;
+} WCDCadenceSample;
+
 @implementation WCDFrameRateTarget {
-    NSUInteger _samples;
-    NSTimeInterval _first;
-}
-- (void)recordUpdateAt:(NSTimeInterval)time {
-    if (_samples >= 25) return;
-    if (_samples++ == 0) _first = time;
-    if (_samples == 25 && time > _first) {
-        double hz = 24.0 / (time - _first);
-        WCDLog(@"refreshRate UI update cadence=%.1f Hz (24 intervals)", hz);
-        os_log(OS_LOG_DEFAULT, "[WeChatStyle] %{public}s UI update cadence=%{public}.1f Hz", WCDVersion().UTF8String, hz);
-    }
+    WCDCadenceSample _foreground, _tracking;
+    NSTimeInterval _previousTime;
+    BOOL _previousWasTracking;
 }
 - (void)frame:(CADisplayLink *)link {
-    [self recordUpdateAt:link.timestamp];
+    if (_foreground.logged && _tracking.logged) return;
+    BOOL tracking = [NSRunLoop.mainRunLoop.currentMode isEqualToString:UITrackingRunLoopMode];
+    WCDCadenceSample *sample = tracking ? &_tracking : &_foreground;
+    NSTimeInterval now = link.timestamp, interval = link.targetTimestamp - now;
+    NSTimeInterval elapsed = now - _previousTime;
+    BOOL samePhase = _previousTime > 0 && tracking == _previousWasTracking;
+    _previousTime = now;
+    _previousWasTracking = tracking;
+    if (!samePhase || sample->logged || elapsed <= 0 || interval <= 0) return;
+    // Several short swipes can make up a sample. Time between them is excluded.
+    sample->elapsed += elapsed;
+    sample->scheduled += interval;
+    sample->intervals++;
+    if (sample->elapsed < 0.75 || sample->intervals < 12) return;
+    double scheduled = sample->intervals / sample->scheduled;
+    double delivered = sample->intervals / sample->elapsed;
+    NSString *phase = tracking ? @"tracking" : @"foreground";
+    WCDLog(@"refreshRate %@ scheduled=%.1f Hz callbacks=%.1f/s intervals=%lu", phase,
+           scheduled, delivered, (unsigned long)sample->intervals);
+    os_log(OS_LOG_DEFAULT, "[WeChatStyle] %{public}s %{public}s scheduled=%{public}.1f Hz callbacks=%{public}.1f/s",
+           WCDVersion().UTF8String, phase.UTF8String, scheduled, delivered);
+    sample->logged = YES;
 }
 @end
 
 static void WCDApplyFrameRate(UIWindowScene *scene, BOOL active) {
-    id link = objc_getAssociatedObject(scene, &WCDFrameLinkKey);
-    BOOL requested = active && WCDHighRefreshEnabled() && !WCDHighRefreshUnavailableReason(scene.screen);
+    CADisplayLink *link = objc_getAssociatedObject(scene, &WCDFrameLinkKey);
+    NSProcessInfo *process = NSProcessInfo.processInfo;
+    BOOL requested = active && WCDHighRefreshEnabled() && !WCDHighRefreshUnavailableReason(scene.screen) &&
+        !process.lowPowerModeEnabled && process.thermalState < NSProcessInfoThermalStateSerious;
     if (requested == (link != nil)) return;
-    if (@available(iOS 18.0, *)) {
-        UIUpdateLink *updates = link;
-        if (requested) {
-            WCDFrameRateTarget *sample = [WCDFrameRateTarget new];
-            // UIKit requires a phase action before requesting continuous updates.
-            updates = [UIUpdateLink updateLinkForWindowScene:scene actionHandler:^(__unused UIUpdateLink *sender, UIUpdateInfo *info) {
-                [sample recordUpdateAt:info.modelTime];
-            }];
-            updates.preferredFrameRateRange = CAFrameRateRangeMake(120, 120, 120);
-            updates.requiresContinuousUpdates = YES;
+    if (requested) {
+        WCDSetHostFrameRateActive(scene, YES);
+        WCDFrameRateTarget *target = [WCDFrameRateTarget new];
+        if ([scene respondsToSelector:@selector(displayLinkWithTarget:selector:)]) {
+            link = [(id<WCDSceneDisplayLink>)scene displayLinkWithTarget:target selector:@selector(frame:)];
         }
-        updates.enabled = requested;
-        link = requested ? updates : nil;
-    } else if (requested) {
-        CADisplayLink *display = [scene.screen displayLinkWithTarget:[WCDFrameRateTarget new] selector:@selector(frame:)];
-        display.preferredFrameRateRange = CAFrameRateRangeMake(120, 120, 120);
-        [display addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-        link = display;
+        if (!link) link = [scene.screen displayLinkWithTarget:target selector:@selector(frame:)];
+        if (!link) {
+            WCDSetHostFrameRateActive(scene, NO);
+            WCDLog(@"refreshRate display link unavailable");
+            return;
+        }
+        link.preferredFrameRateRange = CAFrameRateRangeMake(120, 120, 120);
+        [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     } else {
-        [(CADisplayLink *)link invalidate];
+        [link invalidate];
         link = nil;
+        WCDSetHostFrameRateActive(scene, NO);
     }
     objc_setAssociatedObject(scene, &WCDFrameLinkKey, link, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    WCDLog(@"refreshRate scene request=%@ screenMaximum=%ld", link ? @"120Hz" : @"default", (long)scene.screen.maximumFramesPerSecond);
+    WCDLog(@"refreshRate scene request=%@ screenMaximum=%ld lowPower=%d thermal=%ld",
+           link ? @"120Hz" : @"default", (long)scene.screen.maximumFramesPerSecond,
+           process.lowPowerModeEnabled, (long)process.thermalState);
     os_log(OS_LOG_DEFAULT, "[WeChatStyle] %{public}s refresh request=%{public}s", WCDVersion().UTF8String, link ? "120Hz" : "default");
 }
 
@@ -90,6 +115,7 @@ void WCDSetHighRefreshEnabled(BOOL enabled) {
 void WCDInstallFrameRateObservers(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        WCDInstallHostFrameRate();
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UISceneDidActivateNotification, UISceneWillDeactivateNotification,
                                           UISceneDidDisconnectNotification]) {
@@ -97,6 +123,11 @@ void WCDInstallFrameRateObservers(void) {
                 if ([event.object isKindOfClass:UIWindowScene.class]) {
                     WCDApplyFrameRate(event.object, [event.name isEqual:UISceneDidActivateNotification]);
                 }
+            }];
+        }
+        for (NSNotificationName name in @[NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification]) {
+            [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *event) {
+                WCDRefreshConnectedScenes();
             }];
         }
         WCDRefreshConnectedScenes();
