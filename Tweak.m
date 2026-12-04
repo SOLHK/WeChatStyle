@@ -82,6 +82,7 @@ static IMP WCDOriginalSearchScreenLayout;
 static IMP WCDOriginalWebSearchContentLayout;
 static IMP WCDOriginalWebSearchExtendsUnderBar;
 static IMP WCDOriginalSearchLeftItem;
+static IMP WCDOriginalSearchLeftItemSpacing;
 static IMP WCDOriginalSearchButtonLayout, WCDOriginalSearchBarButtonLayout;
 static void WCDAlignRegisteredSearchBack(UIView *participant);
 static __thread BOOL WCDMountingSearchNavGlass;
@@ -1049,6 +1050,7 @@ static UIView *WCDMountSearchBackGlass(UIView *item, UIView *bar) {
 static char WCDSearchBackAlignmentKey;
 static char WCDSearchBackInlineKey;
 static const CGFloat WCDSearchBackDiameter = 48.0;
+static const CGFloat WCDSearchBackSpacing = 5.0;
 
 static NSLayoutConstraint *WCDFixedSearchBackWidth(UIView *view) {
     for (NSLayoutConstraint *constraint in view.constraints) {
@@ -1218,11 +1220,26 @@ static void WCDHookSearchBarLayoutSubviews(id self, SEL selector) {
     WCDStyleSearchBar(self);
 }
 
-static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) {
+static UIButton *WCDInlineSearchBackControl(UIBarButtonItem *item) {
     UIView *slot = item.customView;
     UIButton *control = (UIButton *)WCDViewProperty(item, "m_btn");
-    if ([slot isKindOfClass:WCDBarItemCustomViewClass] && [control isKindOfClass:UIButton.class] &&
-        [control isDescendantOfView:slot] && !WCDSearchButtonHasTitle(control) && WCDHasSearchBackAction(control)) {
+    return [slot isKindOfClass:WCDBarItemCustomViewClass] && [control isKindOfClass:UIButton.class] &&
+        [control isDescendantOfView:slot] && !WCDSearchButtonHasTitle(control) && WCDHasSearchBackAction(control) ? control : nil;
+}
+
+static CGFloat WCDHookSearchLeftItemSpacing(id self, SEL selector) {
+    CGFloat spacing = ((CGFloat (*)(id, SEL))WCDOriginalSearchLeftItemSpacing)(self, selector);
+    // The search bar applies this value to the gap after its first arranged item.
+    if (spacing < WCDSearchBackSpacing && WCDInlineSearchBackControl(WCDObjectProperty(self, "leftBarButtonItem"))) {
+        return WCDSearchBackSpacing;
+    }
+    return spacing;
+}
+
+static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) {
+    UIButton *control = WCDInlineSearchBackControl(item);
+    if (control) {
+        UIView *slot = item.customView;
         // The stock search back item starts at 30 × 40. Size its control and
         // its measured slot before WeChat inserts it and lays out the field.
         const CGSize size = CGSizeMake(WCDSearchBackDiameter, WCDSearchBackDiameter);
@@ -1816,6 +1833,9 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     installed += WCDInstallMethod(WCDSearchBarClass, sel_registerName("setLeftBarButtonItem:"),
                                   (IMP)WCDHookSearchLeftItem, &WCDOriginalSearchLeftItem,
                                   @encode(void), 3, @encode(id));
+    installed += WCDInstallMethod(WCDSearchBarClass, sel_registerName("leftBarButtonItemSpacing"),
+                                  (IMP)WCDHookSearchLeftItemSpacing, &WCDOriginalSearchLeftItemSpacing,
+                                  @encode(CGFloat), 2, NULL);
     installed += WCDInstallMethod(NSClassFromString(@"WCSearchViewController"), @selector(viewDidLayoutSubviews),
                                   (IMP)WCDHookSearchScreenLayout, &WCDOriginalSearchScreenLayout,
                                   @encode(void), 2, NULL);

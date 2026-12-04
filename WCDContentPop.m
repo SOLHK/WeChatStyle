@@ -26,9 +26,10 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic, strong) UIView *previousSnapshot;
 @property (nonatomic, strong) UIViewPropertyAnimator *previewAnimator;
 @property (nonatomic) CGAffineTransform previewOrigin;
+@property (nonatomic) CGFloat fallbackReleaseWidth;
 @property (nonatomic) BOOL enabledByPlugin;
 @property (nonatomic) BOOL nativeBegan;
-@property (nonatomic) BOOL preferNative;
+@property (nonatomic) BOOL expandedContentPage;
 @property (nonatomic) BOOL webSearch;
 - (void)updatePage:(UIViewController *)page;
 - (void)stop;
@@ -67,7 +68,7 @@ static BOOL WCDIsWASearchPage(UINavigationController *nav, UIViewController *pag
     return WCDIsWAContentPopPage(nav, page) && [NSStringFromClass(page.class) isEqualToString:@"WCWebSearchViewControllerNewH5"];
 }
 
-static BOOL WCDPrefersNativeContentPop(UINavigationController *nav, UIViewController *page) {
+static BOOL WCDIsExpandedContentPage(UINavigationController *nav, UIViewController *page) {
     NSString *name = NSStringFromClass(page.class);
     if (WCDIsWAContentPopPage(nav, page)) return !WCDIsWASearchPage(nav, page);
     return [name isEqualToString:@"ContactInfoViewController"] ||
@@ -133,6 +134,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.fallback = nil;
     self.page = nil;
     self.nativeSource = nil;
+    self.fallbackReleaseWidth = 0;
     self.enabledByPlugin = NO;
     self.nativeBegan = NO;
 }
@@ -148,11 +150,11 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
     [self stop];
     self.page = page;
-    self.preferNative = WCDPrefersNativeContentPop(nav, page);
+    self.expandedContentPage = WCDIsExpandedContentPage(nav, page);
     self.webSearch = WCDIsWASearchPage(nav, page);
     if (content) {
         self.contentRecognizer = content;
-        if (!content.enabled && (edge.enabled || self.preferNative)) {
+        if (!content.enabled && (edge.enabled || self.expandedContentPage)) {
             content.enabled = YES;
             self.enabledByPlugin = YES;
         }
@@ -168,7 +170,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     WCDLog(@"contentPop attached nav=%@ page=%@ depth=%lu native=%@ fallback=%@",
            nav ? NSStringFromClass(nav.class) : @"none", NSStringFromClass(page.class),
            (unsigned long)nav.viewControllers.count,
-           content ? (content.enabled ? (self.preferNative ? @"preferred" : @"enabled") : @"disabled") : @"unavailable",
+           content ? (content.enabled ? @"enabled" : @"disabled") : @"unavailable",
            self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview"));
 }
 
@@ -203,8 +205,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     UIView *contentView = page.viewIfLoaded;
     if (![touch.view isDescendantOfView:contentView]) return NO;
     CGPoint point = [touch locationInView:contentView];
-    BOOL rtl = WCDLeadingSign(contentView) < 0;
-    CGFloat leadingDistance = rtl ? CGRectGetMaxX(contentView.bounds) - point.x : point.x - CGRectGetMinX(contentView.bounds);
+    BOOL rtl = WCDLeadingSign(gesture.view) < 0;
+    CGRect bounds = contentView.bounds;
+    CGFloat leadingDistance = rtl ? CGRectGetMaxX(bounds) - point.x : point.x - CGRectGetMinX(bounds);
     if (leadingDistance < 24.0 && !self.webSearch) return NO;
 
     for (UIView *view = touch.view; view; view = view.superview) {
@@ -224,6 +227,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         if ([view isKindOfClass:UIScrollView.class] && WCDScrollCanGoBack((UIScrollView *)view)) return NO;
         if (view == contentView) break;
     }
+    // Keep a slow drag reachable near the trailing side without changing its visual progress.
+    CGFloat availableTravel = CGRectGetWidth(bounds) - leadingDistance;
+    self.fallbackReleaseWidth = self.expandedContentPage ? MAX(28.0, availableTravel * 1.5) : 0;
     self.nativeBegan = NO;
     return YES;
 }
@@ -237,21 +243,25 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    // An enabled native recognizer can still stay waiting on the host. Let the
+    // controlled pop own accepted content touches while edge touches stay native.
+    if (other == self.contentRecognizer) return self.webSearch || WCDCanDriveNavigation(self.navigation);
     // The WA search transition needs a destination surface even on its leading edge.
-    if (self.webSearch && [other isKindOfClass:UIScreenEdgePanGestureRecognizer.class]) return YES;
-    if (other == self.contentRecognizer) return self.webSearch || (!self.preferNative && WCDCanDriveNavigation(self.navigation));
-    if (![other.view isKindOfClass:UIScrollView.class]) return NO;
-    UIScrollView *scroll = (UIScrollView *)other.view;
-    return other == scroll.panGestureRecognizer && WCDHasHorizontalScroll(scroll) && !WCDScrollCanGoBack(scroll);
-}
-
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldRequireFailureOfGestureRecognizer:(UIGestureRecognizer *)other {
-    return self.preferNative && other == self.contentRecognizer && other.enabled;
+    if ([other isKindOfClass:UIScreenEdgePanGestureRecognizer.class]) return self.webSearch;
+    UIView *view = other.view;
+    if ([view isKindOfClass:UIScrollView.class]) {
+        UIScrollView *scroll = (UIScrollView *)view;
+        if (other == scroll.panGestureRecognizer) return WCDHasHorizontalScroll(scroll) && !WCDScrollCanGoBack(scroll);
+    }
+    // Moments and the lists also install secondary pans. They get the touch
+    // once our direction or content checks decline it.
+    return self.expandedContentPage && [other isKindOfClass:UIPanGestureRecognizer.class] &&
+        [view isDescendantOfView:self.page.viewIfLoaded];
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture
         shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
-    if (other == self.contentRecognizer) return !self.preferNative && !self.webSearch && !WCDCanDriveNavigation(self.navigation);
+    if (other == self.contentRecognizer) return !self.webSearch && !WCDCanDriveNavigation(self.navigation);
     if (![other.view isKindOfClass:UIScrollView.class]) return NO;
     UIScrollView *scroll = (UIScrollView *)other.view;
     return other == scroll.panGestureRecognizer && !WCDHasHorizontalScroll(scroll);
@@ -260,6 +270,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 - (void)contentChanged:(UIGestureRecognizer *)recognizer {
     UINavigationController *nav = self.navigation;
     if (recognizer.state == UIGestureRecognizerStateBegan) {
+        if (self.drag) return;
         [self clearPreview];
         self.nativeBegan = YES;
         self.nativeSource = self.page;
@@ -379,8 +390,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     }
     if (pan.state != UIGestureRecognizerStateEnded && pan.state != UIGestureRecognizerStateCancelled &&
         pan.state != UIGestureRecognizerStateFailed) return;
+    CGFloat releaseWidth = self.fallbackReleaseWidth > 0 ? MIN(width, self.fallbackReleaseWidth) : width;
     BOOL finish = pan.state == UIGestureRecognizerStateEnded &&
-        WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, width);
+        WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, releaseWidth);
     if (self.drag) {
         [self.drag track:progress];
         [self.drag endFinishing:finish];

@@ -202,7 +202,6 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
         [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
         // The built-in file forwarder hands off within WeChat and presents its confirmation UI.
         if (![self forwardDiagnosticData:data name:exportURL.lastPathComponent]) {
-            WCDLog(@"settings: in-app log share unavailable");
             [self showDiagnosticExportError:@"微信无法打开聊天选择器。也可以选择「其他 App」导出日志。"];
         }
         return;
@@ -228,35 +227,58 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (BOOL)forwardDiagnosticData:(NSData *)data name:(NSString *)name {
+    if (!data.length) {
+        WCDLog(@"settings: in-app log share unavailable stage=log data");
+        return NO;
+    }
+
     Class<WCDLogMessage> messageClass = NSClassFromString(@"CMessageWrap");
     Class<WCDLogHostContext> contextClass = NSClassFromString(@"MMContext");
     Class sessionClass = NSClassFromString(@"MMNewSessionMgr");
     Class forwarderClass = NSClassFromString(@"ForwardMessageLogicController");
-    if (!data.length || !sessionClass ||
+    if (!sessionClass ||
         !WCDSettingsMethodMatches(object_getClass(messageClass), @selector(genFileAppMsgWithFileName:filePath:fileData:), @encode(id), "@@@") ||
         !WCDSettingsMethodMatches(messageClass, @selector(setM_nsFromUsr:), @encode(void), "@") ||
         !WCDSettingsMethodMatches(messageClass, @selector(setM_uiCreateTime:), @encode(void), "I") ||
         !WCDSettingsMethodMatches(messageClass, @selector(setM_uiStatus:), @encode(void), "I") ||
-        !WCDSettingsMethodMatches(object_getClass(contextClass), @selector(currentContext), @encode(id), "")) return NO;
-
-    id<WCDLogHostContext> context = [contextClass currentContext];
-    Class actualContext = object_getClass(context);
-    if (!WCDSettingsMethodMatches(actualContext, @selector(userName), @encode(id), "") ||
-        !WCDSettingsMethodMatches(actualContext, @selector(getService:), @encode(id), "#")) return NO;
-    NSString *nameOfSender = context.userName;
-    if (![nameOfSender isKindOfClass:NSString.class] || !nameOfSender.length) return NO;
-    id<WCDLogSessionManager> sessions = [context getService:sessionClass];
-    if (!WCDSettingsMethodMatches(object_getClass(sessions), @selector(GenSendMsgTime), @encode(unsigned int), "") ||
+        !WCDSettingsMethodMatches(object_getClass(contextClass), @selector(currentContext), @encode(id), "") ||
         !WCDSettingsMethodMatches(forwarderClass, @selector(setDelegate:), @encode(void), "@") ||
         !WCDSettingsMethodMatches(forwarderClass, @selector(setBPresent:), @encode(void), "B") ||
         !WCDSettingsMethodMatches(forwarderClass, @selector(setBAnimation:), @encode(void), "B") ||
         !WCDSettingsMethodMatches(forwarderClass, @selector(setBShowSendSuccessView:), @encode(void), "B") ||
-        !WCDSettingsMethodMatches(forwarderClass, @selector(forwardMsgList:), @encode(void), "@")) return NO;
+        !WCDSettingsMethodMatches(forwarderClass, @selector(forwardMsgList:), @encode(void), "@")) {
+        WCDLog(@"settings: in-app log share unavailable stage=host methods");
+        return NO;
+    }
+
+    id<WCDLogHostContext> context = [contextClass currentContext];
+    Class actualContext = object_getClass(context);
+    if (!WCDSettingsMethodMatches(actualContext, @selector(userName), @encode(id), "") ||
+        !WCDSettingsMethodMatches(actualContext, @selector(getService:), @encode(id), "#")) {
+        WCDLog(@"settings: in-app log share unavailable stage=context");
+        return NO;
+    }
+    NSString *nameOfSender = context.userName;
+    if (![nameOfSender isKindOfClass:NSString.class] || !nameOfSender.length) {
+        WCDLog(@"settings: in-app log share unavailable stage=account");
+        return NO;
+    }
+    id<WCDLogSessionManager> sessions = [context getService:sessionClass];
+    // MMContext can return an MMServiceWrapper. The wrapper reports the target
+    // signature and forwards calls, while its runtime class has no such method.
+    NSMethodSignature *timeSignature = [(id)sessions methodSignatureForSelector:@selector(GenSendMsgTime)];
+    if (timeSignature.numberOfArguments != 2 || strcmp(timeSignature.methodReturnType, @encode(unsigned int))) {
+        WCDLog(@"settings: in-app log share unavailable stage=session service");
+        return NO;
+    }
 
     // The data-backed message owns the bytes while WeChat lets the user select a chat and confirm.
     id<WCDLogMessage> message = [messageClass genFileAppMsgWithFileName:name filePath:nil fileData:data];
     id<WCDLogForwarder> forwarder = [[forwarderClass alloc] init];
-    if (!message || !forwarder) return NO;
+    if (!message || !forwarder) {
+        WCDLog(@"settings: in-app log share unavailable stage=forwarder setup");
+        return NO;
+    }
     [message setM_nsFromUsr:nameOfSender];
     [message setM_uiCreateTime:[sessions GenSendMsgTime]];
     [message setM_uiStatus:1];

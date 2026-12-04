@@ -26,6 +26,8 @@ WCD_OBFUSCATE=0 ./scripts/build-local.sh rootless
 
 可传入 `roothide`、`rootless` 或 `rootful`，也可省略参数以构建三种包。产物输出到 `dist/<版本>/`。混淆构建需要兼容的 LLVM 和 Hikari 插件，可通过 `WCD_HIKARI_CLANG` 和 `WCD_HIKARI_PLUGIN` 指定路径。
 
+补丁版本号从 0 到 9。补丁版本到 9 后提升次版本号，例如 `1.4.9` 的下一版为 `1.5.0`。
+
 ## 许可证
 
 [MIT](LICENSE)
