@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
+#import <os/lock.h>
 #import "RuntimeHook.h"
 #import "TopInsetMath.h"
 #import "WCDContentPop.h"
@@ -44,7 +45,9 @@ static SEL WCDContentViewsSelector;
 static IMP WCDOriginalFallbackLayout;
 static IMP WCDOriginalGlassFactory;
 static IMP WCDOriginalFlutterSetupNavBar, WCDOriginalFlutterHideNav, WCDOriginalFlutterShowNav, WCDOriginalFlutterSetImage;
-static IMP WCDOriginalFlutterLayout, WCDOriginalFlutterWillDisappear, WCDOriginalFlutterDidAppear;
+static IMP WCDOriginalFlutterLayout, WCDOriginalFlutterWillAppear, WCDOriginalFlutterWillDisappear;
+static IMP WCDOriginalFlutterDidAppear, WCDOriginalFlutterDidDisappear, WCDOriginalFlutterReceiveTouch;
+static IMP WCDOriginalFlutterBarHitTest;
 static IMP WCDOriginalFlutterRightImage, WCDOriginalFlutterBackground;
 
 static Class WCDBarItemCustomViewClass;
@@ -934,7 +937,8 @@ static id WCDObjectProperty(id object, const char *name) {
 #pragma mark - Flutter navigation controls
 
 static char WCDFlutterOwnsBarKey, WCDFlutterOldHidesBackKey, WCDFlutterDetachedRightKey, WCDFlutterImageChangedKey, WCDFlutterGlassKey;
-static char WCDFlutterGlassScheduledKey, WCDFlutterLeavingKey;
+static char WCDFlutterGlassScheduledKey, WCDFlutterUpdatingKey, WCDFlutterLeavingKey;
+static os_unfair_lock WCDFlutterScheduleLock = OS_UNFAIR_LOCK_INIT;
 static char WCDFlutterReportedImageKey, WCDFlutterReportedColorKey;
 
 typedef NS_ENUM(NSUInteger, WCDFlutterBarRoute) {
@@ -984,10 +988,38 @@ static __attribute__((noinline)) unsigned WCDFlutterGlassLayout(WCDFlutterBarRou
 
 static SEL WCDFlutterPointAction;
 static void WCDScheduleFlutterGlass(UIViewController *owner);
+static void WCDDetachFlutterBarItems(id helper, UIViewController *owner, BOOL onlyEmpty);
+
+static BOOL WCDFlutterHasCustomItems(UIViewController *owner, id helper) {
+    UINavigationItem *item = owner.navigationItem;
+    if (item.leftBarButtonItem && (item.leftBarButtonItems.count != 1 ||
+        item.leftBarButtonItem != WCDObjectProperty(WCDObjectProperty(helper, "leftItem"), "barBtnItem"))) return YES;
+    return item.rightBarButtonItem && (item.rightBarButtonItems.count != 1 ||
+        item.rightBarButtonItem != WCDObjectProperty(WCDObjectProperty(helper, "rightItem"), "barBtnItem"));
+}
+
+static BOOL WCDCanOwnFlutterToolbar(UIViewController *owner, id helper) {
+    if (!WCDFlutterPointAction || !helper || helper != WCDObjectProperty(owner, "actionBarHelper") ||
+        WCDFlutterHasCustomItems(owner, helper)) return NO;
+    UINavigationController *nav = owner.navigationController;
+    if (!nav) return NO;
+    if (nav.navigationBarHidden) {
+        // The outgoing controller may still have the shared bar hidden at the start of a push.
+        if (!owner.isMovingToParentViewController && !owner.isBeingPresented &&
+            [nav.transitionCoordinator viewControllerForKey:UITransitionContextToViewControllerKey] != owner) return NO;
+        SEL platform = sel_registerName("usePlatformNav");
+        Method method = class_getInstanceMethod(object_getClass(owner), platform);
+        if (!WCDMethodMatches(method, @encode(BOOL), 2, NULL) || !((BOOL (*)(id, SEL))objc_msgSend)(owner, platform)) return NO;
+    }
+    id flutter = WCDObjectProperty(owner, "flutterVC");
+    return !flutter || [flutter respondsToSelector:WCDFlutterPointAction];
+}
 
 static BOOL WCDFlutterBarIsVisible(UIViewController *owner) {
     UINavigationController *nav = owner.navigationController;
-    return owner.viewIfLoaded.window && nav.topViewController == owner && !nav.navigationBarHidden &&
+    return owner.viewIfLoaded.window && nav.topViewController == owner && nav.visibleViewController == owner &&
+        !nav.navigationBarHidden && !nav.transitionCoordinator && !owner.transitionCoordinator &&
+        !owner.isBeingDismissed && !owner.isMovingFromParentViewController &&
         !owner.presentedViewController && !nav.presentedViewController &&
         !owner.navigationItem.leftBarButtonItem && !owner.navigationItem.rightBarButtonItem &&
         !objc_getAssociatedObject(owner, &WCDFlutterLeavingKey);
@@ -1040,6 +1072,7 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
 
 @interface WCDFlutterBarGroup : UIView
 - (instancetype)initWithOwner:(UIViewController *)owner route:(WCDFlutterBarRoute)route index:(unsigned)index;
+- (BOOL)coversPoint:(CGPoint)point inBar:(UINavigationBar *)bar event:(UIEvent *)event;
 - (void)updateWithPlate:(CGRect)plate inBounds:(CGRect)available source:(const CGPoint *)points
                     rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper;
 @end
@@ -1140,14 +1173,12 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
                     rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper {
     UIViewController *owner = _owner;
     UIView *surface = owner.viewIfLoaded;
-    UIView *host = owner.navigationController.viewIfLoaded;
     BOOL leftSide = (_first == 0) != rtl;
     // Cover the old Flutter ink and its hit area with the same header surface, behind the glass.
     CGFloat left = leftSide ? CGRectGetMinX(available) : CGRectGetMinX(plate);
     CGFloat right = leftSide ? CGRectGetMaxX(plate) : CGRectGetMaxX(available);
     CGRect band = CGRectMake(left, plate.origin.y, right - left, plate.size.height);
-    CGRect hostFrame = [surface convertRect:band toView:host];
-    if (!CGRectEqualToRect(self.frame, hostFrame)) self.frame = hostFrame;
+    if (!CGRectEqualToRect(self.frame, band)) self.frame = band;
     if (![self.backgroundColor isEqual:color]) self.backgroundColor = color;
     CGRect glassFrame = CGRectOffset(plate, -band.origin.x, -band.origin.y);
     if (!CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
@@ -1157,16 +1188,25 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
         CGRect frame = CGRectMake((rtl ? _count - 1 - i : i) * side, 0, side, side);
         if (!CGRectEqualToRect(_buttons[i].frame, frame)) _buttons[i].frame = frame;
     }
-    if (self.superview != host) [host addSubview:self];
-    if (_count == 3) [self refreshEditingButtons:helper rtl:rtl];
+    // WeChat gives its Flutter header backdrop a raised zPosition. Keep both
+    // groups above that backdrop, inside the page that UIKit is animating.
+    UIView *backdrop = WCDObjectProperty(helper, "navBackgroundView");
+    CGFloat z = backdrop.superview == surface ? backdrop.layer.zPosition : 0;
+    if (self.superview != surface || self.layer.zPosition != z) {
+        self.layer.zPosition = z;
+        [surface addSubview:self];
+    }
+    if (_count == 3 && surface.window && !owner.transitionCoordinator) [self refreshEditingButtons:helper rtl:rtl];
 }
 
 - (void)performAction:(UIButton *)button {
     UIViewController *owner = _owner;
+    if (!self.window || !WCDFlutterBarIsVisible(owner)) return;
+    if (!_first && WCDRequestBackupBack(owner)) return;
     UIViewController *flutter = WCDObjectProperty(owner, "flutterVC");
     UIView *surface = owner.viewIfLoaded;
     UIView *input = flutter.viewIfLoaded;
-    if (!WCDFlutterBarIsVisible(owner) || !self.window || input.window != self.window ||
+    if (input.window != self.window ||
         ![input isDescendantOfView:surface] || ![flutter respondsToSelector:WCDFlutterPointAction] ||
         !objc_getAssociatedObject(WCDObjectProperty(owner, "actionBarHelper"), &WCDFlutterOwnsBarKey)) return;
     CGPoint point = [surface convertPoint:_source[button.tag] toView:input];
@@ -1177,7 +1217,23 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     dispatchPoint(flutter, WCDFlutterPointAction, point, 0, pointer);
     dispatchPoint(flutter, WCDFlutterPointAction, point, 2, pointer);
 }
+
+- (BOOL)coversPoint:(CGPoint)point inBar:(UINavigationBar *)bar event:(UIEvent *)event {
+    return self.window && self.window == bar.window && WCDFlutterBarIsVisible(_owner) &&
+        [self pointInside:[bar convertPoint:point toView:self] withEvent:event];
+}
 @end
+
+static UIView *WCDHookFlutterBarHitTest(UINavigationBar *bar, SEL selector, CGPoint point, UIEvent *event) {
+    UIView *hit = ((UIView *(*)(id, SEL, CGPoint, id))WCDOriginalFlutterBarHitTest)(bar, selector, point, event);
+    NSArray *groups = objc_getAssociatedObject(bar.topItem, &WCDFlutterGlassKey);
+    if (groups && hit && [hit isDescendantOfView:bar]) {
+        for (WCDFlutterBarGroup *group in groups) {
+            if ([group coversPoint:point inBar:bar event:event]) return nil;
+        }
+    }
+    return hit;
+}
 
 static void WCDRemoveFlutterGroups(UIViewController *owner) {
     for (UIView *group in objc_getAssociatedObject(owner, &WCDFlutterGlassKey)) {
@@ -1185,18 +1241,33 @@ static void WCDRemoveFlutterGroups(UIViewController *owner) {
     }
 }
 
+static BOOL WCDFlutterToolbarIsMounted(UIViewController *owner) {
+    NSArray<UIView *> *groups = objc_getAssociatedObject(owner, &WCDFlutterGlassKey);
+    return groups.firstObject.superview != nil;
+}
+
 static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
     UIView *surface = owner.viewIfLoaded;
-    UIViewController *flutter = WCDObjectProperty(owner, "flutterVC");
-    UIView *input = flutter.viewIfLoaded;
-    if (!WCDFlutterPointAction || !WCDFlutterBarIsVisible(owner) ||
-        !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey) || input.window != surface.window ||
-        ![input isDescendantOfView:surface] || ![flutter respondsToSelector:WCDFlutterPointAction]) {
+    if (!surface || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) return;
+    if (!WCDCanOwnFlutterToolbar(owner, helper)) {
         WCDRemoveFlutterGroups(owner);
         return;
     }
     UINavigationBar *navBar = owner.navigationController.navigationBar;
-    CGRect bar = [navBar convertRect:navBar.bounds toView:surface];
+    UIView *navView = owner.navigationController.viewIfLoaded;
+    BOOL sharesCoordinates = (surface.window && surface.window == navBar.window) ||
+        (navView && [surface isDescendantOfView:navView]);
+    UIView *reference = sharesCoordinates ? surface : navView;
+    if (!reference) return;
+    CGRect bar = [navBar convertRect:navBar.bounds toView:reference];
+    if (owner.navigationController.navigationBarHidden || CGRectIsEmpty(bar) ||
+        CGRectGetMaxY(bar) <= CGRectGetMinY(reference.bounds)) {
+        CGFloat height = CGRectGetHeight(navBar.bounds);
+        if (height <= 0) height = [navBar sizeThatFits:navView.bounds.size].height;
+        CGRect restingBar = CGRectMake(CGRectGetMinX(navView.bounds), CGRectGetMinY(navView.bounds) + navView.safeAreaInsets.top,
+                                       CGRectGetWidth(navView.bounds), height);
+        bar = reference == navView ? restingBar : [navView convertRect:restingBar toView:reference];
+    }
     UIEdgeInsets insets = surface.safeAreaInsets;
     CGRect available = UIEdgeInsetsInsetRect(surface.bounds, UIEdgeInsetsMake(0, insets.left, 0, insets.right));
     BOOL rtl = surface.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
@@ -1208,6 +1279,7 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
         WCDRemoveFlutterGroups(owner);
         return;
     }
+    WCDDetachFlutterBarItems(helper, owner, NO);
     NSArray<WCDFlutterBarGroup *> *groups = objc_getAssociatedObject(owner, &WCDFlutterGlassKey);
     if (!groups) {
         NSMutableArray *created = [NSMutableArray arrayWithCapacity:count];
@@ -1216,7 +1288,8 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
         }
         groups = created;
         objc_setAssociatedObject(owner, &WCDFlutterGlassKey, groups, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        WCDLog(@"navigation: native Flutter controls page=%@ groups=%u margin=%.1f",
+        objc_setAssociatedObject(owner.navigationItem, &WCDFlutterGlassKey, groups, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDLog(@"navigation: page-local Flutter controls page=%@ groups=%u margin=%.1f",
                NSStringFromClass(owner.class), count, rtl ? CGRectGetMaxX(available) - CGRectGetMaxX(plates[0])
                                                          : CGRectGetMinX(plates[0]) - CGRectGetMinX(available));
     }
@@ -1226,33 +1299,67 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
     }
 }
 
+// UINavigationItem can cause another layout while its legacy mirror is detached.
+static void WCDPrepareFlutterGlass(UIViewController *owner) {
+    if (objc_getAssociatedObject(owner, &WCDFlutterUpdatingKey)) return;
+    objc_setAssociatedObject(owner, &WCDFlutterUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    WCDUpdateFlutterGlass(owner, WCDObjectProperty(owner, "actionBarHelper"));
+    objc_setAssociatedObject(owner, &WCDFlutterUpdatingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
 static void WCDScheduleFlutterGlass(UIViewController *owner) {
-    if (!NSThread.isMainThread) {
-        dispatch_async(dispatch_get_main_queue(), ^{ WCDScheduleFlutterGlass(owner); });
-        return;
-    }
-    if (objc_getAssociatedObject(owner, &WCDFlutterGlassScheduledKey)) return;
-    objc_setAssociatedObject(owner, &WCDFlutterGlassScheduledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    os_unfair_lock_lock(&WCDFlutterScheduleLock);
+    BOOL scheduled = objc_getAssociatedObject(owner, &WCDFlutterGlassScheduledKey) != nil;
+    if (!scheduled)
+        objc_setAssociatedObject(owner, &WCDFlutterGlassScheduledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    os_unfair_lock_unlock(&WCDFlutterScheduleLock);
+    if (scheduled) return;
     __weak UIViewController *weakOwner = owner;
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *controller = weakOwner;
         if (!controller) return;
-        WCDUpdateFlutterGlass(controller, WCDObjectProperty(controller, "actionBarHelper"));
+        os_unfair_lock_lock(&WCDFlutterScheduleLock);
         objc_setAssociatedObject(controller, &WCDFlutterGlassScheduledKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        os_unfair_lock_unlock(&WCDFlutterScheduleLock);
+        WCDPrepareFlutterGlass(controller);
     });
 }
 
 static void WCDHookFlutterLayout(UIViewController *owner, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalFlutterLayout)(owner, selector);
-    if (WCDFlutterRoute(owner)) WCDScheduleFlutterGlass(owner);
+    if (!WCDFlutterRoute(owner) || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) return;
+    if (!WCDFlutterToolbarIsMounted(owner)) WCDPrepareFlutterGlass(owner);
+    else WCDScheduleFlutterGlass(owner);
+}
+
+static void WCDHookFlutterWillAppear(UIViewController *owner, SEL selector, BOOL animated) {
+    BOOL styled = WCDFlutterRoute(owner) != WCDFlutterBarNone;
+    if (styled) objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillAppear)(owner, selector, animated);
+    if (styled) WCDPrepareFlutterGlass(owner);
 }
 
 static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, BOOL animated) {
     if (WCDFlutterRoute(owner)) {
         objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        WCDRemoveFlutterGroups(owner);
     }
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillDisappear)(owner, selector, animated);
+}
+
+static void WCDHookFlutterDidDisappear(UIViewController *owner, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalFlutterDidDisappear)(owner, selector, animated);
+    if (WCDFlutterRoute(owner) && objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) {
+        WCDRemoveFlutterGroups(owner);
+    }
+}
+
+static BOOL WCDHookFlutterReceiveTouch(UIViewController *owner, SEL selector, UIGestureRecognizer *recognizer, UITouch *touch) {
+    if (WCDFlutterRoute(owner) && [recognizer isKindOfClass:NSClassFromString(@"MMFlutterEdgeGesture")]) {
+        for (UIView *group in objc_getAssociatedObject(owner, &WCDFlutterGlassKey)) {
+            if ([touch.view isDescendantOfView:group]) return NO;
+        }
+    }
+    return ((BOOL (*)(id, SEL, id, id))WCDOriginalFlutterReceiveTouch)(owner, selector, recognizer, touch);
 }
 
 static void WCDHookFlutterDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
@@ -1296,8 +1403,11 @@ static void WCDDetachFlutterBarItems(id helper, UIViewController *owner, BOOL on
         }
         item.leftBarButtonItem = nil;
     }
-    if ((detachLeft || !onlyEmpty) && !item.leftBarButtonItem &&
-        objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey)) {
+    if ((detachLeft || !onlyEmpty) && !item.leftBarButtonItem && !item.hidesBackButton &&
+        (objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey) || WCDCanOwnFlutterToolbar(owner, helper))) {
+        if (!objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey)) {
+            objc_setAssociatedObject(item, &WCDFlutterOldHidesBackKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
         item.hidesBackButton = YES;
     }
     UIBarButtonItem *right = WCDObjectProperty(WCDObjectProperty(helper, "rightItem"), "barBtnItem");
@@ -1328,6 +1438,14 @@ static void WCDRestoreFlutterBarItems(id helper, UIViewController *owner) {
         ((BOOL (*)(id, SEL))objc_msgSend)(helper, onlyFlutter)) return;
 
     objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (objc_getAssociatedObject(owner, &WCDFlutterUpdatingKey)) return;
+    if (WCDCanOwnFlutterToolbar(owner, helper)) {
+        if (!WCDFlutterToolbarIsMounted(owner)) WCDPrepareFlutterGlass(owner);
+        if (WCDFlutterToolbarIsMounted(owner)) {
+            WCDDetachFlutterBarItems(helper, owner, NO);
+            return;
+        }
+    }
     WCDRemoveFlutterGroups(owner);
     UINavigationItem *item = owner.navigationItem;
     NSNumber *oldHidesBack = objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey);
@@ -1359,7 +1477,10 @@ static void WCDHookFlutterSetupNavBar(id helper, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalFlutterSetupNavBar)(helper, selector);
     UIViewController *owner = WCDFlutterBarOwner(helper);
     if (!owner) return;
-    WCDDetachFlutterBarItems(helper, owner, !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey));
+    if (WCDCanOwnFlutterToolbar(owner, helper)) WCDPrepareFlutterGlass(owner);
+    if (!WCDFlutterToolbarIsMounted(owner)) {
+        WCDDetachFlutterBarItems(helper, owner, !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey));
+    }
     // Flutter can deliver a configured image after the native bar has been shown.
     __weak id weakHelper = helper;
     void (^imageChanged)(void) = ^{
@@ -1393,7 +1514,10 @@ static void WCDHookFlutterSetImage(id mirror, SEL selector, id image) {
     ((void (*)(id, SEL, id))WCDOriginalFlutterSetImage)(mirror, selector, image);
     if (image) {
         void (^changed)(void) = objc_getAssociatedObject(mirror, &WCDFlutterImageChangedKey);
-        if (changed) changed();
+        if (changed) {
+            if (NSThread.isMainThread) changed();
+            else dispatch_async(dispatch_get_main_queue(), changed);
+        }
     }
 }
 
@@ -2222,13 +2346,31 @@ static unsigned WCDInstallFlutterButtons(Class helper) {
         strcmp(identifier, @encode(NSInteger))) return 0;
 
     Class page = NSClassFromString(@"MMFlutterViewController");
-    unsigned installed = WCDInstallMethod(page, @selector(viewWillDisappear:), (IMP)WCDHookFlutterWillDisappear,
-                                          &WCDOriginalFlutterWillDisappear, @encode(void), 3, @encode(BOOL));
+    Class bar = NSClassFromString(@"MMUINavigationBar");
+    SEL hitTest = @selector(hitTest:withEvent:);
+    Method hit = class_getInstanceMethod(bar, hitTest);
+    if (!WCDMethodMatches(hit, @encode(id), 4, NULL)) return 0;
+    char event[16];
+    method_getArgumentType(hit, 2, point, sizeof(point));
+    method_getArgumentType(hit, 3, event, sizeof(event));
+    if (strcmp(point, @encode(CGPoint)) || strcmp(event, @encode(id))) return 0;
+
+    unsigned installed = WCDInstallMethod(page, @selector(viewWillAppear:), (IMP)WCDHookFlutterWillAppear,
+                                          &WCDOriginalFlutterWillAppear, @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(page, @selector(viewWillDisappear:), (IMP)WCDHookFlutterWillDisappear,
+                                  &WCDOriginalFlutterWillDisappear, @encode(void), 3, @encode(BOOL));
     installed += WCDInstallMethod(page, @selector(viewDidAppear:), (IMP)WCDHookFlutterDidAppear,
                                   &WCDOriginalFlutterDidAppear, @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(page, @selector(viewDidDisappear:), (IMP)WCDHookFlutterDidDisappear,
+                                  &WCDOriginalFlutterDidDisappear, @encode(void), 3, @encode(BOOL));
     installed += WCDInstallMethod(page, @selector(viewDidLayoutSubviews), (IMP)WCDHookFlutterLayout,
                                   &WCDOriginalFlutterLayout, @encode(void), 2, NULL);
-    if (WCDOriginalFlutterWillDisappear && WCDOriginalFlutterDidAppear && WCDOriginalFlutterLayout) {
+    installed += WCDInstallMethod(page, @selector(gestureRecognizer:shouldReceiveTouch:), (IMP)WCDHookFlutterReceiveTouch,
+                                  &WCDOriginalFlutterReceiveTouch, @encode(BOOL), 4, NULL);
+    installed += WCDInstallMethod(bar, hitTest, (IMP)WCDHookFlutterBarHitTest, &WCDOriginalFlutterBarHitTest,
+                                  @encode(id), 4, NULL);
+    if (WCDOriginalFlutterWillAppear && WCDOriginalFlutterDidAppear && WCDOriginalFlutterWillDisappear &&
+        WCDOriginalFlutterDidDisappear && WCDOriginalFlutterLayout && WCDOriginalFlutterReceiveTouch && WCDOriginalFlutterBarHitTest) {
         WCDFlutterPointAction = action;
         installed += WCDInstallMethod(helper, sel_registerName("setRightImage:"), (IMP)WCDHookFlutterRightImage,
                                       &WCDOriginalFlutterRightImage, @encode(void), 3, @encode(id));
