@@ -161,41 +161,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController ||
         self.collectingDiagnosticSnapshot || self.diagnosticExportURL || self.diagnosticForwarder) return;
 
-    UIAlertController *destinations = [UIAlertController alertControllerWithTitle:@"导出日志"
-                                                                           message:nil
-                                                                    preferredStyle:UIAlertControllerStyleActionSheet];
-    __weak WCDSettingsViewController *weakController = self;
-    __weak UIAlertController *weakDestinations = destinations;
-    void (^openDestination)(BOOL) = ^(BOOL inWeChat) {
-        WCDSettingsViewController *controller = weakController;
-        UIAlertController *menu = weakDestinations;
-        void (^collect)(void) = ^{ [controller collectDiagnosticExportInWeChat:inWeChat]; };
-        // Wait for the chooser to finish dismissing before opening a second presentation.
-        if (menu.isBeingDismissed &&
-            [menu.transitionCoordinator animateAlongsideTransition:nil
-                                                        completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) {
-            collect();
-        }]) return;
-        if (menu.presentingViewController) [menu dismissViewControllerAnimated:YES completion:collect];
-        else collect();
-    };
-    [destinations addAction:[UIAlertAction actionWithTitle:@"微信 · 发送给朋友" style:UIAlertActionStyleDefault
-                                                  handler:^(__unused UIAlertAction *action) { openDestination(YES); }]];
-    [destinations addAction:[UIAlertAction actionWithTitle:@"系统分享" style:UIAlertActionStyleDefault
-                                                  handler:^(__unused UIAlertAction *action) { openDestination(NO); }]];
-    [destinations addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-        UIView *anchor = [tableView cellForRowAtIndexPath:indexPath] ?: tableView;
-        destinations.popoverPresentationController.sourceView = anchor;
-        destinations.popoverPresentationController.sourceRect = anchor.bounds;
-    }
-    [self presentViewController:destinations animated:YES completion:nil];
-}
-
-- (void)collectDiagnosticExportInWeChat:(BOOL)inWeChat {
-    if (self.presentedViewController || self.collectingDiagnosticSnapshot || self.diagnosticExportURL ||
-        self.diagnosticForwarder) return;
-    WCDLog(@"settings: log export requested %@", inWeChat ? @"in WeChat" : @"via system share");
+    WCDLog(@"settings: log export requested via system share");
     self.collectingDiagnosticSnapshot = YES;
     __weak WCDSettingsViewController *weakController = self;
     WCDCollectNotificationDiagnostics(^{
@@ -204,7 +170,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
         controller.collectingDiagnosticSnapshot = NO;
         if (!controller.viewIfLoaded.window || controller.navigationController.topViewController != controller ||
             controller.presentedViewController || controller.isMovingFromParentViewController) return;
-        [controller presentDiagnosticExportInWeChat:inWeChat];
+        [controller presentDiagnosticExport];
     });
 }
 
@@ -220,21 +186,16 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     NSData *data = [NSData dataWithContentsOfURL:exportURL];
     [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
     if (![self forwardDiagnosticData:data name:exportURL.lastPathComponent]) {
-        [self showDiagnosticExportError:@"微信无法打开聊天选择器。也可以选择「系统分享」导出日志。"];
+        [self showDiagnosticExportError:@"微信无法打开聊天选择器。可以重新点「导出日志」，选择其他 App 或「存储到文件」。"];
     }
 }
 
-- (void)presentDiagnosticExportInWeChat:(BOOL)inWeChat {
+- (void)presentDiagnosticExport {
     NSError *error = nil;
     NSURL *exportURL = WCDWriteDiagnosticExport(&error);
     if (!exportURL) {
         WCDLog(@"settings: log export failed (code=%ld)", (long)error.code);
         [self showDiagnosticExportError:@"无法写入诊断日志，请重试。"];
-        return;
-    }
-
-    if (inWeChat) {
-        [self forwardDiagnosticExportAtURL:exportURL];
         return;
     }
 

@@ -43,6 +43,7 @@ static Class WCDFallbackContainerClass;
 static SEL WCDContentViewsSelector;
 static IMP WCDOriginalFallbackLayout;
 static IMP WCDOriginalGlassFactory;
+static IMP WCDOriginalFlutterSetupNavBar;
 
 static Class WCDBarItemCustomViewClass;
 static IMP WCDOriginalBarItemLayout;
@@ -928,6 +929,25 @@ static id WCDObjectProperty(id object, const char *name) {
     Method method = class_getInstanceMethod(object_getClass(object), selector);
     if (!WCDMethodMatches(method, @encode(id), 2, NULL)) return nil;
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+// These Flutter routes paint their own controls. Their native items also
+// carry transparent, padded images while the Flutter action bar is visible.
+static void WCDHookFlutterSetupNavBar(id helper, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalFlutterSetupNavBar)(helper, selector);
+    if (@available(iOS 26.0, *)) {
+        UIViewController *owner = WCDObjectProperty(helper, "viewController");
+        NSString *page = NSStringFromClass(owner.class);
+        if (![page isEqualToString:@"MigrateFlutterViewController"] &&
+            ![page isEqualToString:@"RoamBackupFlutterViewController"] &&
+            ![page isEqualToString:@"WeNoteFlutterViewController"]) return;
+
+        UINavigationItem *navigationItem = owner.navigationItem;
+        UIBarButtonItem *left = WCDObjectProperty(WCDObjectProperty(helper, "leftItem"), "barBtnItem");
+        UIBarButtonItem *right = WCDObjectProperty(WCDObjectProperty(helper, "rightItem"), "barBtnItem");
+        if (left && left == navigationItem.leftBarButtonItem) left.hidesSharedBackground = YES;
+        if (right && right == navigationItem.rightBarButtonItem) right.hidesSharedBackground = YES;
+    }
 }
 
 static UIView *WCDViewProperty(id object, const char *name) {
@@ -1885,6 +1905,9 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     }
 
     if (!WCDIsBelowIOS26()) {
+        installed += WCDInstallMethod(NSClassFromString(@"FlutterActionBarHelper"), sel_registerName("setupNavBar"),
+                                      (IMP)WCDHookFlutterSetupNavBar, &WCDOriginalFlutterSetupNavBar,
+                                      @encode(void), 2, NULL);
         installed += WCDInstallMethod(NSClassFromString(@"WCGlassEffectView"), @selector(layoutSubviews),
                                       (IMP)WCDHookNativeGlassLayout, &WCDOriginalNativeGlassLayout,
                                       @encode(void), 2, NULL);
