@@ -1,10 +1,11 @@
 #import "WCDDiagnostics.h"
+#import <UserNotifications/UserNotifications.h>
 #include <stdarg.h>
 
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.3.1-R1";
+    return @"1.3.1-R2";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -34,6 +35,72 @@ void WCDLog(NSString *format, ...) {
         [entries addObject:[NSString stringWithFormat:@"[%@] %@",
                             [timestamp stringFromDate:NSDate.date], message]];
     }
+}
+
+static void WCDLogNotificationExtensions(void) {
+    NSBundle *host = NSBundle.mainBundle;
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSArray<NSURL *> *plugins = host.builtInPlugInsURL
+        ? [files contentsOfDirectoryAtURL:host.builtInPlugInsURL includingPropertiesForKeys:nil options:0 error:nil]
+        : nil;
+    NSUInteger services = 0, shares = 0, serviceIDMismatch = 0, shareIDMismatch = 0;
+    NSString *hostPrefix = [host.bundleIdentifier stringByAppendingString:@"."];
+    for (NSURL *url in plugins) {
+        if (![url.pathExtension isEqualToString:@"appex"]) continue;
+        NSBundle *extension = [NSBundle bundleWithURL:url];
+        id extensionInfo = [extension objectForInfoDictionaryKey:@"NSExtension"];
+        if (![extensionInfo isKindOfClass:NSDictionary.class]) continue;
+        id point = extensionInfo[@"NSExtensionPointIdentifier"];
+        if (![point isKindOfClass:NSString.class]) continue;
+        BOOL prefixMatches = hostPrefix && [extension.bundleIdentifier hasPrefix:hostPrefix];
+        if ([point isEqualToString:@"com.apple.usernotifications.service"]) {
+            services++;
+            serviceIDMismatch += !prefixMatches;
+        } else if ([point isEqualToString:@"com.apple.share-services"]) {
+            shares++;
+            shareIDMismatch += !prefixMatches;
+        }
+    }
+    BOOL weChatGroup = [files containerURLForSecurityApplicationGroupIdentifier:@"group.com.tencent.xin.WeChat"] != nil;
+    BOOL xinGroup = [files containerURLForSecurityApplicationGroupIdentifier:@"group.com.tencent.xin"] != nil;
+    WCDLog(@"extensions: canonicalBundleID=%d notificationService=%lu (prefixMismatch=%lu) share=%lu (prefixMismatch=%lu) hostGroupAccess=WeChat:%d/xin:%d",
+           [host.bundleIdentifier isEqualToString:@"com.tencent.xin"], (unsigned long)services,
+           (unsigned long)serviceIDMismatch, (unsigned long)shares, (unsigned long)shareIDMismatch,
+           weChatGroup, xinGroup);
+}
+
+void WCDCollectNotificationDiagnostics(void (^completion)(void)) {
+    WCDLogNotificationExtensions();
+    UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+    [center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+        NSString *previews = @"unknown";
+        switch (settings.showPreviewsSetting) {
+            case UNShowPreviewsSettingAlways: previews = @"always"; break;
+            case UNShowPreviewsSettingWhenAuthenticated: previews = @"when-unlocked"; break;
+            case UNShowPreviewsSettingNever: previews = @"never"; break;
+        }
+        WCDLog(@"notifications: system previews=%@ alertsEnabled=%d lockScreenEnabled=%d notificationCenterEnabled=%d",
+               previews, settings.alertSetting == UNNotificationSettingEnabled,
+               settings.lockScreenSetting == UNNotificationSettingEnabled,
+               settings.notificationCenterSetting == UNNotificationSettingEnabled);
+
+        [center getDeliveredNotificationsWithCompletionHandler:^(NSArray<UNNotification *> *notifications) {
+            // Count only known generic placeholders. Never export text, IDs, or attachment names.
+            NSSet<NSString *> *placeholders = [NSSet setWithArray:@[@"你收到了一条消息", @"你收到了一條消息"]];
+            NSUInteger remote = 0, generic = 0, attached = 0;
+            for (UNNotification *notification in notifications) {
+                UNNotificationRequest *request = notification.request;
+                if (![request.trigger isKindOfClass:UNPushNotificationTrigger.class]) continue;
+                remote++;
+                generic += [placeholders containsObject:request.content.body];
+                attached += request.content.attachments.count > 0;
+            }
+            WCDLog(@"notifications: retainedInCenter=%lu remote=%lu remoteWithGenericBody=%lu remoteWithAttachments=%lu",
+                   (unsigned long)notifications.count, (unsigned long)remote, (unsigned long)generic,
+                   (unsigned long)attached);
+            dispatch_async(dispatch_get_main_queue(), completion);
+        }];
+    }];
 }
 
 NSURL *WCDWriteDiagnosticExport(NSError **error) {

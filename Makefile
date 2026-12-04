@@ -13,7 +13,7 @@ endif
 TWEAK_NAME = WCDuoStyle
 WCDuoStyle_FILES = Tweak.m WCDSettings.m WCDContentPop.m WCDDiagnostics.m
 WCDuoStyle_CFLAGS = -fobjc-arc -Wall -Wextra -Werror -Wno-unused-parameter -Wno-deprecated-declarations
-WCDuoStyle_FRAMEWORKS = Foundation UIKit QuartzCore
+WCDuoStyle_FRAMEWORKS = Foundation UIKit QuartzCore UserNotifications
 
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 WCDuoStyle_LDFLAGS += -Wl,-rpath,@loader_path/.jbroot/Library/Frameworks -Wl,-rpath,@loader_path/.jbroot/usr/lib

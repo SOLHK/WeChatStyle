@@ -6,7 +6,9 @@
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
 
-@interface WCDSettingsViewController : UITableViewController
+@interface WCDSettingsViewController : UITableViewController <UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
+@property (nonatomic, strong) NSURL *diagnosticExportURL;
+@property (nonatomic) BOOL collectingDiagnosticSnapshot;
 @end
 
 @implementation WCDSettingsViewController
@@ -28,7 +30,7 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section != 0) return nil;
     if (@available(iOS 26.0, *)) {
-        return @"在支持的页面，从内容区向右滑动可返回上一页。关闭后恢复微信原有行为。";
+        return @"在有上一级的页面，可从屏幕中间滑动返回。关闭后恢复微信原有行为。";
     }
     return @"内容区侧滑返回需要 iOS 26 或更新版本。";
 }
@@ -39,7 +41,7 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
         if (!cell) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ContentPop"];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.textLabel.text = @"内容区侧滑返回";
+            cell.textLabel.text = @"内容区滑动返回";
             cell.textLabel.numberOfLines = 0;
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             UISwitch *toggle = [[UISwitch alloc] init];
@@ -60,7 +62,7 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ExportLog"];
         if (!cell) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ExportLog"];
-            cell.textLabel.text = @"导出日志";
+            cell.textLabel.text = @"导出日志到文件";
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         }
@@ -83,9 +85,23 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController) return;
+    if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController ||
+        self.collectingDiagnosticSnapshot) return;
 
-    WCDLog(@"settings: log export requested");
+    WCDLog(@"settings: Files log export requested");
+    self.collectingDiagnosticSnapshot = YES;
+    __weak WCDSettingsViewController *weakController = self;
+    WCDCollectNotificationDiagnostics(^{
+        WCDSettingsViewController *controller = weakController;
+        if (!controller) return;
+        controller.collectingDiagnosticSnapshot = NO;
+        if (!controller.viewIfLoaded.window || controller.navigationController.topViewController != controller ||
+            controller.presentedViewController || controller.isMovingFromParentViewController) return;
+        [controller presentDiagnosticExport];
+    });
+}
+
+- (void)presentDiagnosticExport {
     NSError *error = nil;
     NSURL *exportURL = WCDWriteDiagnosticExport(&error);
     if (!exportURL) {
@@ -98,16 +114,31 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
         return;
     }
 
-    UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[exportURL]
-                                                                        applicationActivities:nil];
-    UIView *source = [tableView cellForRowAtIndexPath:indexPath] ?: tableView;
-    share.popoverPresentationController.sourceView = source;
-    share.popoverPresentationController.sourceRect = source.bounds;
-    share.completionWithItemsHandler = ^(UIActivityType activity, BOOL completed, NSArray *items, NSError *shareError) {
-        [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
-        if (shareError) WCDLog(@"settings: log sharing failed (code=%ld)", (long)shareError.code);
-    };
-    [self presentViewController:share animated:YES completion:nil];
+    self.diagnosticExportURL = exportURL;
+    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[exportURL]
+                                                                                                  asCopy:YES];
+    picker.delegate = self;
+    [self presentViewController:picker animated:YES completion:nil];
+    picker.presentationController.delegate = self;
+}
+
+- (void)finishDiagnosticExport:(NSString *)result {
+    if (!self.diagnosticExportURL) return;
+    [NSFileManager.defaultManager removeItemAtURL:self.diagnosticExportURL error:NULL];
+    self.diagnosticExportURL = nil;
+    WCDLog(@"settings: Files log export %@", result);
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    [self finishDiagnosticExport:urls.count ? @"saved" : @"no destination returned"];
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {
+    [self finishDiagnosticExport:@"cancelled"];
+}
+
+- (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController {
+    [self finishDiagnosticExport:@"dismissed"];
 }
 
 @end
