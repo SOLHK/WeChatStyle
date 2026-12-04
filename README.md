@@ -1,6 +1,6 @@
-# WCDuoStyle
+# WeChatStyle
 
-WCDuoStyle 是适用于 iOS 微信的越狱插件。iOS 26 及以上使用系统原生液态玻璃，较早的系统使用仿液态样式。插件还调整了搜索、导航、底栏和安全区的显示。当前版本以微信 8.0.81 为开发基线。
+WeChatStyle 是适用于 iOS 微信的越狱插件。iOS 26 及以上使用系统原生液态玻璃，较早的系统使用仿液态样式。插件还调整了搜索、导航、底栏和安全区的显示。当前版本以微信 8.0.81 为开发基线。
 
 在「我 → 设置 → WeChatStyle」可以导出诊断日志。「导出日志到文件」打开 iOS 文件选择器，「分享到微信」打开微信聊天选择器，选定聊天后可确认发送，「分享到其他 App」打开 iOS 分享菜单。日志包含本次运行的插件事件、系统通知预览设置及扩展状态，通知部分只记录计数。
 
@@ -8,7 +8,7 @@ iOS 26 及以上默认启用内容区滑动返回。聊天和设置页面从中�
 
 ## 安装
 
-从 [Releases](https://github.com/5hux1n/WCDuoStyle/releases) 下载与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信。已有相同插件时直接升级对应的包。
+可在 [WeChatStyle Releases](https://github.com/SOLHK/WeChatStyle/releases) 查看发布包，也可按下文构建。选择与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信。已安装的用户可以直接升级。
 
 | 环境 | 安装包后缀 |
 | --- | --- |
@@ -30,6 +30,6 @@ WCD_OBFUSCATE=0 ./scripts/build-local.sh rootless
 
 [MIT](LICENSE)
 
-## WeChatStyle 同步记录
+## 上游来源
 
-本仓库主目录跟进 [5hux1n/WCDuoStyle v1.3.0](https://github.com/5hux1n/WCDuoStyle/releases/tag/v1.3.0)。上游提交、发布资产和本地构建检查见 [同步记录](UPSTREAM.md)。此前的 [1.2.0 重建源码和无损双架构汇编](legacy/1.2.0/) 单独归档。
+本项目基于 [5hux1n/WCDuoStyle v1.3.0](https://github.com/5hux1n/WCDuoStyle/releases/tag/v1.3.0)。上游提交、发布资产和本地构建检查见 [同步记录](UPSTREAM.md)。此前的 [1.2.0 重建源码和无损双架构汇编](legacy/1.2.0/) 单独归档。

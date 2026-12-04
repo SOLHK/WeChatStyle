@@ -48,7 +48,7 @@ for scheme in "$@"; do
     package=$(find "$build/packages" -type f -name '*.deb' -print -quit)
     test -n "$package"
 
-    delivery="$root/dist/$version/WCDuoStyle_${version}_${scheme}.deb"
+    delivery="$root/dist/$version/WeChatStyle_${version}_${scheme}.deb"
     mkdir -p "$(dirname "$delivery")"
     cp "$package" "$delivery"
     printf '%s\n' "$delivery"
@@ -56,7 +56,7 @@ for scheme in "$@"; do
     if [ "$scheme" = "rootful" ]; then
         dylib=$(find "$build/.theos/obj" -type f -name 'WCDuoStyle.dylib' -print -quit)
         test -n "$dylib"
-        dylib_out="$root/dist/$version/WCDuoStyle_${version}.dylib"
+        dylib_out="$root/dist/$version/WeChatStyle_${version}.dylib"
         cp "$dylib" "$dylib_out"
         printf '%s\n' "$dylib_out"
     fi
