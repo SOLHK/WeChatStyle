@@ -22,6 +22,7 @@ static IMP WCDOriginalCustomTabBarEnabled;
 static IMP WCDOriginalLargeNavigationItem;
 static IMP WCDOriginalFTSDuoNewStyleEnabled;
 static IMP WCDOriginalUsesContactListSearchBarStyle;
+static IMP WCDOriginalMainFrameInviteEntry;
 
 // Navigation bar soft-edge backdrop (iOS < 26)
 static Class WCDSoftEdgeViewClass;
@@ -79,6 +80,8 @@ static IMP WCDOriginalWebSearchCapsuleEnabled;
 static IMP WCDOriginalLegacySearchBarLayout;
 static IMP WCDOriginalSearchScreenLayout;
 static IMP WCDOriginalSearchLeftItem;
+static IMP WCDOriginalSearchButtonLayout, WCDOriginalSearchBarButtonLayout;
+static void WCDAlignRegisteredSearchBack(UIView *participant);
 static __thread BOOL WCDMountingSearchNavGlass;
 static IMP WCDOriginalBrandSearchHeader;
 static IMP WCDOriginalSearchBackdropProgress;
@@ -281,6 +284,10 @@ static WCDFauxGlassView *WCDAttachFauxGlass(UIView *host, CGRect targetFrame, CG
 
 static BOOL WCDHookReturnYES(id self, SEL selector) {
     return YES;
+}
+
+static BOOL WCDHideMainFrameInviteEntry(id self, SEL selector) {
+    return NO;
 }
 
 static BOOL WCDHookUsesContactListSearchBarStyle(id self, SEL selector) {
@@ -517,6 +524,7 @@ static void WCDEnhanceBarItemView(UIView *barItem) {
 static void WCDHookBarItemLayoutSubviews(id self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalBarItemLayout)(self, selector);
     WCDEnhanceBarItemView(self);
+    WCDAlignRegisteredSearchBack(self);
 }
 
 static void WCDHookBarItemDidMoveToSuperview(id self, SEL selector) {
@@ -967,19 +975,23 @@ static BOOL WCDIsSearchBackAction(NSString *action) {
               @"onBackBtnClick"] containsObject:action];
 }
 
+static BOOL WCDHasSearchBackAction(UIControl *control) {
+    for (id target in control.allTargets) {
+        UIControlEvents events[] = {UIControlEventTouchUpInside, UIControlEventPrimaryActionTriggered};
+        for (NSUInteger index = 0; index < sizeof(events) / sizeof(events[0]); index++) {
+            for (NSString *action in [control actionsForTarget:target forControlEvent:events[index]]) {
+                if (WCDIsSearchBackAction(action)) return YES;
+            }
+        }
+    }
+    return NO;
+}
+
 static UIControl *WCDFindSearchBackControl(UIView *view, NSUInteger depth, BOOL skipSearchBars) {
     if (!view || view.hidden || view.alpha < 0.01 || depth == 0) return nil;
     if (skipSearchBars && ([view isKindOfClass:WCDSearchBarClass] || [view isKindOfClass:UISearchBar.class])) return nil;
     if ([view isKindOfClass:UIControl.class]) {
-        UIControl *control = (UIControl *)view;
-        for (id target in control.allTargets) {
-            UIControlEvents events[] = {UIControlEventTouchUpInside, UIControlEventPrimaryActionTriggered};
-            for (NSUInteger index = 0; index < sizeof(events) / sizeof(events[0]); index++) {
-                for (NSString *action in [control actionsForTarget:target forControlEvent:events[index]]) {
-                    if (WCDIsSearchBackAction(action)) return control;
-                }
-            }
-        }
+        if (WCDHasSearchBackAction((UIControl *)view)) return (UIControl *)view;
     }
     for (UIView *subview in view.subviews) {
         UIControl *control = WCDFindSearchBackControl(subview, depth - 1, skipSearchBars);
@@ -990,19 +1002,22 @@ static UIControl *WCDFindSearchBackControl(UIView *view, NSUInteger depth, BOOL 
 
 static char WCDSearchNavGlassKey;
 
-static void WCDMountSearchBackGlass(UIView *item, UIView *bar) {
-    if (!WCDViewIsVisibleIn(item, bar) || CGRectIsEmpty(item.bounds)) return;
+static UIView *WCDMountSearchBackGlass(UIView *item, UIView *bar) {
+    if (!WCDViewIsVisibleIn(item, bar) || CGRectIsEmpty(item.bounds)) return nil;
     UIView *host = item;
     for (UIView *ancestor = host; ancestor && ancestor != bar; ancestor = ancestor.superview) {
-        if ([ancestor isKindOfClass:NSClassFromString(@"WCGlassEffectView")]) return;
+        if ([ancestor isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")]) return ancestor;
+        if ([ancestor isKindOfClass:NSClassFromString(@"WCGlassEffectView")]) return host;
         UIView *existing = objc_getAssociatedObject(ancestor, &WCDSearchNavGlassKey);
-        if (existing && WCDViewIsVisibleIn(existing, ancestor)) return;
-        if ([ancestor viewWithTag:0x57434c47].superview == ancestor || WCDOwnedGlass(ancestor)) return;
+        if (existing && WCDViewIsVisibleIn(existing, ancestor)) return existing;
+        UIView *tagged = [ancestor viewWithTag:0x57434c47];
+        UIView *glass = tagged.superview == ancestor ? tagged : WCDOwnedGlass(ancestor);
+        if (glass) return (ancestor == host || [ancestor isKindOfClass:WCDBarItemCustomViewClass]) ? glass : host;
     }
 
     // WeChat uses this attachment for its own floating capsule buttons.
     SEL attach = sel_registerName("attachCapsuleGlassBackgroundToEntryView:");
-    if (!WCDMethodMatches(class_getClassMethod(UIView.class, attach), @encode(id), 3, @encode(id))) return;
+    if (!WCDMethodMatches(class_getClassMethod(UIView.class, attach), @encode(id), 3, @encode(id))) return nil;
     id plate;
     BOOL previous = WCDMountingSearchNavGlass;
     WCDMountingSearchNavGlass = WCDIsBelowIOS26();
@@ -1013,7 +1028,77 @@ static void WCDMountSearchBackGlass(UIView *item, UIView *bar) {
     }
     if ([plate isKindOfClass:UIView.class]) {
         objc_setAssociatedObject(host, &WCDSearchNavGlassKey, plate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return plate;
     }
+    return nil;
+}
+
+@interface WCDSearchBackAlignment : NSObject
+@property (nonatomic, weak) UIButton *button;
+@property (nonatomic, weak) UIView *plate;
+@property (nonatomic, weak) UIView *scope;
+@end
+@implementation WCDSearchBackAlignment
+@end
+static char WCDSearchBackAlignmentKey;
+
+static void WCDAlignRegisteredSearchBack(UIView *participant) {
+    WCDSearchBackAlignment *alignment = objc_getAssociatedObject(participant, &WCDSearchBackAlignmentKey);
+    if (!alignment) return;
+    UIButton *button = alignment.button;
+    UIView *plate = alignment.plate, *scope = alignment.scope;
+    if (!scope || ![button isDescendantOfView:participant] ||
+        !WCDViewIsVisibleIn(button, scope) || !WCDViewIsVisibleIn(plate, scope) ||
+        CGRectIsEmpty(plate.bounds) || button.currentTitle.length || button.currentAttributedTitle.length ||
+        button.configuration.title.length || button.configuration.attributedTitle.length) return;
+    UIImageView *glyph = button.imageView;
+    if ((!glyph.image && !glyph.highlightedImage) || ![glyph isDescendantOfView:button] || CGRectIsEmpty(glyph.bounds)) return;
+    CGPoint middle = CGPointMake(CGRectGetMidX(plate.bounds), CGRectGetMidY(plate.bounds));
+    CGPoint target = [glyph.superview convertPoint:middle fromView:plate];
+    if (!CGPointEqualToPoint(glyph.center, target)) glyph.center = target;
+}
+
+static void WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate, UIButton *knownButton) {
+    if (!WCDViewIsVisibleIn(item, scope)) return;
+    UIView *plate = nativePlate ?: WCDMountSearchBackGlass(item, scope);
+    if (!plate) return;
+    UIButton *button = knownButton;
+    if (!button) {
+        UIView *candidate = [item isKindOfClass:UIButton.class] ? item : WCDViewProperty(item, "barButton");
+        if (![candidate isKindOfClass:UIButton.class]) return;
+        if (!WCDHasSearchBackAction((UIButton *)candidate)) {
+            WCDSearchBackAlignment *old = objc_getAssociatedObject(candidate, &WCDSearchBackAlignmentKey);
+            if (old.scope == scope) old.scope = nil;
+            return;
+        }
+        button = (UIButton *)candidate;
+    }
+    if (![button isDescendantOfView:item]) return;
+    WCDSearchBackAlignment *alignment = objc_getAssociatedObject(button, &WCDSearchBackAlignmentKey);
+    if (!alignment) {
+        alignment = [WCDSearchBackAlignment new];
+        alignment.button = button;
+        objc_setAssociatedObject(button, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    alignment.plate = plate;
+    alignment.scope = scope;
+    UIView *wrapper = button.superview;
+    if ([wrapper isKindOfClass:WCDBarItemCustomViewClass] &&
+        objc_getAssociatedObject(wrapper, &WCDSearchBackAlignmentKey) != alignment) {
+        objc_setAssociatedObject(wrapper, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    WCDAlignRegisteredSearchBack(button);
+}
+
+// Both the button and WeChat's bar-item wrapper can lay out the icon after the search bar.
+static void WCDHookSearchButtonLayout(UIButton *button, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalSearchButtonLayout)(button, selector);
+    WCDAlignRegisteredSearchBack(button);
+}
+
+static void WCDHookSearchBarButtonLayout(UIButton *button, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalSearchBarButtonLayout)(button, selector);
+    WCDAlignRegisteredSearchBack(button);
 }
 
 static UIView *WCDSearchBackBeforeBox(UIView *view, UIView *bar, UIView *box, NSUInteger depth) {
@@ -1044,7 +1129,7 @@ static void WCDStyleSearchBar(UIView *bar) {
     UIView *back = WCDViewProperty(bar, "leftBarButtonItem");
     if (!WCDViewIsVisibleIn(back, bar)) back = WCDFindSearchBackControl(bar, 6, NO);
     if (!back && WCDViewIsVisibleIn(box, bar)) back = WCDSearchBackBeforeBox(bar, bar, box, 6);
-    WCDMountSearchBackGlass(back, bar);
+    WCDStyleSearchBack(back, bar, nil, nil);
 }
 
 static CGFloat WCDHookSearchBackdropProgress(id self, SEL selector) {
@@ -1096,7 +1181,13 @@ static void WCDHookSearchScreenLayout(id self, SEL selector) {
             }
         }
     }
-    WCDMountSearchBackGlass(back, container);
+    UIView *searchBar = WCDViewProperty(self, "searchBar");
+    if (!back || (searchBar && [back isDescendantOfView:searchBar])) return;
+    UIView *plate = WCDViewProperty(self, "duoBackGlassView");
+    if (!plate || ![back isDescendantOfView:plate]) plate = WCDViewProperty(self, "duoCardNavBarBackGlassView");
+    if (!plate || ![back isDescendantOfView:plate]) plate = nil;
+    UIButton *known = back == icon && [icon isKindOfClass:UIButton.class] ? (UIButton *)icon : nil;
+    WCDStyleSearchBack(back, container, plate, known);
 }
 
 static void WCDHookLegacySearchBarLayout(id self, SEL selector) {
@@ -1117,7 +1208,7 @@ static void WCDHookLegacySearchBarLayout(id self, SEL selector) {
     }
 
     UIView *back = WCDFindSearchBackControl(self, 6, NO);
-    WCDMountSearchBackGlass(back, self);
+    WCDStyleSearchBack(back, self, nil, nil);
 }
 
 static void WCDHookWebSearchBarLayout(id self, SEL selector) {
@@ -1494,6 +1585,12 @@ static unsigned WCDInstallVisualSwitchHooks(void) {
                                       (IMP)WCDHookUsesContactListSearchBarStyle, &WCDOriginalUsesContactListSearchBarStyle,
                                       @encode(BOOL), 2, NULL);
     }
+    // The chat list checks this flag before creating the invite footer. Its
+    // own off path clears the footer and relays out the conversation list.
+    installed += WCDInstallMethod(object_getClass(NSClassFromString(@"InviteFriendLogic")),
+                                  sel_registerName("isShowEntryInMainFrame"),
+                                  (IMP)WCDHideMainFrameInviteEntry, &WCDOriginalMainFrameInviteEntry,
+                                  @encode(BOOL), 2, NULL);
     return installed;
 }
 
@@ -1568,6 +1665,12 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                       @encode(void), 3, @encode(CGRect));
     }
     WCDSearchBarClass = NSClassFromString(@"WCSearchBar");
+    installed += WCDInstallMethod(NSClassFromString(@"MMUIButton"), @selector(layoutSubviews),
+                                  (IMP)WCDHookSearchButtonLayout, &WCDOriginalSearchButtonLayout,
+                                  @encode(void), 2, NULL);
+    installed += WCDInstallMethod(NSClassFromString(@"MMBarButton"), @selector(layoutSubviews),
+                                  (IMP)WCDHookSearchBarButtonLayout, &WCDOriginalSearchBarButtonLayout,
+                                  @encode(void), 2, NULL);
     if (WCDSearchBarClass) {
         installed += WCDInstallMethod(WCDSearchBarClass, @selector(layoutSubviews),
                                       (IMP)WCDHookSearchBarLayoutSubviews, &WCDOriginalSearchBarLayout,
