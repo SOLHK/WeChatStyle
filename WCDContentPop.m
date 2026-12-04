@@ -7,7 +7,9 @@
 static NSString *const WCDContentPopPreference = @"im.mjh.wcduostyle.contentPopEnabled";
 static IMP WCDOriginalViewDidAppear;
 static IMP WCDOriginalNavigationDidLayout;
+static IMP WCDOriginalWAPush;
 static char WCDContentPopStateKey, WCDPendingTransitionKey;
+static char WCDWASearchSnapshotKey;
 static __weak UIViewController *WCDLastAppearedController;
 static BOOL WCDPreferenceEnabled;
 static void WCDRefreshContentPop(UIViewController *controller);
@@ -26,6 +28,8 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic) CGAffineTransform previewOrigin;
 @property (nonatomic) BOOL enabledByPlugin;
 @property (nonatomic) BOOL nativeBegan;
+@property (nonatomic) BOOL preferNative;
+@property (nonatomic) BOOL webSearch;
 - (void)updatePage:(UIViewController *)page;
 - (void)stop;
 @end
@@ -57,6 +61,20 @@ static BOOL WCDCanDismissModal(UIViewController *modal) {
     if (!modal.presentingViewController || modal.modalInPresentation) return NO;
     UIModalPresentationStyle style = modal.presentationController.presentationStyle;
     return style == UIModalPresentationPageSheet || style == UIModalPresentationFormSheet;
+}
+
+static BOOL WCDIsWASearchPage(UINavigationController *nav, UIViewController *page) {
+    return WCDIsWAContentPopPage(nav, page) && [NSStringFromClass(page.class) isEqualToString:@"WCWebSearchViewControllerNewH5"];
+}
+
+static BOOL WCDPrefersNativeContentPop(UINavigationController *nav, UIViewController *page) {
+    NSString *name = NSStringFromClass(page.class);
+    if (WCDIsWAContentPopPage(nav, page)) return !WCDIsWASearchPage(nav, page);
+    return [name isEqualToString:@"ContactInfoViewController"] ||
+        [name isEqualToString:@"WCTimeLineViewController"] ||
+        [name isEqualToString:@"ChatBoxSessionListViewController"] ||
+        [name isEqualToString:@"ChatRoomListViewController"] ||
+        [name isEqualToString:@"ContactTagListViewController"];
 }
 
 static BOOL WCDHasHorizontalScroll(UIScrollView *scroll) {
@@ -130,9 +148,11 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
     [self stop];
     self.page = page;
+    self.preferNative = WCDPrefersNativeContentPop(nav, page);
+    self.webSearch = WCDIsWASearchPage(nav, page);
     if (content) {
         self.contentRecognizer = content;
-        if (!content.enabled && edge.enabled) {
+        if (!content.enabled && (edge.enabled || self.preferNative)) {
             content.enabled = YES;
             self.enabledByPlugin = YES;
         }
@@ -147,7 +167,8 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.fallback = fallback;
     WCDLog(@"contentPop attached nav=%@ page=%@ depth=%lu native=%@ fallback=%@",
            nav ? NSStringFromClass(nav.class) : @"none", NSStringFromClass(page.class),
-           (unsigned long)nav.viewControllers.count, content ? (content.enabled ? @"enabled" : @"disabled") : @"unavailable",
+           (unsigned long)nav.viewControllers.count,
+           content ? (content.enabled ? (self.preferNative ? @"preferred" : @"enabled") : @"disabled") : @"unavailable",
            self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview"));
 }
 
@@ -184,7 +205,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     CGPoint point = [touch locationInView:contentView];
     BOOL rtl = WCDLeadingSign(contentView) < 0;
     CGFloat leadingDistance = rtl ? CGRectGetMaxX(contentView.bounds) - point.x : point.x - CGRectGetMinX(contentView.bounds);
-    if (leadingDistance < 24.0) return NO;
+    if (leadingDistance < 24.0 && !self.webSearch) return NO;
 
     for (UIView *view = touch.view; view; view = view.superview) {
         UIResponder *responder = view.nextResponder;
@@ -216,16 +237,21 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
-    // The host-driven pan owns the center. It declines edge touches before recognition.
-    if (other == self.contentRecognizer) return WCDCanDriveNavigation(self.navigation);
+    // The WA search transition needs a destination surface even on its leading edge.
+    if (self.webSearch && [other isKindOfClass:UIScreenEdgePanGestureRecognizer.class]) return YES;
+    if (other == self.contentRecognizer) return self.webSearch || (!self.preferNative && WCDCanDriveNavigation(self.navigation));
     if (![other.view isKindOfClass:UIScrollView.class]) return NO;
     UIScrollView *scroll = (UIScrollView *)other.view;
     return other == scroll.panGestureRecognizer && WCDHasHorizontalScroll(scroll) && !WCDScrollCanGoBack(scroll);
 }
 
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldRequireFailureOfGestureRecognizer:(UIGestureRecognizer *)other {
+    return self.preferNative && other == self.contentRecognizer && other.enabled;
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture
         shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
-    if (other == self.contentRecognizer) return !WCDCanDriveNavigation(self.navigation);
+    if (other == self.contentRecognizer) return !self.preferNative && !self.webSearch && !WCDCanDriveNavigation(self.navigation);
     if (![other.view isKindOfClass:UIScrollView.class]) return NO;
     UIScrollView *scroll = (UIScrollView *)other.view;
     return other == scroll.panGestureRecognizer && !WCDHasHorizontalScroll(scroll);
@@ -268,8 +294,21 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.previewOrigin = view.transform;
     NSArray<UIViewController *> *stack = self.navigation.viewControllers;
     if (!self.modal && stack.count >= 2 && view.superview) {
-        UIView *previous = stack[stack.count - 2].viewIfLoaded;
-        UIView *snapshot = [previous snapshotViewAfterScreenUpdates:NO];
+        UIViewController *destination = stack[stack.count - 2];
+        UIView *previous = destination.viewIfLoaded;
+        UIView *snapshot = self.webSearch ? objc_getAssociatedObject(self.page, &WCDWASearchSnapshotKey) : nil;
+        if (!snapshot && (!self.webSearch || previous.window)) snapshot = [previous snapshotViewAfterScreenUpdates:NO];
+        if (self.webSearch) {
+            UIView *backdrop = [[UIView alloc] initWithFrame:view.frame];
+            backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+            backdrop.backgroundColor = UIColor.systemBackgroundColor;
+            snapshot.frame = backdrop.bounds;
+            snapshot.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+            if (snapshot) [backdrop addSubview:snapshot];
+            WCDLog(@"contentPop preview began page=%@ destination=%@ snapshot=%@", NSStringFromClass(self.page.class),
+                   NSStringFromClass(destination.class), snapshot ? @"yes" : @"no");
+            snapshot = backdrop;
+        }
         if (snapshot) {
             snapshot.frame = view.frame;
             snapshot.userInteractionEnabled = NO;
@@ -298,6 +337,10 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
             if (commit) {
                 if (modal) [modal dismissViewControllerAnimated:NO completion:nil];
                 else [self.navigation popViewControllerAnimated:NO];
+            }
+            if (self.webSearch) {
+                WCDLog(@"contentPop preview %@ page=%@", [self.navigation.viewControllers containsObject:page] ? @"cancelled" : @"popped",
+                       NSStringFromClass(page.class));
             }
             [self clearPreview];
         }];
@@ -424,6 +467,16 @@ static void WCDContentPopNavigationDidLayout(UINavigationController *navigation,
     WCDRefreshContentPop(navigation);
 }
 
+static void WCDContentPopWAPush(UINavigationController *navigation, SEL selector,
+                                UIViewController *page, BOOL animated, id completion) {
+    if (WCDContentPopEnabled() && WCDIsWASearchPage(navigation, page)) {
+        UIView *visible = navigation.topViewController.viewIfLoaded;
+        UIView *snapshot = visible.window ? [visible snapshotViewAfterScreenUpdates:NO] : nil;
+        objc_setAssociatedObject(page, &WCDWASearchSnapshotKey, snapshot, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    ((void (*)(id, SEL, id, BOOL, id))WCDOriginalWAPush)(navigation, selector, page, animated, completion);
+}
+
 unsigned WCDInstallContentPopHooks(void) {
     if (@available(iOS 26.0, *)) {
         unsigned installed = WCDInstallPanTransitionHooks();
@@ -435,6 +488,18 @@ unsigned WCDInstallContentPopHooks(void) {
         installed += WCDInstallMethod(UINavigationController.class, @selector(viewDidLayoutSubviews),
                                       (IMP)WCDContentPopNavigationDidLayout, &WCDOriginalNavigationDidLayout,
                                       @encode(void), 2, NULL);
+        Class web = NSClassFromString(@"WAUINavigationController");
+        SEL push = sel_registerName("PushViewController:animated:completion:");
+        Method method = class_getInstanceMethod(web, push);
+        if (WCDMethodMatches(method, @encode(void), 5, NULL)) {
+            char page[8], animated[8], completion[8];
+            method_getArgumentType(method, 2, page, sizeof(page));
+            method_getArgumentType(method, 3, animated, sizeof(animated));
+            method_getArgumentType(method, 4, completion, sizeof(completion));
+            if (!strcmp(page, @encode(id)) && !strcmp(animated, @encode(BOOL)) && !strcmp(completion, "@?")) {
+                installed += WCDInstallMethod(web, push, (IMP)WCDContentPopWAPush, &WCDOriginalWAPush, @encode(void), 5, NULL);
+            }
+        }
         if (installed) WCDLog(@"contentPop lifecycle installed hooks=%u", installed);
         return installed;
     }

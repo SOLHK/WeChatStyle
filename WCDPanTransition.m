@@ -2,8 +2,9 @@
 #import "RuntimeHook.h"
 #import "WCDDiagnostics.h"
 
-static Class WCDHostNavigationClass;
+static Class WCDHostNavigationClass, WCDWebNavigationClass;
 static IMP WCDOriginalAnimator, WCDOriginalInteraction;
+static IMP WCDOriginalWebAnimator, WCDOriginalWebInteraction;
 static char WCDPanTransitionKey;
 
 @interface WCDPanDriver : UIPercentDrivenInteractiveTransition
@@ -35,13 +36,20 @@ static char WCDPanTransitionKey;
 
 // WeChat 8.0.81's MMUINavigationController implements these two UIKit delegate
 // methods itself. Keep its delegate in place for the entire navigation lifecycle.
-static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavigationControllerOperation op,
-                      UIViewController *from, UIViewController *to) {
+static WCDPanTransition *WCDSelectAnimator(UINavigationController *nav, UINavigationControllerOperation op,
+                                         UIViewController *from, UIViewController *to) {
     WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
     if (drag && op == UINavigationControllerOperationPop && drag.source == from && drag.destination == to) {
         drag.selected = YES;
         return drag;
     }
+    return nil;
+}
+
+static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavigationControllerOperation op,
+                      UIViewController *from, UIViewController *to) {
+    WCDPanTransition *drag = WCDSelectAnimator(nav, op, from, to);
+    if (drag) return drag;
     return ((id (*)(id, SEL, id, UINavigationControllerOperation, id, id))WCDOriginalAnimator)(host, selector, nav, op, from, to);
 }
 
@@ -49,6 +57,19 @@ static id WCDInteraction(id host, SEL selector, UINavigationController *nav, id 
     WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
     if (drag && animator == drag) return drag.driver;
     return ((id (*)(id, SEL, id, id))WCDOriginalInteraction)(host, selector, nav, animator);
+}
+
+static id WCDWebAnimator(id host, SEL selector, UINavigationController *nav, UINavigationControllerOperation op,
+                         UIViewController *from, UIViewController *to) {
+    WCDPanTransition *drag = WCDSelectAnimator(nav, op, from, to);
+    if (drag) return drag;
+    return ((id (*)(id, SEL, id, UINavigationControllerOperation, id, id))WCDOriginalWebAnimator)(host, selector, nav, op, from, to);
+}
+
+static id WCDWebInteraction(id host, SEL selector, UINavigationController *nav, id animator) {
+    WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
+    if (drag && animator == drag) return drag.driver;
+    return ((id (*)(id, SEL, id, id))WCDOriginalWebInteraction)(host, selector, nav, animator);
 }
 
 static BOOL WCDHasDelegateMethod(Class cls, SEL sel, const char *args) {
@@ -71,13 +92,30 @@ unsigned WCDInstallPanTransitionHooks(void) {
     WCDHostNavigationClass = cls;
     unsigned installed = WCDInstallMethod(cls, animation, (IMP)WCDAnimator, &WCDOriginalAnimator, @encode(id), 6, NULL);
     installed += WCDInstallMethod(cls, interaction, (IMP)WCDInteraction, &WCDOriginalInteraction, @encode(id), 4, NULL);
+    Class web = NSClassFromString(@"WAUINavigationController");
+    if (web && WCDHasDelegateMethod(web, animation, "@q@@") && WCDHasDelegateMethod(web, interaction, "@@") &&
+        class_getInstanceMethod(web, animation) != class_getInstanceMethod(cls, animation) &&
+        class_getInstanceMethod(web, interaction) != class_getInstanceMethod(cls, interaction)) {
+        WCDWebNavigationClass = web;
+        installed += WCDInstallMethod(web, animation, (IMP)WCDWebAnimator, &WCDOriginalWebAnimator, @encode(id), 6, NULL);
+        installed += WCDInstallMethod(web, interaction, (IMP)WCDWebInteraction, &WCDOriginalWebInteraction, @encode(id), 4, NULL);
+    }
     return installed;
 }
 
+BOOL WCDIsWAContentPopPage(UINavigationController *nav, UIViewController *page) {
+    if (![NSStringFromClass(nav.class) isEqualToString:@"WAUINavigationController"]) return NO;
+    NSString *name = NSStringFromClass(page.class);
+    return [name isEqualToString:@"WAWebViewController"] || [name isEqualToString:@"WCWebSearchViewControllerNewH5"];
+}
+
 BOOL WCDCanDriveNavigation(UINavigationController *nav) {
-    if (!WCDOriginalAnimator || !WCDOriginalInteraction || ![nav isKindOfClass:WCDHostNavigationClass] ||
-        nav.delegate != (id<UINavigationControllerDelegate>)nav) return NO;
+    if (nav.delegate != (id<UINavigationControllerDelegate>)nav || ![nav isKindOfClass:WCDHostNavigationClass]) return NO;
     Class concrete = object_getClass(nav);
+    if (concrete == WCDWebNavigationClass) {
+        return WCDOriginalWebAnimator && WCDOriginalWebInteraction && WCDIsWAContentPopPage(nav, nav.topViewController);
+    }
+    if (!WCDOriginalAnimator || !WCDOriginalInteraction) return NO;
     SEL animation = @selector(navigationController:animationControllerForOperation:fromViewController:toViewController:);
     SEL interaction = @selector(navigationController:interactionControllerForAnimationController:);
     return class_getMethodImplementation(concrete, animation) == class_getMethodImplementation(WCDHostNavigationClass, animation) &&
@@ -126,7 +164,8 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 - (void)driverDidStart {
     self.started = YES;
     [self.driver updateInteractiveTransition:self.progress];
-    WCDLog(@"contentPop tracking began page=%@", NSStringFromClass(self.source.class));
+    WCDLog(@"contentPop tracking began page=%@ destination=%@", NSStringFromClass(self.source.class),
+           NSStringFromClass(self.destination.class));
     if (self.resolved) {
         if (self.finishing) [self.driver finishInteractiveTransition];
         else [self.driver cancelInteractiveTransition];
@@ -167,8 +206,15 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     BOOL positioned = !CGRectIsEmpty(frame) && CGAffineTransformIsIdentity(toTransform);
     if (positioned) to.frame = frame;
     BOOL inserted = to.superview != container;
+    UIView *background = nil;
+    if (WCDIsWAContentPopPage(self.navigation, self.source)) {
+        background = [[UIView alloc] initWithFrame:container.bounds];
+        background.backgroundColor = UIColor.systemBackgroundColor;
+        background.userInteractionEnabled = NO;
+        [container insertSubview:background atIndex:0];
+    }
     if (from.superview == container) [container insertSubview:to belowSubview:from];
-    else [container insertSubview:to atIndex:0];
+    else [container insertSubview:to atIndex:background ? 1 : 0];
     CGFloat travel = CGRectGetWidth(container.bounds) * self.direction;
     to.transform = CGAffineTransformTranslate(toTransform, -travel * 0.28, 0);
     [UIView animateWithDuration:[self transitionDuration:context] delay:0
@@ -179,6 +225,7 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     } completion:^(__unused BOOL finished) {
         BOOL cancelled = context.transitionWasCancelled;
         if (cancelled && inserted) [to removeFromSuperview];
+        [background removeFromSuperview];
         [context completeTransition:!cancelled];
         from.transform = fromTransform;
         to.transform = toTransform;

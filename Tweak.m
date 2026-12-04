@@ -79,6 +79,8 @@ static IMP WCDOriginalWebSearchBarLayout;
 static IMP WCDOriginalWebSearchCapsuleEnabled;
 static IMP WCDOriginalLegacySearchBarLayout;
 static IMP WCDOriginalSearchScreenLayout;
+static IMP WCDOriginalWebSearchContentLayout;
+static IMP WCDOriginalWebSearchExtendsUnderBar;
 static IMP WCDOriginalSearchLeftItem;
 static IMP WCDOriginalSearchButtonLayout, WCDOriginalSearchBarButtonLayout;
 static void WCDAlignRegisteredSearchBack(UIView *participant);
@@ -1243,6 +1245,40 @@ static void WCDHookSearchScreenLayout(id self, SEL selector) {
     WCDStyleSearchBack(back, container, plate, known);
 }
 
+static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
+    UINavigationController *nav = controller.navigationController;
+    return [nav isKindOfClass:NSClassFromString(@"WAUINavigationController")] &&
+           nav.topViewController == controller;
+}
+
+static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector) {
+    if (WCDIsMiniProgramSearch(self) &&
+        WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
+    return ((BOOL (*)(id, SEL))WCDOriginalWebSearchExtendsUnderBar)(self, selector);
+}
+
+static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebSearchContentLayout)(self, selector);
+    if (!WCDIsMiniProgramSearch(self)) return;
+
+    // The H5 controller can lay out its result container without consulting the base inset policy.
+    UIView *bar = WCDViewProperty(self, "searchBar");
+    UIView *content = WCDViewProperty(self, "contentView");
+    UIView *parent = content.superview;
+    if (!parent || !WCDViewIsVisibleIn(bar, self.viewIfLoaded) ||
+        [bar isDescendantOfView:content] || !CGAffineTransformIsIdentity(content.transform)) return;
+
+    CGRect header = [bar convertRect:bar.bounds toView:parent];
+    CGRect frame = content.frame;
+    CGFloat top = CGRectGetMaxY(header);
+    CGFloat bottom = CGRectGetMaxY(frame);
+    if (CGRectIsEmpty(header) || !CGRectIntersectsRect(header, frame) ||
+        top <= CGRectGetMinY(frame) || top >= bottom) return;
+    frame.origin.y = top;
+    frame.size.height = bottom - top;
+    content.frame = frame;
+}
+
 static void WCDHookLegacySearchBarLayout(id self, SEL selector) {
     SEL capsule = sel_registerName("setCapsuleStyleEnabled:");
     if (WCDMethodMatches(class_getInstanceMethod(object_getClass(self), capsule),
@@ -1759,6 +1795,13 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(void), 3, @encode(id));
     installed += WCDInstallMethod(NSClassFromString(@"WCSearchViewController"), @selector(viewDidLayoutSubviews),
                                   (IMP)WCDHookSearchScreenLayout, &WCDOriginalSearchScreenLayout,
+                                  @encode(void), 2, NULL);
+    Class webSearch = NSClassFromString(@"WCWebSearchViewControllerNewH5");
+    installed += WCDInstallMethod(webSearch, sel_registerName("shouldExtendContentUnderSearchBar"),
+                                  (IMP)WCDHookWebSearchExtendsUnderBar, &WCDOriginalWebSearchExtendsUnderBar,
+                                  @encode(BOOL), 2, NULL);
+    installed += WCDInstallMethod(webSearch, sel_registerName("layoutSearchContentView"),
+                                  (IMP)WCDHookWebSearchContentLayout, &WCDOriginalWebSearchContentLayout,
                                   @encode(void), 2, NULL);
     installed += WCDInstallMethod(NSClassFromString(@"VerticalWebSearch"), sel_registerName("associateSearchBarWith:"),
                                   (IMP)WCDHookBrandSearchHeader, &WCDOriginalBrandSearchHeader,

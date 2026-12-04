@@ -3,6 +3,7 @@
 
 unsigned WCDInstallPanTransitionHooks(void);
 BOOL WCDCanDriveNavigation(UINavigationController *navigation);
+BOOL WCDIsWAContentPopPage(UINavigationController *navigation, UIViewController *page);
 
 @interface WCDPanTransition : NSObject <UIViewControllerAnimatedTransitioning>
 - (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source;
