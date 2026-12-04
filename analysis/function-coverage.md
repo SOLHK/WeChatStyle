@@ -29,6 +29,8 @@ arm64 的 `LC_FUNCTION_STARTS` 共 **87** 项，以下逐项列出全部去向�
 - `semantic_block_reconstruction` / `compiler_generated_arc_capture`：闭包逻辑已写入对应函数，由编译器重新生成 invoke/copy/dispose 入口。
 - `assembly_preserved_support_helper`：精确指令保留在汇编；下表明确列出明文、标准 dispatch_once 或省略混淆脚手架的替代方式。
 
+最新逐项复核和已补全的异常路径见 [recovered2 审计](../docs/AUDIT-recovered2.md)。
+
 ## 全部 87 项
 
 | arm64 地址 | 原大小 | 对应源码或明确去向 | 类别 |
@@ -132,4 +134,4 @@ arm64 的 `LC_FUNCTION_STARTS` 共 **87** 项，以下逐项列出全部去向�
 
 arm64e 共 88 个函数起点，全部函数、跳转桩、元数据、加密数据、签名和对齐字节均保存在无损汇编工程。固定布局重建已得到与输入逐字节相同的双架构 dylib。
 
-可维护 Objective-C 代码按 arm64 的语义证据恢复。可做跨架构编译，但本表没有声称完成独立 arm64e 语义审计或真机功能一致性验证。编译通过、映射覆盖和字节一致重建是不同证据，均不能替代安装及真机测试。
+可维护 Objective-C 代码按 arm64 的语义证据恢复。recovered2 已补充 ARM64e 全部 88 项对应、调用/字符串/元数据核对，见 [架构报告](audit-recovered2/arm64e.md)；不把对应关系视为逐指令语义证明或真机功能一致性验证。编译通过、映射覆盖和字节一致重建是不同证据，均不能替代安装及真机测试。

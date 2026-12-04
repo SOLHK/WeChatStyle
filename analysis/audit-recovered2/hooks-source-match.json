@@ -1,0 +1,281 @@
+{
+  "kind": "static source installation-slot comparison against original ARM64 trace",
+  "checks": [
+    {
+      "class": "metaclass:WCUIConfig",
+      "selector": "isLiquidGlassRedesignEnabled",
+      "original_slot": "0x33950",
+      "replacement": "0xc29c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "metaclass:WCUIConfig",
+      "selector": "isLargeNavigationItem",
+      "original_slot": "0x33958",
+      "replacement": "0xc29c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:WCLiquidGlassRedesignState",
+      "selector": "enabled",
+      "original_slot": "0x33968",
+      "replacement": "0xc29c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "metaclass:FTSWebSearchMgr",
+      "selector": "isDuoNewStyleEnabled",
+      "original_slot": "0x33970",
+      "replacement": "0xc29c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:NewMainFrameViewController",
+      "selector": "usesContactListSearchBarStyle",
+      "original_slot": "0x33978",
+      "replacement": "0xc2bc",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMNavigationBarSoftEdgeEffectView",
+      "selector": "initWithFrame:",
+      "original_slot": "0x33990",
+      "replacement": "0xc860",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMNavigationBarSoftEdgeEffectView",
+      "selector": "layoutSubviews",
+      "original_slot": "0x33998",
+      "replacement": "0xcac8",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMNavigationBarSoftEdgeEffectView",
+      "selector": "refreshBlurEffect",
+      "original_slot": "0x339a0",
+      "replacement": "0xcb10",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMBarItemCustomView",
+      "selector": "intrinsicContentSize",
+      "original_slot": "0x339b0",
+      "replacement": "0xd264",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMBarItemCustomView",
+      "selector": "sizeThatFits:",
+      "original_slot": "0x339b8",
+      "replacement": "0xd2c8",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMBarItemCustomView",
+      "selector": "layoutSubviews",
+      "original_slot": "0x339c0",
+      "replacement": "0xd52c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMBarItemCustomView",
+      "selector": "didMoveToSuperview",
+      "original_slot": "0x339c8",
+      "replacement": "0xd574",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:NewMainFrameRightTopMenuBtn",
+      "selector": "layoutSubviews",
+      "original_slot": "0x339d8",
+      "replacement": "0xd5bc",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:NewMainFrameRightTopMenuBtn",
+      "selector": "didMoveToSuperview",
+      "original_slot": "0x339e0",
+      "replacement": "0xd604",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:InputToolViewBar",
+      "selector": "layoutSubviews",
+      "original_slot": "0x339f0",
+      "replacement": "0xd64c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:InputToolViewBar",
+      "selector": "addSubview:",
+      "original_slot": "0x339f8",
+      "replacement": "0xd694",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:UIButton",
+      "selector": "setFrame:",
+      "original_slot": "0x33a00",
+      "replacement": "0xd720",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMInputToolView",
+      "selector": "growTextView:layoutDictationIconView:",
+      "original_slot": "0x33a10",
+      "replacement": "0xe0a0",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:WCSearchBar",
+      "selector": "layoutSubviews",
+      "original_slot": "0x33a28",
+      "replacement": "0xe73c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:AddFriendEntryViewController",
+      "selector": "updateRedesignSearchBarLayout",
+      "original_slot": "0x33a30",
+      "replacement": "0xf674",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:UIView",
+      "selector": "forwardingTargetForSelector:",
+      "original_slot": "0x33a38",
+      "replacement": "0xfcdc",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:WCGlassEffectFallbackContainerView",
+      "selector": "layoutSubviews",
+      "original_slot": "0x33a50",
+      "replacement": "0x10604",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "metaclass:UIView",
+      "selector": "glassEffectViewWithContentView:style:cornerRadius:tintColor:interactive:",
+      "original_slot": "0x33a58",
+      "replacement": "0x106ac",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMTabBar",
+      "selector": "layoutSubviews",
+      "original_slot": "0x33a68",
+      "replacement": "0x10db0",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMTabBar",
+      "selector": "setSelectedItem:",
+      "original_slot": "0x33a70",
+      "replacement": "0x10fe8",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:BizLiquidGlassBGView",
+      "selector": "init",
+      "original_slot": "0x33a88",
+      "replacement": "0x11234",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:BizLiquidGlassBGView",
+      "selector": "layoutSubviews",
+      "original_slot": "0x33a90",
+      "replacement": "0x11454",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:BizLiquidGlassBGView",
+      "selector": "setFrame:",
+      "original_slot": "0x33a98",
+      "replacement": "0x1149c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "metaclass:UiUtil",
+      "selector": "statusBarHeight:",
+      "original_slot": "0x33aa8",
+      "replacement": "0x1e7ec",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMUIViewController",
+      "selector": "getContentViewY",
+      "original_slot": "0x33ab0",
+      "replacement": "0x1e818",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMUIViewController",
+      "selector": "getSafeTopInset",
+      "original_slot": "0x33ab8",
+      "replacement": "0x1e83c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMUIViewController",
+      "selector": "getContentViewYforTranslucentNaviBar",
+      "original_slot": "0x33ac0",
+      "replacement": "0x1e860",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "class:MMUIViewController",
+      "selector": "statusBarHeight",
+      "original_slot": "0x33ac8",
+      "replacement": "0x1e888",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    },
+    {
+      "class": "metaclass:WCUIConfig",
+      "selector": "isCustomTabBarEnabled",
+      "original_slot": "0x33960",
+      "replacement": "0xc29c",
+      "source_replacement_and_original_slot_match": true,
+      "selector_present_in_source": true
+    }
+  ],
+  "matched": 34,
+  "limitations": [
+    "Selector presence and replacement/IMP-slot pairing do not execute the recovered installer. Class, version gate, method-encoding arguments and dispatch paths were additionally reviewed against the original assembly."
+  ]
+}

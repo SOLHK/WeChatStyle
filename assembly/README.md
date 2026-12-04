@@ -24,7 +24,7 @@ python assembly/build.py --output build/WCDuoStyle_1.2.0.dylib
 
 - `arm64/functions/`：87 个函数，每个一个 `.S`。
 - `arm64e/functions/`：88 个函数，每个一个 `.S`。
-- 两架构目录的 `__stubs.S`、`__objc_stubs.S`：完整跳转桩。
+- `arm64/__stubs.S`、`arm64e/__auth_stubs.S` 和两架构的 `__objc_stubs.S`：完整跳转桩。
 - `data/`：所有非指令原始数据，含加密字符串与签名，保留原样。
 - `layout.json`：逐片段 FAT 文件偏移、大小和来源校验值。
 - 本次恢复输入 SHA-256：`FE2AF103047A458DDB5881226F8CE1612295145AE558F2B8E49F39230E7B331B`。

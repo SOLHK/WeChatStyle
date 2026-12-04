@@ -38,7 +38,7 @@ macOS / Theos：
 make THEOS_PACKAGE_SCHEME=rootless
 ```
 
-项目使用 ARC、blocks，目标 iOS 15.0，配置 `arm64 arm64e`。安装过滤仅限 `WeChat`。Makefile、包标识和包版本 `1.2.0-recovered1` 为本次重建的新配置，无法从单个 dylib 找回原始包配置。Theos 打包和真机安装未在本次环境执行。
+项目使用 ARC、blocks，目标 iOS 15.0，配置 `arm64 arm64e`。安装过滤仅限 `WeChat`。Makefile、包标识和包版本 `1.2.0-recovered2` 为重建的新配置，无法从单个 dylib 找回原始包配置。Theos 打包和真机安装未在本次环境执行。
 
 Windows：安装 LLVM、Python，并准备本地合法取得的 iOS SDK：
 
@@ -60,3 +60,7 @@ Windows：安装 LLVM、Python，并准备本地合法取得的 iOS SDK：
 - 未做微信真机运行、签名信任或 UI 一致性验收。编译通过不等于这些项目通过。
 
 更完整的恢复边界和证据说明见 [`docs/RECOVERY.md`](docs/RECOVERY.md)。
+
+## recovered2 逐项复核
+
+重新对照原版指令后，补齐输入栏、状态栏和控制器上下文的三处异常清理及重抛路径，并恢复导航矩形的原始参数。异常清理已核对原机器码和重建后的 ARM64 机器码；不能仅依据反编译伪 C 判断完整性。逐项记录和验证边界见 [`docs/AUDIT-recovered2.md`](docs/AUDIT-recovered2.md)。

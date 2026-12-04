@@ -1,0 +1,833 @@
+{
+  "input_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "arm64_function_count": 87,
+  "arm64e_function_count": 88,
+  "class_and_method_metadata_equal": true,
+  "class_count": 2,
+  "method_count": 17,
+  "undefined_symbol_count": 97,
+  "undefined_symbol_sets_equal": true,
+  "selector_reference_count": 132,
+  "selector_reference_multisets_equal": true,
+  "cfstring_count": 34,
+  "cfstring_plaintexts_in_metadata_order_equal": true,
+  "arm64e_static_decoder_call_count": 77,
+  "arm64e_static_decoder_calls_decoded": 77,
+  "unique_plaintext_count": 66,
+  "unique_plaintext_sets_equal": true,
+  "first_84_per_function_plaintext_differences": [],
+  "first_84_normalized_call_graph_differences": [],
+  "all_88_arm64e_entries_accounted_for": true,
+  "extra_business_function_identified": false,
+  "mapping": [
+    {
+      "arm64e_address": "0x4000",
+      "arm64_address": "0x4000",
+      "arm64e_name": "-[WCDFauxGlassView initWithFrame:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView initWithFrame:]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x47d4",
+      "arm64_address": "0x47f8",
+      "arm64e_name": "sub_47d4",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView initWithFrame:] / colorWithDynamicProvider block",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x4c30",
+      "arm64_address": "0x4a78",
+      "arm64e_name": "-[WCDFauxGlassView layoutSubviews]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView layoutSubviews]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x52b8",
+      "arm64_address": "0x54e0",
+      "arm64e_name": "-[WCDFauxGlassView traitCollectionDidChange:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView traitCollectionDidChange:]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x556c",
+      "arm64_address": "0x5794",
+      "arm64e_name": "-[WCDFauxGlassView updateGlassAppearance]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView updateGlassAppearance]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5998",
+      "arm64_address": "0x593c",
+      "arm64e_name": "-[WCDFauxGlassView blurView]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.blurView synthesized getter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x59ac",
+      "arm64_address": "0x594c",
+      "arm64e_name": "-[WCDFauxGlassView setBlurView:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.blurView synthesized setter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x59c0",
+      "arm64_address": "0x5960",
+      "arm64e_name": "-[WCDFauxGlassView tintOverlay]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.tintOverlay synthesized getter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5b1c",
+      "arm64_address": "0x5970",
+      "arm64e_name": "-[WCDFauxGlassView setTintOverlay:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.tintOverlay synthesized setter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5b30",
+      "arm64_address": "0x5984",
+      "arm64e_name": "-[WCDFauxGlassView borderLayer]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.borderLayer synthesized getter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5b44",
+      "arm64_address": "0x5994",
+      "arm64e_name": "-[WCDFauxGlassView setBorderLayer:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.borderLayer synthesized setter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5b58",
+      "arm64_address": "0x5b98",
+      "arm64e_name": "-[WCDFauxGlassView glassCornerRadius]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.glassCornerRadius synthesized getter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5b6c",
+      "arm64_address": "0x5ba8",
+      "arm64e_name": "-[WCDFauxGlassView setGlassCornerRadius:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.glassCornerRadius synthesized setter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5d2c",
+      "arm64_address": "0x5bb8",
+      "arm64e_name": "-[WCDFauxGlassView usesNativeGlassEffect]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.usesNativeGlassEffect synthesized getter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5d40",
+      "arm64_address": "0x5bc8",
+      "arm64e_name": "-[WCDFauxGlassView setUsesNativeGlassEffect:]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "WCDFauxGlassView.usesNativeGlassEffect synthesized setter",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5f00",
+      "arm64_address": "0x5bd8",
+      "arm64e_name": "-[WCDFauxGlassView .cxx_destruct]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDFauxGlassView .cxx_destruct] generated by ARC",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x5f68",
+      "arm64_address": "0x5c2c",
+      "arm64e_name": "+[WCDNilTextShim shared]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "+[WCDNilTextShim shared]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x61b8",
+      "arm64_address": "0x5c94",
+      "arm64e_name": "sub_61b8",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "+[WCDNilTextShim shared] / dispatch_once block",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x61f8",
+      "arm64_address": "0x5cc0",
+      "arm64e_name": "-[WCDNilTextShim text]",
+      "source_file": "WCDFauxGlassView.m",
+      "source_symbol": "-[WCDNilTextShim text]",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x633c",
+      "arm64_address": "0x5cc8",
+      "arm64e_name": "sub_633c",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_5cc8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x6f6c",
+      "arm64_address": "0x6ac8",
+      "arm64e_name": "sub_6f6c",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_6ac8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x7c40",
+      "arm64_address": "0x7964",
+      "arm64e_name": "sub_7c40",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_7964",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x8464",
+      "arm64_address": "0x8014",
+      "arm64e_name": "sub_8464",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_8014",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xa470",
+      "arm64_address": "0x9f34",
+      "arm64e_name": "sub_a470",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_9f34",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xb1cc",
+      "arm64_address": "0xab18",
+      "arm64e_name": "sub_b1cc",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_ab18",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xb1d0",
+      "arm64_address": "0xab1c",
+      "arm64e_name": "sub_b1d0",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_ab1c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xc0f8",
+      "arm64_address": "0xb548",
+      "arm64e_name": "sub_c0f8",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_b548",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xc184",
+      "arm64_address": "0xb5c0",
+      "arm64e_name": "sub_c184",
+      "source_file": "WCDHooks.m",
+      "source_symbol": "WCD_b5c0",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xca98",
+      "arm64_address": "0xc29c",
+      "arm64e_name": "sub_ca98",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_c29c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xcab4",
+      "arm64_address": "0xc2bc",
+      "arm64e_name": "sub_cab4",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_c2bc",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xd340",
+      "arm64_address": "0xc860",
+      "arm64e_name": "sub_d340",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_c860",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xd394",
+      "arm64_address": "0xcac8",
+      "arm64e_name": "sub_d394",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_cac8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xd3f0",
+      "arm64_address": "0xcb10",
+      "arm64e_name": "sub_d3f0",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_cb10",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xd44c",
+      "arm64_address": "0xcd50",
+      "arm64e_name": "sub_d44c",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_cd50",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xde98",
+      "arm64_address": "0xd264",
+      "arm64e_name": "sub_de98",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d264",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xdf00",
+      "arm64_address": "0xd2c8",
+      "arm64e_name": "sub_df00",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d2c8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xdf78",
+      "arm64_address": "0xd52c",
+      "arm64e_name": "sub_df78",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d52c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xdfd4",
+      "arm64_address": "0xd574",
+      "arm64e_name": "sub_dfd4",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d574",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xe030",
+      "arm64_address": "0xd5bc",
+      "arm64e_name": "sub_e030",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d5bc",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xe08c",
+      "arm64_address": "0xd604",
+      "arm64e_name": "sub_e08c",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d604",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xe0e8",
+      "arm64_address": "0xd64c",
+      "arm64e_name": "sub_e0e8",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d64c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xe144",
+      "arm64_address": "0xd694",
+      "arm64e_name": "sub_e144",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d694",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xe394",
+      "arm64_address": "0xd720",
+      "arm64e_name": "sub_e394",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d720",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xed34",
+      "arm64_address": "0xe0a0",
+      "arm64e_name": "sub_ed34",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_e0a0",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0xf3e8",
+      "arm64_address": "0xe73c",
+      "arm64e_name": "sub_f3e8",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_e73c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x10adc",
+      "arm64_address": "0xf674",
+      "arm64e_name": "sub_10adc",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_f674",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x10f54",
+      "arm64_address": "0xfcdc",
+      "arm64e_name": "sub_10f54",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_fcdc",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1130c",
+      "arm64_address": "0x10604",
+      "arm64e_name": "sub_1130c",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_10604",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x115e0",
+      "arm64_address": "0x106ac",
+      "arm64e_name": "sub_115e0",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_106ac",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x11c54",
+      "arm64_address": "0x10db0",
+      "arm64e_name": "sub_11c54",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_10db0",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x11e98",
+      "arm64_address": "0x10fe8",
+      "arm64e_name": "sub_11e98",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_10fe8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x11efc",
+      "arm64_address": "0x11234",
+      "arm64e_name": "sub_11efc",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_11234",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x11f50",
+      "arm64_address": "0x11454",
+      "arm64e_name": "sub_11f50",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_11454",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x11fac",
+      "arm64_address": "0x1149c",
+      "arm64e_name": "sub_11fac",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_1149c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x12038",
+      "arm64_address": "0x11514",
+      "arm64e_name": "sub_12038",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_11514",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x12c14",
+      "arm64_address": "0x11a40",
+      "arm64e_name": "sub_12c14",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_11a40",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x146f8",
+      "arm64_address": "0x13180",
+      "arm64e_name": "sub_146f8",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_13180",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x14900",
+      "arm64_address": "0x13e94",
+      "arm64e_name": "sub_14900",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_13e94",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x155b8",
+      "arm64_address": "0x149b0",
+      "arm64e_name": "sub_155b8",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_149b0",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x173b0",
+      "arm64_address": "0x1709c",
+      "arm64e_name": "sub_173b0",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_1709c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x17f64",
+      "arm64_address": "0x17a5c",
+      "arm64e_name": "sub_17f64",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_149b0 / button-frame performWithoutAnimation block",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x181cc",
+      "arm64_address": "0x17a94",
+      "arm64e_name": "sub_181cc",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_149b0 / ARC-generated block copy helper",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x181d4",
+      "arm64_address": "0x17a9c",
+      "arm64e_name": "sub_181d4",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_149b0 / ARC-generated block dispose helper",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x181dc",
+      "arm64_address": "0x17c84",
+      "arm64e_name": "sub_181dc",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_149b0 / dictation-frame performWithoutAnimation block",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x181ec",
+      "arm64_address": "0x17c94",
+      "arm64e_name": "sub_181ec",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_17c94",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x19654",
+      "arm64_address": "0x191f4",
+      "arm64e_name": "sub_19654",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_d720 / performWithoutAnimation block",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x19670",
+      "arm64_address": "0x1940c",
+      "arm64e_name": "sub_19670",
+      "source_file": "WCDVisual.m",
+      "source_symbol": "WCD_1940c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1a7c0",
+      "arm64_address": "0x1a530",
+      "arm64e_name": "sub_1a7c0",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1a530",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1d2c8",
+      "arm64_address": "0x1dfe8",
+      "arm64e_name": "sub_1d2c8",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1dfe8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1d538",
+      "arm64_address": "0x1e080",
+      "arm64e_name": "sub_1d538",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e080",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1d5c4",
+      "arm64_address": "0x1e0f8",
+      "arm64e_name": "sub_1d5c4",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e0f8",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1d5d4",
+      "arm64_address": "0x1e304",
+      "arm64e_name": "sub_1d5d4",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e304",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1de20",
+      "arm64_address": "0x1e7ec",
+      "arm64e_name": "sub_1de20",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e7ec",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1de60",
+      "arm64_address": "0x1e818",
+      "arm64e_name": "sub_1de60",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e818",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1de84",
+      "arm64_address": "0x1e83c",
+      "arm64e_name": "sub_1de84",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e83c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1e0c8",
+      "arm64_address": "0x1e860",
+      "arm64e_name": "sub_1e0c8",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e860",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1e0f0",
+      "arm64_address": "0x1e888",
+      "arm64e_name": "sub_1e0f0",
+      "source_file": "WCDLayout.m",
+      "source_symbol": "WCD_1e888",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x1e114",
+      "arm64_address": "0x1e8b0",
+      "arm64e_name": "sub_1e114",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_1e8b0",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x21984",
+      "arm64_address": "0x21148",
+      "arm64e_name": "sub_21984",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_21148",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x21ba4",
+      "arm64_address": "0x21340",
+      "arm64e_name": "sub_21ba4",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_21340",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x22568",
+      "arm64_address": "0x21c80",
+      "arm64e_name": "sub_22568",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_21c80",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x2289c",
+      "arm64_address": "0x21f6c",
+      "arm64e_name": "sub_2289c",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_21f6c",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x23a34",
+      "arm64_address": "0x22c08",
+      "arm64e_name": "sub_23a34",
+      "source_file": "WCDGeometry.m",
+      "source_symbol": "WCD_22c08",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x23d88",
+      "arm64_address": "0x23470",
+      "arm64e_name": "sub_23d88",
+      "source_file": "assembly/arm64/functions/sub_23470.S",
+      "source_symbol": "L_arm64_23470",
+      "kind": "paired_original_function",
+      "evidence": "Same ordinal through decoder; all Objective-C method identities anchor the ordering; same external call set, normalized internal call set and per-function decoded-string set."
+    },
+    {
+      "arm64e_address": "0x244c8",
+      "arm64_addresses": [
+        "0x23944",
+        "0x23ad8"
+      ],
+      "kind": "outlined_read_only_obfuscation_helper",
+      "evidence": "Ten instructions, only LDR WZR from x14+constant offsets and RET. No calls, stores, selectors or externally visible return. Called only by 0x2450c / 0x245ec."
+    },
+    {
+      "arm64e_address": "0x244f0",
+      "arm64_addresses": [
+        "0x23944",
+        "0x23ad8"
+      ],
+      "kind": "outlined_scalar_obfuscation_helper",
+      "evidence": "Seven instructions, LDR/XOR in w15/w16/w17 and RET. No stores or calls. Private register results are consumed by opaque arithmetic in 0x2450c / 0x245ec."
+    },
+    {
+      "arm64e_address": "0x2450c",
+      "arm64_addresses": [
+        "0x23930",
+        "0x23944"
+      ],
+      "kind": "dispatch_once_wrapper_with_opaque_arithmetic",
+      "evidence": "Calls original _dispatch_once via authenticated stub 0x24800, then only two outlined scalar helpers/constant-pool arithmetic. Original arm64 0x23944 calls 0x23930, which tail-calls _dispatch_once."
+    },
+    {
+      "arm64e_address": "0x245ec",
+      "arm64_addresses": [
+        "0x23ad8"
+      ],
+      "kind": "opaque_arithmetic_wrapper",
+      "evidence": "Calls only 0x244c8/0x244f0, has no stores and no external calls. Pointer-authentication instructions preserve its own return address; no Objective-C message or feature logic."
+    }
+  ],
+  "limitations": [
+    "This establishes function/surface/call/string correspondence and accounts for the count difference; it is not a proof that every arithmetic branch in both compiled slices is equivalent.",
+    "The decoder emulator used Unicorn CPU_MAX for ARMv8.1 LSE CASA. One decoder-key byte at 0x3401f was evaluated in its original zero-fill BSS initial state; arbitrary host writes are not modeled.",
+    "No ARM64e linker, signing or device execution result is implied by this static comparison.",
+    "The initial generic inventory omitted __auth_stubs import names. The extractor/exporter were corrected in this audit; all 55 authenticated stubs are now readable .inst source, replacing their previously complete raw-hex representation."
+  ],
+  "authenticated_stub_readability_fix": {
+    "original_bytes_already_preserved": true,
+    "authenticated_stub_count": 55,
+    "bytes": 880,
+    "added_readable_instruction_words": 220,
+    "new_readable_instruction_words": 67922,
+    "fragment_count": 247,
+    "replaced_hex_fragment": "data/000606c0_arm64e___TEXT___auth_stubs.hex",
+    "new_source": "assembly/arm64e/__auth_stubs.S",
+    "rebuild_matches_original": true,
+    "rebuild_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b"
+  }
+}

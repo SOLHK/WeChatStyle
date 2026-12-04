@@ -118,7 +118,7 @@ def extract(path, out):
         indirect=list(b.dynamic_symbol_command.indirect_symbols)
         stubs=[]
         for s in b.sections:
-            if s.name=='__stubs':
+            if s.name in ['__stubs','__auth_stubs']:
                 for n,a in enumerate(range(s.virtual_address,s.virtual_address+s.size,s.reserved2)):
                     name=indirect[s.reserved1+n].name
                     stubs.append(dict(address=a,name=name));labels[a]=name
@@ -170,7 +170,7 @@ def extract(path, out):
                     if name.startswith('w'):name='x'+name[1:]
                     regs.pop(name,None)
                 regs.update(derived)
-                if i.mnemonic.startswith(('b.','cb','tb')) or i.mnemonic in ['bl','blr','br','b','ret']:
+                if i.mnemonic.startswith(('b.','cb','tb')) or i.mnemonic in ['bl','blr','br','b','ret','blraa','blrab','braa','brab','retab','retaa']:
                     regs.clear()
             (dest/('sub_%x.asm'%a)).write_text('\n'.join(lines)+'\n',encoding='utf8')
             asm+=lines

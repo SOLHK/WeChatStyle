@@ -14,9 +14,55 @@
   "objective_c_arm64_link": "passed",
   "objective_c_arm64e_compile": "passed",
   "objective_c_arm64e_windows_link": "failed - ld64.lld does not support the authenticated relocations emitted by this arm64e toolchain",
-  "objective_c_arm64_sha256": "22d9f79de6ea3194df277e84a744e8fb76b51767d9ba9a9fe26b736b56df2c60",
+  "objective_c_arm64_sha256": "a77c4fbefe24d6a91b42dd681d02dc54ea0204ab989da44df332697a8963f5eb",
   "geometry_emulator_vectors": 2049,
   "geometry_emulator_mismatches": 0,
-  "device_test": "not run - no connected WeChat device test environment",
-  "theos_package_test": "not run"
+  "device_test": "not run - unchanged lack of a connected WeChat device environment",
+  "theos_package_test": "not run",
+  "reconstruction_revision": "1.2.0-recovered2",
+  "audit_baseline_commit": "ecdb41ded77e2f5991ff1f59184251f9d6af67ef",
+  "confirmed_semantic_differences_fixed": 4,
+  "original_exception_cleanup_probes": {
+    "cases": 3,
+    "passed": 3,
+    "kind": "original machine-code landing-pad emulation with mocked runtime, not exception dispatch or device test"
+  },
+  "reconstructed_exception_cleanup": {
+    "functions": 3,
+    "matched": 3,
+    "kind": "compiled ARM64 LSDA/catch/store/rethrow static verification"
+  },
+  "objective_c_universal_sha256": "f3dc5c16949dac43723d58eb31d13c896ad9c001f02e7f73f04ae5ba770cb764",
+  "readable_instruction_words": 67922,
+  "lossless_source_fragments": 247,
+  "arm64e_audit": {
+    "mapped_function_starts": 88,
+    "paired_function_call_and_string_sets": 84,
+    "metadata_class_methods_match": 17,
+    "undefined_imports_match": 97,
+    "selector_refs_match": 132,
+    "cfstring_plaintexts_match": 34,
+    "decoded_calls": 77,
+    "decoded_calls_successful": 77,
+    "additional_business_entry_identified": false,
+    "limit": "surface and call/string correspondence, not full instruction equivalence or device testing"
+  },
+  "original_hook_trace": {
+    "unique_original_slots": 34,
+    "source_replacement_slot_selector_matches": 34,
+    "ios_major_25_install_counts": [
+      5,
+      3,
+      20,
+      5
+    ],
+    "ios_major_26_install_counts": [
+      6,
+      0,
+      13,
+      0
+    ],
+    "repeat_installs": 0,
+    "kind": "original installer machine code under mocked host/runtime"
+  }
 }

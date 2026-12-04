@@ -1,0 +1,69 @@
+{
+  "test_kind": "original-machine-code landing-pad probe",
+  "input_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "architecture": "arm64",
+  "scope": "Catch cleanup writes and rethrow target only; not a reconstructed-runtime or device test.",
+  "results": [
+    {
+      "original_function": "0x149b0 input-button layout",
+      "entry": "0x165a4",
+      "assumptions": [
+        "Catch handler selected (x1=1); exception dispatch itself is not emulated.",
+        "Saved guard/TLS slot pointers and previous-controller value are supplied.",
+        "Objective-C runtime calls are mocked; no host or network code runs."
+      ],
+      "cleanup_slot_before": "0x1",
+      "cleanup_slot_after": "0x0",
+      "cleanup_expected": "0x0",
+      "runtime_calls_observed": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "original_instructions_executed": 126,
+      "cleanup_matches": true,
+      "rethrow_reached": true,
+      "passed": true
+    },
+    {
+      "original_function": "0x1e8b0 status-bar height",
+      "entry": "0x20834",
+      "assumptions": [
+        "Catch handler selected (x1=1); exception dispatch itself is not emulated.",
+        "Saved guard/TLS slot pointers and previous-controller value are supplied.",
+        "Objective-C runtime calls are mocked; no host or network code runs."
+      ],
+      "cleanup_slot_before": "0x1",
+      "cleanup_slot_after": "0x0",
+      "cleanup_expected": "0x0",
+      "runtime_calls_observed": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "original_instructions_executed": 17,
+      "cleanup_matches": true,
+      "rethrow_reached": true,
+      "passed": true
+    },
+    {
+      "original_function": "0x21340 controller-context wrapper",
+      "entry": "0x21c4c",
+      "assumptions": [
+        "Catch handler selected (x1=1); exception dispatch itself is not emulated.",
+        "Saved guard/TLS slot pointers and previous-controller value are supplied.",
+        "Objective-C runtime calls are mocked; no host or network code runs."
+      ],
+      "cleanup_slot_before": "0xfedcba987654321",
+      "cleanup_slot_after": "0x123456789abcdef0",
+      "cleanup_expected": "0x123456789abcdef0",
+      "runtime_calls_observed": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "original_instructions_executed": 6,
+      "cleanup_matches": true,
+      "rethrow_reached": true,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

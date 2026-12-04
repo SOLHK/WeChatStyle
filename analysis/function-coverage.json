@@ -33,7 +33,9 @@
       "source_symbol": "-[WCDFauxGlassView initWithFrame:]",
       "source_line": 6,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x000047f8",
@@ -46,7 +48,9 @@
       "source_symbol": "-[WCDFauxGlassView initWithFrame:] / colorWithDynamicProvider block",
       "source_line": 34,
       "mapping_kind": "semantic_block_reconstruction",
-      "evidence": "Dynamic tint provider: dark white 0.18/alpha 0.34; light white 1/alpha 0.46."
+      "evidence": "Dynamic tint provider: dark white 0.18/alpha 0.34; light white 1/alpha 0.46.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00004a78",
@@ -59,7 +63,9 @@
       "source_symbol": "-[WCDFauxGlassView layoutSubviews]",
       "source_line": 49,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x000054e0",
@@ -72,7 +78,9 @@
       "source_symbol": "-[WCDFauxGlassView traitCollectionDidChange:]",
       "source_line": 69,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005794",
@@ -85,7 +93,9 @@
       "source_symbol": "-[WCDFauxGlassView updateGlassAppearance]",
       "source_line": 75,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000593c",
@@ -100,7 +110,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 8
+      "declaration_line": 8,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000594c",
@@ -115,7 +127,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 8
+      "declaration_line": 8,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005960",
@@ -130,7 +144,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 9
+      "declaration_line": 9,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005970",
@@ -145,7 +161,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 9
+      "declaration_line": 9,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005984",
@@ -160,7 +178,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 10
+      "declaration_line": 10,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005994",
@@ -175,7 +195,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 10
+      "declaration_line": 10,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005b98",
@@ -190,7 +212,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 11
+      "declaration_line": 11,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005ba8",
@@ -205,7 +229,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 11
+      "declaration_line": 11,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005bb8",
@@ -220,7 +246,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 12
+      "declaration_line": 12,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005bc8",
@@ -235,7 +263,9 @@
       "mapping_kind": "compiler_generated_property_accessor",
       "evidence": "Original selector/type/ivar obtained directly from Objective-C runtime metadata. Compiler regenerates the accessor from the declared property.",
       "declaration_file": "WCDRecovered.h",
-      "declaration_line": 12
+      "declaration_line": 12,
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005bd8",
@@ -248,7 +278,9 @@
       "source_symbol": "-[WCDFauxGlassView .cxx_destruct] generated by ARC",
       "source_line": 4,
       "mapping_kind": "compiler_generated_arc_destructor",
-      "evidence": "Original destructor clears _borderLayer, _tintOverlay and _blurView; ARC generates destruction for the three strong object properties in WCDRecovered.h."
+      "evidence": "Original destructor clears _borderLayer, _tintOverlay and _blurView; ARC generates destruction for the three strong object properties in WCDRecovered.h.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005c2c",
@@ -261,7 +293,9 @@
       "source_symbol": "+[WCDNilTextShim shared]",
       "source_line": 90,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005c94",
@@ -274,7 +308,9 @@
       "source_symbol": "+[WCDNilTextShim shared] / dispatch_once block",
       "source_line": 93,
       "mapping_kind": "semantic_block_reconstruction",
-      "evidence": "Singleton allocation block; standard dispatch_once replaces its surrounding obfuscated dispatch wrappers."
+      "evidence": "Singleton allocation block; standard dispatch_once replaces its surrounding obfuscated dispatch wrappers.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005cc0",
@@ -287,7 +323,9 @@
       "source_symbol": "-[WCDNilTextShim text]",
       "source_line": 97,
       "mapping_kind": "objc_method_metadata_and_semantic_reconstruction",
-      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence."
+      "evidence": "Selector, type encoding and IMP recovered from runtime metadata; implementation reconstructed from original arm64 instructions and decompiler evidence.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00005cc8",
@@ -300,7 +338,9 @@
       "source_symbol": "WCD_5cc8",
       "source_line": 197,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00006ac8",
@@ -313,7 +353,9 @@
       "source_symbol": "WCD_6ac8",
       "source_line": 54,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00007964",
@@ -326,7 +368,9 @@
       "source_symbol": "WCD_7964",
       "source_line": 74,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00008014",
@@ -339,7 +383,9 @@
       "source_symbol": "WCD_8014",
       "source_line": 87,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00009f34",
@@ -352,7 +398,9 @@
       "source_symbol": "WCD_9f34",
       "source_line": 141,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000ab18",
@@ -365,7 +413,9 @@
       "source_symbol": "WCD_ab18",
       "source_line": 188,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000ab1c",
@@ -378,7 +428,9 @@
       "source_symbol": "WCD_ab1c",
       "source_line": 171,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000b548",
@@ -391,7 +443,9 @@
       "source_symbol": "WCD_b548",
       "source_line": 191,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000b5c0",
@@ -404,7 +458,9 @@
       "source_symbol": "WCD_b5c0",
       "source_line": 29,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000c29c",
@@ -417,7 +473,9 @@
       "source_symbol": "WCD_c29c",
       "source_line": 11,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000c2bc",
@@ -430,7 +488,9 @@
       "source_symbol": "WCD_c2bc",
       "source_line": 13,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000c860",
@@ -443,7 +503,9 @@
       "source_symbol": "WCD_c860",
       "source_line": 25,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000cac8",
@@ -456,7 +518,9 @@
       "source_symbol": "WCD_cac8",
       "source_line": 31,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000cb10",
@@ -469,7 +533,9 @@
       "source_symbol": "WCD_cb10",
       "source_line": 36,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000cd50",
@@ -482,7 +548,9 @@
       "source_symbol": "WCD_cd50",
       "source_line": 41,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d264",
@@ -495,7 +563,9 @@
       "source_symbol": "WCD_d264",
       "source_line": 53,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d2c8",
@@ -508,7 +578,9 @@
       "source_symbol": "WCD_d2c8",
       "source_line": 58,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d52c",
@@ -521,7 +593,9 @@
       "source_symbol": "WCD_d52c",
       "source_line": 63,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d574",
@@ -534,7 +608,9 @@
       "source_symbol": "WCD_d574",
       "source_line": 67,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d5bc",
@@ -547,7 +623,9 @@
       "source_symbol": "WCD_d5bc",
       "source_line": 71,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d604",
@@ -560,7 +638,9 @@
       "source_symbol": "WCD_d604",
       "source_line": 75,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d64c",
@@ -573,7 +653,9 @@
       "source_symbol": "WCD_d64c",
       "source_line": 79,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d694",
@@ -586,7 +668,9 @@
       "source_symbol": "WCD_d694",
       "source_line": 83,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000d720",
@@ -599,7 +683,9 @@
       "source_symbol": "WCD_d720",
       "source_line": 88,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000e0a0",
@@ -612,7 +698,9 @@
       "source_symbol": "WCD_e0a0",
       "source_line": 115,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000e73c",
@@ -625,7 +713,9 @@
       "source_symbol": "WCD_e73c",
       "source_line": 127,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000f674",
@@ -638,7 +728,9 @@
       "source_symbol": "WCD_f674",
       "source_line": 156,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0000fcdc",
@@ -651,7 +743,9 @@
       "source_symbol": "WCD_fcdc",
       "source_line": 171,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00010604",
@@ -664,7 +758,9 @@
       "source_symbol": "WCD_10604",
       "source_line": 181,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x000106ac",
@@ -677,7 +773,9 @@
       "source_symbol": "WCD_106ac",
       "source_line": 12,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00010db0",
@@ -690,7 +788,9 @@
       "source_symbol": "WCD_10db0",
       "source_line": 30,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00010fe8",
@@ -703,7 +803,9 @@
       "source_symbol": "WCD_10fe8",
       "source_line": 34,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00011234",
@@ -716,7 +818,9 @@
       "source_symbol": "WCD_11234",
       "source_line": 38,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00011454",
@@ -729,7 +833,9 @@
       "source_symbol": "WCD_11454",
       "source_line": 43,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001149c",
@@ -742,7 +848,9 @@
       "source_symbol": "WCD_1149c",
       "source_line": 47,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00011514",
@@ -755,7 +863,9 @@
       "source_symbol": "WCD_11514",
       "source_line": 54,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00011a40",
@@ -768,7 +878,9 @@
       "source_symbol": "WCD_11a40",
       "source_line": 91,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00013180",
@@ -781,7 +893,9 @@
       "source_symbol": "WCD_13180",
       "source_line": 68,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00013e94",
@@ -792,9 +906,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_13e94",
-      "source_line": 20,
+      "source_line": 83,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x000149b0",
@@ -807,7 +923,9 @@
       "source_symbol": "WCD_149b0",
       "source_line": 171,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - original exception cleanup restored"
     },
     {
       "address": "0x0001709c",
@@ -820,7 +938,9 @@
       "source_symbol": "WCD_1709c",
       "source_line": 153,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00017a5c",
@@ -831,9 +951,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_149b0 / button-frame performWithoutAnimation block",
-      "source_line": 197,
+      "source_line": 171,
       "mapping_kind": "semantic_block_reconstruction",
-      "evidence": "Calls saved original setFrame: IMP when available, otherwise sends setFrame:."
+      "evidence": "Calls saved original setFrame: IMP when available, otherwise sends setFrame:.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00017a94",
@@ -844,9 +966,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_149b0 / ARC-generated block copy helper",
-      "source_line": 197,
+      "source_line": 171,
       "mapping_kind": "compiler_generated_arc_capture",
-      "evidence": "Original helper retains object captured at block offset 0x20. ARC regenerates capture ownership for the reconstructed closures; no handwritten duplicate helper."
+      "evidence": "Original helper retains object captured at block offset 0x20. ARC regenerates capture ownership for the reconstructed closures; no handwritten duplicate helper.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00017a9c",
@@ -857,9 +981,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_149b0 / ARC-generated block dispose helper",
-      "source_line": 197,
+      "source_line": 171,
       "mapping_kind": "compiler_generated_arc_capture",
-      "evidence": "Original helper releases the object captured at block offset 0x20; opaque arithmetic around release is retained in assembly. ARC regenerates capture disposal."
+      "evidence": "Original helper releases the object captured at block offset 0x20; opaque arithmetic around release is retained in assembly. ARC regenerates capture disposal.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00017c84",
@@ -870,9 +996,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_149b0 / dictation-frame performWithoutAnimation block",
-      "source_line": 210,
+      "source_line": 171,
       "mapping_kind": "semantic_block_reconstruction",
-      "evidence": "Sets the captured dictation view frame. Copy/dispose ownership is generated by ARC."
+      "evidence": "Sets the captured dictation view frame. Copy/dispose ownership is generated by ARC.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00017c94",
@@ -885,7 +1013,9 @@
       "source_symbol": "WCD_17c94",
       "source_line": 137,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x000191f4",
@@ -896,9 +1026,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDLayout.m",
       "source_symbol": "WCD_d720 / performWithoutAnimation block",
-      "source_line": 103,
+      "source_line": 88,
       "mapping_kind": "semantic_block_reconstruction",
-      "evidence": "Calls WCDOrig_33a00 with captured receiver, selector and CGRect; source location is Layout although original address lies among Visual helpers."
+      "evidence": "Calls WCDOrig_33a00 with captured receiver, selector and CGRect; source location is Layout although original address lies among Visual helpers.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001940c",
@@ -909,9 +1041,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDVisual.m",
       "source_symbol": "WCD_1940c",
-      "source_line": 228,
+      "source_line": 233,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001a530",
@@ -924,7 +1058,9 @@
       "source_symbol": "WCD_1a530",
       "source_line": 205,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001dfe8",
@@ -937,7 +1073,9 @@
       "source_symbol": "WCD_1dfe8",
       "source_line": 188,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e080",
@@ -950,7 +1088,9 @@
       "source_symbol": "WCD_1e080",
       "source_line": 193,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e0f8",
@@ -963,7 +1103,9 @@
       "source_symbol": "WCD_1e0f8",
       "source_line": 199,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e304",
@@ -976,7 +1118,9 @@
       "source_symbol": "WCD_1e304",
       "source_line": 277,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e7ec",
@@ -989,7 +1133,9 @@
       "source_symbol": "WCD_1e7ec",
       "source_line": 291,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e818",
@@ -1002,7 +1148,9 @@
       "source_symbol": "WCD_1e818",
       "source_line": 295,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e83c",
@@ -1015,7 +1163,9 @@
       "source_symbol": "WCD_1e83c",
       "source_line": 296,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e860",
@@ -1028,7 +1178,9 @@
       "source_symbol": "WCD_1e860",
       "source_line": 297,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e888",
@@ -1041,7 +1193,9 @@
       "source_symbol": "WCD_1e888",
       "source_line": 298,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x0001e8b0",
@@ -1054,7 +1208,9 @@
       "source_symbol": "WCD_1e8b0",
       "source_line": 12,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - original exception cleanup restored"
     },
     {
       "address": "0x00021148",
@@ -1065,9 +1221,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDGeometry.m",
       "source_symbol": "WCD_21148",
-      "source_line": 72,
+      "source_line": 77,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00021340",
@@ -1078,9 +1236,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDGeometry.m",
       "source_symbol": "WCD_21340",
-      "source_line": 83,
+      "source_line": 88,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - original exception cleanup restored"
     },
     {
       "address": "0x00021c80",
@@ -1091,9 +1251,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDGeometry.m",
       "source_symbol": "WCD_21c80",
-      "source_line": 112,
+      "source_line": 123,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00021f6c",
@@ -1104,9 +1266,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDGeometry.m",
       "source_symbol": "WCD_21f6c",
-      "source_line": 121,
+      "source_line": 132,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00022c08",
@@ -1117,9 +1281,11 @@
       "confidence_scope": "function-to-source mapping and static evidence; not device behavior or original-source identity",
       "source_file": "WCDGeometry.m",
       "source_symbol": "WCD_22c08",
-      "source_line": 135,
+      "source_line": 146,
       "mapping_kind": "address_named_semantic_reconstruction",
-      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly."
+      "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00023470",
@@ -1138,7 +1304,9 @@
         "file": "WCDHooks.m",
         "symbol": "WCD_6ac8 / WCD_7964 / WCD_8014 / WCD_9f34, plus literal consumers in the other reconstructed files"
       },
-      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described"
+      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00023930",
@@ -1157,7 +1325,9 @@
         "file": "WCDFauxGlassView.m",
         "symbol": "+[WCDNilTextShim shared] / dispatch_once(&onceToken, ...)"
       },
-      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described"
+      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00023944",
@@ -1176,7 +1346,9 @@
         "file": "WCDFauxGlassView.m",
         "symbol": "+[WCDNilTextShim shared] / dispatch_once(&onceToken, ...)"
       },
-      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described"
+      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     },
     {
       "address": "0x00023ad8",
@@ -1195,7 +1367,10 @@
         "file": "assembly/arm64/functions/sub_23ad8.S",
         "symbol": "L_arm64_23ad8"
       },
-      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described"
+      "semantic_reconstruction_status": "exact helper machine code preserved in assembly; high-level replacement or omission explicitly described",
+      "audit_revision": "1.2.0-recovered2",
+      "audit_result": "reviewed - no additional confirmed semantic omission"
     }
-  ]
+  ],
+  "latest_audit": "docs/AUDIT-recovered2.md"
 }

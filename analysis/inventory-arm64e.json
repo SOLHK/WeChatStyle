@@ -4216,6 +4216,226 @@
   ],
   "stubs": [
     {
+      "address": 149184,
+      "name": "_CGRectEqualToRect"
+    },
+    {
+      "address": 149200,
+      "name": "_CGRectGetMaxX"
+    },
+    {
+      "address": 149216,
+      "name": "_CGRectGetMaxY"
+    },
+    {
+      "address": 149232,
+      "name": "_CGRectGetMidY"
+    },
+    {
+      "address": 149248,
+      "name": "_CGRectGetMinY"
+    },
+    {
+      "address": 149264,
+      "name": "_CGRectGetWidth"
+    },
+    {
+      "address": 149280,
+      "name": "_CGRectInset"
+    },
+    {
+      "address": 149296,
+      "name": "_CGRectIntersection"
+    },
+    {
+      "address": 149312,
+      "name": "_CGRectIsEmpty"
+    },
+    {
+      "address": 149328,
+      "name": "_CGRectIsNull"
+    },
+    {
+      "address": 149344,
+      "name": "_NSClassFromString"
+    },
+    {
+      "address": 149360,
+      "name": "_NSLog"
+    },
+    {
+      "address": 149376,
+      "name": "_NSSelectorFromString"
+    },
+    {
+      "address": 149392,
+      "name": "_NSStringFromClass"
+    },
+    {
+      "address": 149408,
+      "name": "__Unwind_Resume"
+    },
+    {
+      "address": 149424,
+      "name": "___stack_chk_fail"
+    },
+    {
+      "address": 149440,
+      "name": "_class_addMethod"
+    },
+    {
+      "address": 149456,
+      "name": "_class_getClassMethod"
+    },
+    {
+      "address": 149472,
+      "name": "_class_getInstanceMethod"
+    },
+    {
+      "address": 149488,
+      "name": "_dispatch_async"
+    },
+    {
+      "address": 149504,
+      "name": "_dispatch_once"
+    },
+    {
+      "address": 149520,
+      "name": "_dlsym"
+    },
+    {
+      "address": 149536,
+      "name": "_getprogname"
+    },
+    {
+      "address": 149552,
+      "name": "_memcmp"
+    },
+    {
+      "address": 149568,
+      "name": "_method_getArgumentType"
+    },
+    {
+      "address": 149584,
+      "name": "_method_getImplementation"
+    },
+    {
+      "address": 149600,
+      "name": "_method_getNumberOfArguments"
+    },
+    {
+      "address": 149616,
+      "name": "_method_getReturnType"
+    },
+    {
+      "address": 149632,
+      "name": "_method_getTypeEncoding"
+    },
+    {
+      "address": 149648,
+      "name": "_method_setImplementation"
+    },
+    {
+      "address": 149664,
+      "name": "_objc_alloc"
+    },
+    {
+      "address": 149680,
+      "name": "_objc_alloc_init"
+    },
+    {
+      "address": 149696,
+      "name": "_objc_autoreleasePoolPop"
+    },
+    {
+      "address": 149712,
+      "name": "_objc_autoreleasePoolPush"
+    },
+    {
+      "address": 149728,
+      "name": "_objc_autoreleaseReturnValue"
+    },
+    {
+      "address": 149744,
+      "name": "_objc_begin_catch"
+    },
+    {
+      "address": 149760,
+      "name": "_objc_end_catch"
+    },
+    {
+      "address": 149776,
+      "name": "_objc_enumerationMutation"
+    },
+    {
+      "address": 149792,
+      "name": "_objc_exception_rethrow"
+    },
+    {
+      "address": 149808,
+      "name": "_objc_msgSend"
+    },
+    {
+      "address": 149824,
+      "name": "_objc_msgSendSuper2"
+    },
+    {
+      "address": 149840,
+      "name": "_objc_opt_class"
+    },
+    {
+      "address": 149856,
+      "name": "_objc_opt_isKindOfClass"
+    },
+    {
+      "address": 149872,
+      "name": "_objc_opt_respondsToSelector"
+    },
+    {
+      "address": 149888,
+      "name": "_objc_release"
+    },
+    {
+      "address": 149904,
+      "name": "_objc_retain"
+    },
+    {
+      "address": 149920,
+      "name": "_objc_retainAutorelease"
+    },
+    {
+      "address": 149936,
+      "name": "_objc_retainAutoreleaseReturnValue"
+    },
+    {
+      "address": 149952,
+      "name": "_objc_retainAutoreleasedReturnValue"
+    },
+    {
+      "address": 149968,
+      "name": "_objc_storeStrong"
+    },
+    {
+      "address": 149984,
+      "name": "_objc_terminate"
+    },
+    {
+      "address": 150000,
+      "name": "_objc_unsafeClaimAutoreleasedReturnValue"
+    },
+    {
+      "address": 150016,
+      "name": "_object_getClass"
+    },
+    {
+      "address": 150032,
+      "name": "_sel_registerName"
+    },
+    {
+      "address": 150048,
+      "name": "_strcmp"
+    },
+    {
       "address": 150080,
       "name": "objc_msgSend$CGColor"
     },
@@ -5778,6 +5998,61 @@
     "0x25820": "objc_msgSend$window",
     "0x25840": "objc_msgSend$windowLevel",
     "0x25860": "objc_msgSend$windowScene",
-    "0x25880": "objc_msgSend$windows"
+    "0x25880": "objc_msgSend$windows",
+    "0x246c0": "_CGRectEqualToRect",
+    "0x246d0": "_CGRectGetMaxX",
+    "0x246e0": "_CGRectGetMaxY",
+    "0x246f0": "_CGRectGetMidY",
+    "0x24700": "_CGRectGetMinY",
+    "0x24710": "_CGRectGetWidth",
+    "0x24720": "_CGRectInset",
+    "0x24730": "_CGRectIntersection",
+    "0x24740": "_CGRectIsEmpty",
+    "0x24750": "_CGRectIsNull",
+    "0x24760": "_NSClassFromString",
+    "0x24770": "_NSLog",
+    "0x24780": "_NSSelectorFromString",
+    "0x24790": "_NSStringFromClass",
+    "0x247a0": "__Unwind_Resume",
+    "0x247b0": "___stack_chk_fail",
+    "0x247c0": "_class_addMethod",
+    "0x247d0": "_class_getClassMethod",
+    "0x247e0": "_class_getInstanceMethod",
+    "0x247f0": "_dispatch_async",
+    "0x24800": "_dispatch_once",
+    "0x24810": "_dlsym",
+    "0x24820": "_getprogname",
+    "0x24830": "_memcmp",
+    "0x24840": "_method_getArgumentType",
+    "0x24850": "_method_getImplementation",
+    "0x24860": "_method_getNumberOfArguments",
+    "0x24870": "_method_getReturnType",
+    "0x24880": "_method_getTypeEncoding",
+    "0x24890": "_method_setImplementation",
+    "0x248a0": "_objc_alloc",
+    "0x248b0": "_objc_alloc_init",
+    "0x248c0": "_objc_autoreleasePoolPop",
+    "0x248d0": "_objc_autoreleasePoolPush",
+    "0x248e0": "_objc_autoreleaseReturnValue",
+    "0x248f0": "_objc_begin_catch",
+    "0x24900": "_objc_end_catch",
+    "0x24910": "_objc_enumerationMutation",
+    "0x24920": "_objc_exception_rethrow",
+    "0x24930": "_objc_msgSend",
+    "0x24940": "_objc_msgSendSuper2",
+    "0x24950": "_objc_opt_class",
+    "0x24960": "_objc_opt_isKindOfClass",
+    "0x24970": "_objc_opt_respondsToSelector",
+    "0x24980": "_objc_release",
+    "0x24990": "_objc_retain",
+    "0x249a0": "_objc_retainAutorelease",
+    "0x249b0": "_objc_retainAutoreleaseReturnValue",
+    "0x249c0": "_objc_retainAutoreleasedReturnValue",
+    "0x249d0": "_objc_storeStrong",
+    "0x249e0": "_objc_terminate",
+    "0x249f0": "_objc_unsafeClaimAutoreleasedReturnValue",
+    "0x24a00": "_object_getClass",
+    "0x24a10": "_sel_registerName",
+    "0x24a20": "_strcmp"
   }
 }

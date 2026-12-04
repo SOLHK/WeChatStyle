@@ -17,7 +17,7 @@
       "fat_offset": 245760,
       "slice_size": 223680,
       "functions": 88,
-      "instruction_bytes": 136480,
+      "instruction_bytes": 137360,
       "objc_methods": 17
     }
   ],
@@ -1474,8 +1474,9 @@
     {
       "offset": 394944,
       "size": 880,
-      "path": "data/000606c0_arm64e___TEXT___auth_stubs.hex",
-      "format": "hex"
+      "path": "arm64e/__auth_stubs.S",
+      "format": "aarch64",
+      "virtual_address": 149184
     },
     {
       "offset": 395824,

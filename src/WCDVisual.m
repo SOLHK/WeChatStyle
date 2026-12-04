@@ -186,38 +186,43 @@ void WCD_149b0(UIView *view) {
     }
     if (!buttons.count) return;
     WCDFrameGuard = YES;
-    CGFloat right = CGRectGetWidth(container.bounds) - 38.0 - 4.0;
-    for (UIButton *button in buttons) {
-        CGRect frame = button.frame;
-        right = floor(right - frame.size.width);
-        CGRect placed = CGRectMake(containerFrame.origin.x + right,
-                                   floor((bounds.size.height - frame.size.height) * 0.5),
-                                   frame.size.width, frame.size.height);
-        if (!CGRectEqualToRect(frame, placed)) {
-            [UIView performWithoutAnimation:^{
-                if (WCDOrig_33a00) ((void (*)(id, SEL, CGRect))WCDOrig_33a00)(button, @selector(setFrame:), placed);
-                else button.frame = placed;
-            }];
+    @try {
+        CGFloat right = CGRectGetWidth(container.bounds) - 38.0 - 4.0;
+        for (UIButton *button in buttons) {
+            CGRect frame = button.frame;
+            right = floor(right - frame.size.width);
+            CGRect placed = CGRectMake(containerFrame.origin.x + right,
+                                       floor((bounds.size.height - frame.size.height) * 0.5),
+                                       frame.size.width, frame.size.height);
+            if (!CGRectEqualToRect(frame, placed)) {
+                [UIView performWithoutAnimation:^{
+                    if (WCDOrig_33a00) ((void (*)(id, SEL, CGRect))WCDOrig_33a00)(button, @selector(setFrame:), placed);
+                    else button.frame = placed;
+                }];
+            }
+            if (buttons.count != 1 || view.subviews.lastObject != button) [view bringSubviewToFront:button];
+            right -= 4.0;
         }
-        if (buttons.count != 1 || view.subviews.lastObject != button) [view bringSubviewToFront:button];
-        right -= 4.0;
-    }
-    if (dictation && !dictation.hidden && dictation.alpha >= 0.01) {
-        CGRect frame = dictation.frame;
-        right = floor(right - frame.size.width);
-        if (fabs(frame.origin.x - right) > 0.5) {
-            frame.origin.x = right;
-            [UIView performWithoutAnimation:^{ dictation.frame = frame; }];
+        if (dictation && !dictation.hidden && dictation.alpha >= 0.01) {
+            CGRect frame = dictation.frame;
+            right = floor(right - frame.size.width);
+            if (fabs(frame.origin.x - right) > 0.5) {
+                frame.origin.x = right;
+                [UIView performWithoutAnimation:^{ dictation.frame = frame; }];
+            }
+            right -= 4.0;
         }
-        right -= 4.0;
-    }
-    if (text) {
-        CGRect frame = text.frame;
-        CGFloat availableWidth = right - frame.origin.x - 2.0;
-        if (availableWidth > 60.0 && availableWidth < frame.size.width) {
-            frame.size.width = floor(availableWidth);
-            text.frame = frame;
+        if (text) {
+            CGRect frame = text.frame;
+            CGFloat availableWidth = right - frame.origin.x - 2.0;
+            if (availableWidth > 60.0 && availableWidth < frame.size.width) {
+                frame.size.width = floor(availableWidth);
+                text.frame = frame;
+            }
         }
+    } @catch (id exception) {
+        WCDFrameGuard = NO;
+        @throw;
     }
     WCDFrameGuard = NO;
 }

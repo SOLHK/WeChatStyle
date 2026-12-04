@@ -13,56 +13,61 @@ CGFloat WCD_1e8b0(NSInteger orientation, CGFloat original) {
     if (!NSThread.isMainThread || WCDStatusBarGuard ||
         UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return original;
     WCDStatusBarGuard = YES;
-    UIViewController *controller = WCDCurrentController;
-    UIWindow *window = controller.viewIfLoaded.window;
-    // This flag is written at runtime by 0x9f34. It must not be constant-folded
-    // using the encoded false byte in the original on-disk __data section.
-    if (!window && WCDFlag_2c7e0) {
-        id candidate = ((id (*)(id, SEL))objc_msgSend)(WCDClass_33aa0, NSSelectorFromString(@"mainWindow"));
-        if ([candidate isKindOfClass:UIWindow.class] && !((UIWindow *)candidate).hidden) window = candidate;
-    }
-    if (!window) {
-        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-            if (![scene isKindOfClass:UIWindowScene.class] ||
-                scene.activationState != UISceneActivationStateForegroundActive) continue;
-            for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-                if (candidate.isKeyWindow && !candidate.hidden && candidate.windowLevel == UIWindowLevelNormal) {
-                    window = candidate;
-                    break;
-                }
-            }
-            if (window) break;
+    @try {
+        UIViewController *controller = WCDCurrentController;
+        UIWindow *window = controller.viewIfLoaded.window;
+        // This flag is written at runtime by 0x9f34. It must not be constant-folded
+        // using the encoded false byte in the original on-disk __data section.
+        if (!window && WCDFlag_2c7e0) {
+            id candidate = ((id (*)(id, SEL))objc_msgSend)(WCDClass_33aa0, NSSelectorFromString(@"mainWindow"));
+            if ([candidate isKindOfClass:UIWindow.class] && !((UIWindow *)candidate).hidden) window = candidate;
         }
-    }
-    if (window && UIInterfaceOrientationIsPortrait(window.windowScene.interfaceOrientation) &&
-        !controller.prefersStatusBarHidden) {
-        UIStatusBarManager *manager = window.windowScene.statusBarManager;
-        if (manager && (!manager.statusBarHidden || WCD_21148(controller))) {
-            UIView *navigationView = controller.navigationController.viewIfLoaded;
-            BOOL atWindowTop = YES;
-            if (navigationView.window == window) {
-                CGRect navigationFrame = [navigationView convertRect:navigationView.bounds toView:window];
-                atWindowTop = fabs(CGRectGetMinY(navigationFrame) - CGRectGetMinY(window.bounds)) <=
-                              1.0 / window.screen.scale;
-            }
-            if (atWindowTop && (orientation == UIInterfaceOrientationUnknown ||
-                                orientation == window.windowScene.interfaceOrientation)) {
-                CGFloat statusHeight = 0;
-                if (!manager.statusBarHidden && !CGRectIsEmpty(manager.statusBarFrame)) {
-                    CGRect converted = [window convertRect:manager.statusBarFrame
-                                      fromCoordinateSpace:window.windowScene.coordinateSpace];
-                    CGRect intersection = CGRectIntersection(converted, window.bounds);
-                    if (!CGRectIsNull(intersection) && !CGRectIsEmpty(intersection)) {
-                        statusHeight = CGRectGetMaxY(intersection) - CGRectGetMinY(window.bounds);
+        if (!window) {
+            for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+                if (![scene isKindOfClass:UIWindowScene.class] ||
+                    scene.activationState != UISceneActivationStateForegroundActive) continue;
+                for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
+                    if (candidate.isKeyWindow && !candidate.hidden && candidate.windowLevel == UIWindowLevelNormal) {
+                        window = candidate;
+                        break;
                     }
                 }
-                CGFloat safeTop = window.safeAreaInsets.top;
-                if (isfinite(original) && original >= 0) {
-                    if (isfinite(safeTop) && safeTop > original) original = safeTop;
-                    if (isfinite(statusHeight) && statusHeight > original) original = statusHeight;
+                if (window) break;
+            }
+        }
+        if (window && UIInterfaceOrientationIsPortrait(window.windowScene.interfaceOrientation) &&
+            !controller.prefersStatusBarHidden) {
+            UIStatusBarManager *manager = window.windowScene.statusBarManager;
+            if (manager && (!manager.statusBarHidden || WCD_21148(controller))) {
+                UIView *navigationView = controller.navigationController.viewIfLoaded;
+                BOOL atWindowTop = YES;
+                if (navigationView.window == window) {
+                    CGRect navigationFrame = [navigationView convertRect:navigationView.bounds toView:window];
+                    atWindowTop = fabs(CGRectGetMinY(navigationFrame) - CGRectGetMinY(window.bounds)) <=
+                                  1.0 / window.screen.scale;
+                }
+                if (atWindowTop && (orientation == UIInterfaceOrientationUnknown ||
+                                    orientation == window.windowScene.interfaceOrientation)) {
+                    CGFloat statusHeight = 0;
+                    if (!manager.statusBarHidden && !CGRectIsEmpty(manager.statusBarFrame)) {
+                        CGRect converted = [window convertRect:manager.statusBarFrame
+                                          fromCoordinateSpace:window.windowScene.coordinateSpace];
+                        CGRect intersection = CGRectIntersection(converted, window.bounds);
+                        if (!CGRectIsNull(intersection) && !CGRectIsEmpty(intersection)) {
+                            statusHeight = CGRectGetMaxY(intersection) - CGRectGetMinY(window.bounds);
+                        }
+                    }
+                    CGFloat safeTop = window.safeAreaInsets.top;
+                    if (isfinite(original) && original >= 0) {
+                        if (isfinite(safeTop) && safeTop > original) original = safeTop;
+                        if (isfinite(statusHeight) && statusHeight > original) original = statusHeight;
+                    }
                 }
             }
         }
+    } @catch (id exception) {
+        WCDStatusBarGuard = NO;
+        @throw;
     }
     WCDStatusBarGuard = NO;
     return original;
@@ -85,24 +90,30 @@ CGFloat WCD_21340(id receiver, SEL selector, IMP original, BOOL useStatusBar) {
     if (!NSThread.isMainThread) return invoke(receiver, selector);
     UIViewController *previous = WCDCurrentController;
     WCDCurrentController = receiver;
-    CGFloat result = invoke(receiver, selector);
-    if (useStatusBar) {
-        result = WCD_1e8b0(UIInterfaceOrientationUnknown, result);
-    } else {
-        UIViewController *controller = receiver;
-        if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
-            (controller.edgesForExtendedLayout & UIRectEdgeTop)) {
-            UINavigationBar *bar = WCD_21148(controller);
-            if (bar && (bar.translucent || controller.extendedLayoutIncludesOpaqueBars)) {
-                UIView *view = controller.viewIfLoaded;
-                CGRect converted = [bar convertRect:bar.bounds toView:view];
-                CGRect overlap = CGRectIntersection(converted, view.bounds);
-                if (!CGRectIsEmpty(overlap)) {
-                    result = WCD_21c80(result, CGRectGetMinY(overlap), CGRectGetMaxY(overlap),
-                                     CGRectGetMinY(view.bounds), CGRectGetMaxY(view.bounds));
+    CGFloat result;
+    @try {
+        result = invoke(receiver, selector);
+        if (useStatusBar) {
+            result = WCD_1e8b0(UIInterfaceOrientationUnknown, result);
+        } else {
+            UIViewController *controller = receiver;
+            if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+                (controller.edgesForExtendedLayout & UIRectEdgeTop)) {
+                UINavigationBar *bar = WCD_21148(controller);
+                if (bar && (bar.translucent || controller.extendedLayoutIncludesOpaqueBars)) {
+                    UIView *view = controller.viewIfLoaded;
+                    CGRect converted = [bar convertRect:bar.bounds toView:view];
+                    CGRect overlap = CGRectIntersection(converted, view.bounds);
+                    if (!CGRectIsEmpty(overlap)) {
+                        result = WCD_21c80(result, CGRectGetMinY(converted), CGRectGetMaxY(converted),
+                                         CGRectGetMinY(view.bounds), CGRectGetMaxY(view.bounds));
+                    }
                 }
             }
         }
+    } @catch (id exception) {
+        WCDCurrentController = previous;
+        @throw;
     }
     WCDCurrentController = previous;
     return result;
