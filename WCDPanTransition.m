@@ -203,6 +203,22 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     CGAffineTransform fromTransform = from.transform, toTransform = to.transform;
     CGRect originalFrame = to.frame;
     CGRect frame = [context finalFrameForViewController:self.destination];
+    BOOL moments = [NSStringFromClass(self.source.class) isEqualToString:@"WCTimeLineViewController"];
+    BOOL fromWasHidden = moments && from.hidden;
+    UIView *snapshot = nil;
+    if (moments && !fromWasHidden && from.window) {
+        // Moments lays out its cover and avatar in window coordinates while scrolling.
+        // Move only the captured viewport so that layout never sees a translated root.
+        snapshot = [from snapshotViewAfterScreenUpdates:NO];
+    }
+    if (snapshot) {
+        snapshot.frame = [from convertRect:from.bounds toView:container];
+        snapshot.clipsToBounds = YES;
+        snapshot.userInteractionEnabled = NO;
+        snapshot.accessibilityElementsHidden = YES;
+    }
+    BOOL clipLiveMoments = moments && !snapshot;
+    BOOL fromClippedToBounds = clipLiveMoments && from.clipsToBounds;
     BOOL positioned = !CGRectIsEmpty(frame) && CGAffineTransformIsIdentity(toTransform);
     if (positioned) to.frame = frame;
     BOOL inserted = to.superview != container;
@@ -215,20 +231,36 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     }
     if (from.superview == container) [container insertSubview:to belowSubview:from];
     else [container insertSubview:to atIndex:background ? 1 : 0];
+    if (snapshot) {
+        if (from.superview == container) [container insertSubview:snapshot aboveSubview:from];
+        else [container addSubview:snapshot];
+        from.hidden = YES;
+    } else if (clipLiveMoments) {
+        from.clipsToBounds = YES;
+    }
+    UIView *movingView = snapshot ?: from;
+    CGAffineTransform movingTransform = snapshot ? snapshot.transform : fromTransform;
     CGFloat travel = CGRectGetWidth(container.bounds) * self.direction;
     to.transform = CGAffineTransformTranslate(toTransform, -travel * 0.28, 0);
     [UIView animateWithDuration:[self transitionDuration:context] delay:0
                         options:UIViewAnimationOptionCurveLinear | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
-        from.transform = CGAffineTransformTranslate(fromTransform, travel, 0);
+        movingView.transform = CGAffineTransformTranslate(movingTransform, travel, 0);
         to.transform = toTransform;
     } completion:^(__unused BOOL finished) {
         BOOL cancelled = context.transitionWasCancelled;
         if (cancelled && inserted) [to removeFromSuperview];
+        if (cancelled) {
+            if (snapshot) from.hidden = fromWasHidden;
+            else if (clipLiveMoments) from.transform = fromTransform;
+        }
+        [snapshot removeFromSuperview];
         [background removeFromSuperview];
         [context completeTransition:!cancelled];
         from.transform = fromTransform;
         to.transform = toTransform;
+        if (snapshot && !cancelled) from.hidden = fromWasHidden;
+        if (clipLiveMoments) from.clipsToBounds = fromClippedToBounds;
         if (cancelled && positioned) to.frame = originalFrame;
         [self complete];
     }];

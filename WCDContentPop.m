@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
 #import "RuntimeHook.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
@@ -8,6 +9,9 @@ static NSString *const WCDContentPopPreference = @"im.mjh.wcduostyle.contentPopE
 static IMP WCDOriginalViewDidAppear;
 static IMP WCDOriginalNavigationDidLayout;
 static IMP WCDOriginalWAPush;
+static IMP WCDOriginalSearchDidAppear;
+static IMP WCDOriginalWASetTitle;
+static IMP WCDOriginalChatBotReceiveTouch;
 static char WCDContentPopStateKey, WCDPendingTransitionKey;
 static char WCDWASearchSnapshotKey;
 static __weak UIViewController *WCDLastAppearedController;
@@ -27,6 +31,7 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic, strong) UIViewPropertyAnimator *previewAnimator;
 @property (nonatomic) CGAffineTransform previewOrigin;
 @property (nonatomic) CGFloat fallbackReleaseWidth;
+@property (nonatomic) SEL hostDismissAction;
 @property (nonatomic) BOOL enabledByPlugin;
 @property (nonatomic) BOOL nativeBegan;
 @property (nonatomic) BOOL expandedContentPage;
@@ -64,6 +69,49 @@ static BOOL WCDCanDismissModal(UIViewController *modal) {
     return style == UIModalPresentationPageSheet || style == UIModalPresentationFormSheet;
 }
 
+static id WCDContentPopHostObject(id object, const char *name) {
+    SEL selector = sel_registerName(name);
+    Method method = class_getInstanceMethod(object_getClass(object), selector);
+    return WCDMethodMatches(method, @encode(id), 2, NULL) ?
+        ((id (*)(id, SEL))method_getImplementation(method))(object, selector) : nil;
+}
+
+static BOOL WCDContentPopHostFlag(id object, const char *name) {
+    SEL selector = sel_registerName(name);
+    Method method = class_getInstanceMethod(object_getClass(object), selector);
+    return WCDMethodMatches(method, @encode(BOOL), 2, NULL) &&
+        ((BOOL (*)(id, SEL))method_getImplementation(method))(object, selector);
+}
+
+static BOOL WCDIsShopTitle(NSString *title) {
+    return [title isKindOfClass:NSString.class] &&
+        ([title isEqualToString:@"小店与卡包"] || [title isEqualToString:@"小店與卡包"]);
+}
+
+static SEL WCDHostRootDismissAction(UINavigationController *nav, UIViewController *page) {
+    NSString *name = NSStringFromClass(page.class);
+    BOOL search = [name isEqualToString:@"FTSHomeViewController"];
+    BOOL shop = [name isEqualToString:@"WAWebViewController"];
+    if ((!search && !shop) || nav.viewControllers.count > 1) return NULL;
+    UIViewController *owner = nav ?: page;
+    if (owner.modalInPresentation || page.modalInPresentation) return NULL;
+    UIViewController *presenter = owner.presentingViewController;
+    SEL action = NULL;
+    if (search && (presenter || WCDContentPopHostFlag(page, "shouldUseDuoSplitDismissTransition"))) {
+        action = sel_registerName("disMissMySelf:");
+    } else if (shop && presenter &&
+               WCDIsWAContentPopPage(nav, page) && !WCDContentPopHostFlag(page, "isRunningInViewEmbeddedMode") &&
+               !WCDContentPopHostFlag(page, "isInterceptingInteractivePopBack") &&
+               !WCDContentPopHostObject(page, "navBackAlertModel")) {
+        NSString *nativeTitle = WCDContentPopHostObject(WCDContentPopHostObject(page, "m_navBarProperties"), "navTitle");
+        if (WCDIsShopTitle(page.navigationItem.title) || WCDIsShopTitle(nativeTitle) || WCDIsShopTitle(page.title)) {
+            action = sel_registerName("DismissMyWebViewAnimated:");
+        }
+    }
+    return action && WCDMethodMatches(class_getInstanceMethod(page.class, action), @encode(void), 3, @encode(BOOL)) ?
+        action : NULL;
+}
+
 static BOOL WCDIsWASearchPage(UINavigationController *nav, UIViewController *page) {
     return WCDIsWAContentPopPage(nav, page) && [NSStringFromClass(page.class) isEqualToString:@"WCWebSearchViewControllerNewH5"];
 }
@@ -71,7 +119,8 @@ static BOOL WCDIsWASearchPage(UINavigationController *nav, UIViewController *pag
 static BOOL WCDIsExpandedContentPage(UINavigationController *nav, UIViewController *page) {
     NSString *name = NSStringFromClass(page.class);
     if (WCDIsWAContentPopPage(nav, page)) return !WCDIsWASearchPage(nav, page);
-    return [name isEqualToString:@"ContactInfoViewController"] ||
+    return [name isEqualToString:@"FTSHomeViewController"] ||
+        [name isEqualToString:@"ContactInfoViewController"] ||
         [name isEqualToString:@"WCTimeLineViewController"] ||
         [name isEqualToString:@"ChatBoxSessionListViewController"] ||
         [name isEqualToString:@"ChatRoomListViewController"] ||
@@ -143,7 +192,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     UINavigationController *nav = self.navigation;
     UIGestureRecognizer *edge = nav.interactivePopGestureRecognizer;
     UIGestureRecognizer *content = nil;
-    if (@available(iOS 26.0, *)) content = nav.interactiveContentPopGestureRecognizer;
+    if (@available(iOS 26.0, *)) {
+        if (nav.viewControllers.count > 1) content = nav.interactiveContentPopGestureRecognizer;
+    }
     if (content == edge) content = nil;
     UIView *gestureView = nav.viewIfLoaded ?: page.viewIfLoaded;
     if (self.page == page && self.fallback.view == gestureView && self.contentRecognizer == content) return;
@@ -171,7 +222,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
            nav ? NSStringFromClass(nav.class) : @"none", NSStringFromClass(page.class),
            (unsigned long)nav.viewControllers.count,
            content ? (content.enabled ? @"enabled" : @"disabled") : @"unavailable",
-           self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview"));
+           self.hostDismissAction ? @"host-dismiss" : (self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview")));
 }
 
 - (BOOL)canReturnFrom:(UIViewController *)page {
@@ -181,7 +232,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         page.transitionCoordinator || nav.transitionCoordinator) return NO;
     if (nav && (nav.visibleViewController != page || nav.topViewController != page)) return NO;
     if (self.modal) {
-        if (!WCDCanDismissModal(self.modal)) return NO;
+        if (self.hostDismissAction) {
+            if (WCDHostRootDismissAction(nav, page) != self.hostDismissAction) return NO;
+        } else if (!WCDCanDismissModal(self.modal)) return NO;
         UIPresentationController *presentation = self.modal.presentationController;
         id<UIAdaptivePresentationControllerDelegate> delegate = presentation.delegate;
         return ![delegate respondsToSelector:@selector(presentationControllerShouldDismiss:)] ||
@@ -301,6 +354,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 // Move the visible surface during the pan and commit their actual return once.
 - (void)beginPreview {
     UIView *view = self.modal ? self.modal.presentationController.presentedView : self.page.viewIfLoaded;
+    if (!view && self.hostDismissAction) view = self.modal.viewIfLoaded ?: self.page.viewIfLoaded;
     self.previewView = view;
     self.previewOrigin = view.transform;
     NSArray<UIViewController *> *stack = self.navigation.viewControllers;
@@ -327,6 +381,16 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
             [view.superview insertSubview:snapshot belowSubview:view];
             self.previousSnapshot = snapshot;
         }
+    } else if (self.hostDismissAction && view.superview) {
+        UIView *presenter = self.modal.presentingViewController.viewIfLoaded;
+        if (!presenter.window) {
+            UIView *backdrop = [[UIView alloc] initWithFrame:view.frame];
+            backdrop.backgroundColor = UIColor.systemBackgroundColor;
+            backdrop.userInteractionEnabled = NO;
+            backdrop.accessibilityElementsHidden = YES;
+            [view.superview insertSubview:backdrop belowSubview:view];
+            self.previousSnapshot = backdrop;
+        }
     }
 }
 
@@ -346,7 +410,11 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         BOOL commit = position == UIViewAnimatingPositionEnd && finish && [self canReturnFrom:page] && !self.nativeBegan;
         [UIView performWithoutAnimation:^{
             if (commit) {
-                if (modal) [modal dismissViewControllerAnimated:NO completion:nil];
+                SEL action = self.hostDismissAction;
+                if (action) {
+                    [self clearPreview];
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(page, action, NO);
+                } else if (modal) [modal dismissViewControllerAnimated:NO completion:nil];
                 else [self.navigation popViewControllerAnimated:NO];
             }
             if (self.webSearch) {
@@ -412,7 +480,8 @@ static void WCDRefreshContentPop(UIViewController *controller) {
     if (!top.viewIfLoaded.window || (nav && nav.visibleViewController != top)) return;
     if (!WCDIsHostController(top) && !WCDIsHostController(nav)) return;
 
-    UIViewController *modal = (!nav || nav.viewControllers.count == 1) && WCDCanDismissModal(owner) ? owner : nil;
+    SEL hostDismissAction = WCDHostRootDismissAction(nav, top);
+    UIViewController *modal = hostDismissAction || ((!nav || nav.viewControllers.count == 1) && WCDCanDismissModal(owner)) ? owner : nil;
     WCDContentPopState *state = objc_getAssociatedObject(owner, &WCDContentPopStateKey);
     if (state.drag) return;
     if (!modal && nav.viewControllers.count < 2) {
@@ -426,6 +495,7 @@ static void WCDRefreshContentPop(UIViewController *controller) {
         [WCDContentPopStates addObject:state];
     }
     state.modal = modal;
+    state.hostDismissAction = hostDismissAction;
     [state updatePage:top];
 }
 
@@ -462,7 +532,8 @@ static void WCDContentPopNavigationDidLayout(UINavigationController *navigation,
     // navigation controller only when its visible page needs a new binding.
     UIViewController *top = navigation.topViewController;
     WCDContentPopState *state = objc_getAssociatedObject(navigation, &WCDContentPopStateKey);
-    if (!top || state.drag || state.page == top || (!state && navigation.viewControllers.count < 2 && !WCDCanDismissModal(navigation))) return;
+    if (!top || state.drag || state.page == top ||
+        (!state && navigation.viewControllers.count < 2 && !WCDCanDismissModal(navigation) && !WCDHostRootDismissAction(navigation, top))) return;
     id<UIViewControllerTransitionCoordinator> transition = navigation.transitionCoordinator;
     if (transition) {
         if (objc_getAssociatedObject(navigation, &WCDPendingTransitionKey) == transition) return;
@@ -489,6 +560,40 @@ static void WCDContentPopWAPush(UINavigationController *navigation, SEL selector
     ((void (*)(id, SEL, id, BOOL, id))WCDOriginalWAPush)(navigation, selector, page, animated, completion);
 }
 
+static void WCDContentPopSearchDidAppear(UIViewController *page, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalSearchDidAppear)(page, selector, animated);
+    WCDLastAppearedController = page;
+    WCDRefreshContentPop(page);
+}
+
+static void WCDContentPopWASetTitle(UIViewController *page, SEL selector, NSString *title) {
+    ((void (*)(id, SEL, id))WCDOriginalWASetTitle)(page, selector, title);
+    if (WCDIsShopTitle(title) && page.viewIfLoaded.window) WCDRefreshContentPop(page);
+}
+
+static BOOL WCDChatBotReceiveTouch(UIViewController *page, SEL selector, UITouch *touch, id handler) {
+    if (((BOOL (*)(id, SEL, id, id))WCDOriginalChatBotReceiveTouch)(page, selector, touch, handler)) return YES;
+    if (!WCDContentPopEnabled() || handler != WCDContentPopHostObject(page, "rightPanPopGestureHandler")) return NO;
+    UIGestureRecognizer *pan = WCDContentPopHostObject(handler, "panGesture");
+    UIView *content = page.viewIfLoaded;
+    if (!pan.enabled || pan.view != content || !content.window || ![touch.view isDescendantOfView:content] ||
+        page.presentedViewController || page.isBeingDismissed || page.isMovingFromParentViewController ||
+        page.transitionCoordinator) return NO;
+    for (UIView *view = touch.view; view && view != content; view = view.superview) {
+        if ([view isKindOfClass:UIControl.class] ||
+            ([view isKindOfClass:UITextView.class] && ((UITextView *)view).isFirstResponder) ||
+            ([view isKindOfClass:UIScrollView.class] && WCDScrollCanGoBack((UIScrollView *)view))) return NO;
+    }
+    SEL allow = sel_registerName("shouldAllowPanGestureAtLocation:forHandler:");
+    Method method = class_getInstanceMethod(page.class, allow);
+    if (!WCDMethodMatches(method, @encode(BOOL), 4, NULL)) return NO;
+    char locationType[32], handlerType[8];
+    method_getArgumentType(method, 2, locationType, sizeof(locationType));
+    method_getArgumentType(method, 3, handlerType, sizeof(handlerType));
+    return !strcmp(locationType, @encode(CGPoint)) && !strcmp(handlerType, @encode(id)) &&
+        ((BOOL (*)(id, SEL, CGPoint, id))method_getImplementation(method))(page, allow, [touch locationInView:content], handler);
+}
+
 unsigned WCDInstallContentPopHooks(void) {
     if (@available(iOS 26.0, *)) {
         unsigned installed = WCDInstallPanTransitionHooks();
@@ -500,6 +605,24 @@ unsigned WCDInstallContentPopHooks(void) {
         installed += WCDInstallMethod(UINavigationController.class, @selector(viewDidLayoutSubviews),
                                       (IMP)WCDContentPopNavigationDidLayout, &WCDOriginalNavigationDidLayout,
                                       @encode(void), 2, NULL);
+        installed += WCDInstallMethod(NSClassFromString(@"FTSHomeViewController"), @selector(viewDidAppear:),
+                                      (IMP)WCDContentPopSearchDidAppear, &WCDOriginalSearchDidAppear,
+                                      @encode(void), 3, @encode(BOOL));
+        installed += WCDInstallMethod(NSClassFromString(@"WAWebViewController"), sel_registerName("setNavTitle:"),
+                                      (IMP)WCDContentPopWASetTitle, &WCDOriginalWASetTitle,
+                                      @encode(void), 3, @encode(id));
+        Class chatbot = NSClassFromString(@"ChatBotFlutterVoIPViewController");
+        SEL receive = sel_registerName("shouldMiniInteractiveTransitionReceiveTouch:PanGesture:");
+        Method receiveMethod = class_getInstanceMethod(chatbot, receive);
+        if (WCDMethodMatches(receiveMethod, @encode(BOOL), 4, NULL)) {
+            char touchType[8], handlerType[8];
+            method_getArgumentType(receiveMethod, 2, touchType, sizeof(touchType));
+            method_getArgumentType(receiveMethod, 3, handlerType, sizeof(handlerType));
+            if (!strcmp(touchType, @encode(id)) && !strcmp(handlerType, @encode(id))) {
+                installed += WCDInstallMethod(chatbot, receive, (IMP)WCDChatBotReceiveTouch,
+                                              &WCDOriginalChatBotReceiveTouch, @encode(BOOL), 4, NULL);
+            }
+        }
         Class web = NSClassFromString(@"WAUINavigationController");
         SEL push = sel_registerName("PushViewController:animated:completion:");
         Method method = class_getInstanceMethod(web, push);
