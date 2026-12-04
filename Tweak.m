@@ -44,7 +44,8 @@ static SEL WCDContentViewsSelector;
 static IMP WCDOriginalFallbackLayout;
 static IMP WCDOriginalGlassFactory;
 static IMP WCDOriginalFlutterSetupNavBar, WCDOriginalFlutterHideNav, WCDOriginalFlutterShowNav, WCDOriginalFlutterSetImage;
-static IMP WCDOriginalFlutterLayout;
+static IMP WCDOriginalFlutterLayout, WCDOriginalFlutterWillDisappear, WCDOriginalFlutterDidAppear;
+static IMP WCDOriginalFlutterRightImage, WCDOriginalFlutterBackground;
 
 static Class WCDBarItemCustomViewClass;
 static IMP WCDOriginalBarItemLayout;
@@ -923,8 +924,6 @@ static void WCDHookInputToolBarAddSubview(id self, SEL selector, UIView *subview
     }
 }
 
-#pragma mark - Search Bar Layout
-
 static id WCDObjectProperty(id object, const char *name) {
     SEL selector = sel_registerName(name);
     Method method = class_getInstanceMethod(object_getClass(object), selector);
@@ -932,8 +931,11 @@ static id WCDObjectProperty(id object, const char *name) {
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
+#pragma mark - Flutter navigation controls
+
 static char WCDFlutterOwnsBarKey, WCDFlutterOldHidesBackKey, WCDFlutterDetachedRightKey, WCDFlutterImageChangedKey, WCDFlutterGlassKey;
-static char WCDFlutterGlassScheduledKey, WCDFlutterGlassMaskDirectionKey;
+static char WCDFlutterGlassScheduledKey, WCDFlutterLeavingKey;
+static char WCDFlutterReportedImageKey, WCDFlutterReportedColorKey;
 
 typedef NS_ENUM(NSUInteger, WCDFlutterBarRoute) {
     WCDFlutterBarNone,
@@ -955,127 +957,280 @@ static UIViewController *WCDFlutterBarOwner(id helper) {
     return WCDFlutterRoute(owner) ? owner : nil;
 }
 
-static __attribute__((noinline)) unsigned WCDFlutterGlassLayout(WCDFlutterBarRoute route, CGRect available, CGFloat barCenterY, BOOL rtl,
-                                      CGRect *plates, CGPoint *glyphs) {
+// Locations in the Flutter surface are also the destinations used by its tap handler.
+static __attribute__((noinline)) unsigned WCDFlutterGlassLayout(WCDFlutterBarRoute route, CGRect available,
+                                            CGFloat barCenterY, BOOL rtl, CGRect *plates, CGPoint *source) {
     if (!route || CGRectGetWidth(available) < 240.0) return 0;
-    // The legacy Flutter toolbar uses a higher center than the UIKit bar.
+    const CGFloat side = 44.0, margin = 20.0;
     CGFloat y = barCenterY - 13.0;
-    if (y - 20.0 < CGRectGetMinY(available) || y + 20.0 > CGRectGetMaxY(available)) return 0;
+    if (y - side / 2 < CGRectGetMinY(available) || y + side / 2 > CGRectGetMaxY(available)) return 0;
     CGFloat leading = rtl ? CGRectGetMaxX(available) : CGRectGetMinX(available);
     CGFloat trailing = rtl ? CGRectGetMinX(available) : CGRectGetMaxX(available);
     CGFloat direction = rtl ? -1.0 : 1.0;
-    glyphs[0] = CGPointMake(leading + direction * 22.0, y);
-    plates[0] = CGRectMake(glyphs[0].x - 20.0, y - 20.0, 40.0, 40.0);
+    source[0] = CGPointMake(leading + direction * 22.0, y);
+    CGFloat leftCenter = leading + direction * (margin + side / 2);
+    plates[0] = CGRectMake(leftCenter - side / 2, y - side / 2, side, side);
     if (route == WCDFlutterBarMigration) return 1;
-    if (route == WCDFlutterBarBackup) {
-        glyphs[1] = CGPointMake(trailing - direction * 28.0, y);
-        plates[1] = CGRectMake(glyphs[1].x - 20.0, y - 20.0, 40.0, 40.0);
-    } else {
-        for (unsigned index = 0; index < 3; index++) {
-            glyphs[index + 1] = CGPointMake(trailing - direction * (105.0 - 41.0 * index), y);
-        }
-        CGFloat left = MIN(glyphs[1].x, glyphs[3].x);
-        CGFloat right = MAX(glyphs[1].x, glyphs[3].x);
-        plates[1] = CGRectMake(left - 20.0, y - 20.0, right - left + 40.0, 40.0);
+    unsigned slots = route == WCDFlutterBarNote ? 3 : 1;
+    CGFloat width = side * slots;
+    CGFloat rightCenter = trailing - direction * (margin + width / 2);
+    plates[1] = CGRectMake(rightCenter - width / 2, y - side / 2, width, side);
+    for (unsigned i = 0; i < slots; i++) {
+        CGFloat originalInset = slots == 1 ? 28.0 : (105.0 - 41.0 * i);
+        source[1 + i] = CGPointMake(trailing - direction * originalInset, y);
     }
     return 2;
 }
 
-static __attribute__((noinline)) UIImageView *WCDMakeFlutterGlassMask(CGRect plate, WCDFlutterBarRoute route,
-                                                                     unsigned index, const CGPoint *glyphs) {
-    // Keep the glass rim opaque in the mask and feather only the area over each Flutter glyph.
-    const CGFloat locations[] = {0.0, 0.70, 0.78, 0.86, 0.94, 1.0};
-    const CGFloat colors[] = {0.0, 1.0, 0.0, 1.0, 0.0, 0.83, 0.0, 0.46, 0.0, 0.10, 0.0, 0.0};
-    CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
-    CGGradientRef feather = CGGradientCreateWithColorComponents(gray, colors, locations, 6);
-    CGColorSpaceRelease(gray);
+static SEL WCDFlutterPointAction;
+static void WCDScheduleFlutterGlass(UIViewController *owner);
 
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
-    format.opaque = NO;
-    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:plate.size format:format];
-    UIImage *alphaMask = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
-        CGContextRef ctx = context.CGContext;
-        CGContextSetGrayFillColor(ctx, 0.0, 1.0);
-        CGContextFillRect(ctx, (CGRect){CGPointZero, plate.size});
-        CGContextSetBlendMode(ctx, kCGBlendModeDestinationOut);
-        unsigned end = index == 0 ? 1 : (route == WCDFlutterBarNote ? 4 : 2);
-        for (unsigned i = index; i < end; i++) {
-            CGFloat radiusX = i == 0 ? 11.5 : (i == 3 ? 14.5 : 15.0);
-            CGFloat radiusY = i == 3 ? 7.0 : 15.0;
-            CGContextSaveGState(ctx);
-            CGContextTranslateCTM(ctx, glyphs[i].x - plate.origin.x, glyphs[i].y - plate.origin.y);
-            CGContextScaleCTM(ctx, radiusX, radiusY);
-            CGContextDrawRadialGradient(ctx, feather, CGPointZero, 0.0, CGPointZero, 1.0, 0);
-            CGContextRestoreGState(ctx);
-        }
-    }];
-    CGGradientRelease(feather);
-    return [[UIImageView alloc] initWithImage:alphaMask];
+static BOOL WCDFlutterBarIsVisible(UIViewController *owner) {
+    UINavigationController *nav = owner.navigationController;
+    return owner.viewIfLoaded.window && nav.topViewController == owner && !nav.navigationBarHidden &&
+        !owner.presentedViewController && !nav.presentedViewController &&
+        !owner.navigationItem.leftBarButtonItem && !owner.navigationItem.rightBarButtonItem &&
+        !objc_getAssociatedObject(owner, &WCDFlutterLeavingKey);
 }
 
-static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
+// Flutter publishes its toolbar artwork through the legacy bridge. Use the contrast of
+// the editing icons so their native counterparts reflect the editor's current state.
+static BOOL WCDFlutterNoteIconStrengths(UIImage *image, BOOL dark, BOOL rtl, CGFloat strengths[2]) {
+    CGImageRef src = image.CGImage;
+    if (!src || image.size.width < image.size.height * 1.8) return NO;
+    enum { slotWidth = 24, width = 3 * slotWidth, height = 24 };
+    uint8_t pixels[width * height];
+    CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
+    CGContextRef ctx = CGBitmapContextCreate(pixels, width, height, 8, width, gray, (CGBitmapInfo)kCGImageAlphaNone);
+    CGColorSpaceRelease(gray);
+    if (!ctx) return NO;
+    CGRect bounds = CGRectMake(0, 0, width, height);
+    CGContextSetGrayFillColor(ctx, dark ? 0 : 1, 1);
+    CGContextFillRect(ctx, bounds);
+    CGContextDrawImage(ctx, bounds, src);
+    CGContextRelease(ctx);
+    unsigned contrast[3];
+    for (unsigned slot = 0; slot < 3; slot++) {
+        unsigned low = 255, high = 0;
+        for (unsigned y = 0; y < height; y++) {
+            for (unsigned x = slot * slotWidth; x < (slot + 1) * slotWidth; x++) {
+                unsigned v = pixels[y * width + x];
+                low = MIN(low, v);
+                high = MAX(high, v);
+            }
+        }
+        contrast[rtl ? 2 - slot : slot] = high - low;
+    }
+    if (contrast[2] < 32) return NO;
+    for (unsigned i = 0; i < 2; i++) strengths[i] = MIN(1.0, (CGFloat)contrast[i] / contrast[2]);
+    return YES;
+}
+
+static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UITraitCollection *traits) {
+    UIColor *reported = objc_getAssociatedObject(helper, &WCDFlutterReportedColorKey);
+    if ([reported isKindOfClass:UIColor.class]) {
+        UIColor *color = [reported resolvedColorWithTraitCollection:traits];
+        if (CGColorGetAlpha(color.CGColor) >= 0.999) return color;
+    }
+    // WeChat's BG_0 and BG_2, used on these gray and white Flutter headers.
+    BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+    CGFloat value = route == WCDFlutterBarBackup ? (dark ? 17 : 237) : (dark ? 25 : 255);
+    return [UIColor colorWithWhite:value / 255.0 alpha:1];
+}
+
+@interface WCDFlutterBarGroup : UIView
+- (instancetype)initWithOwner:(UIViewController *)owner route:(WCDFlutterBarRoute)route index:(unsigned)index;
+- (void)updateWithPlate:(CGRect)plate inBounds:(CGRect)available source:(const CGPoint *)points
+                    rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper;
+@end
+
+@implementation WCDFlutterBarGroup {
+    __weak UIViewController *_owner;
+    unsigned _first, _count;
+    UIVisualEffectView *_glass;
+    UIButton *_buttons[3];
+    CGPoint _source[3];
+    UIImage *_lastNoteImage;
+    BOOL _lastDark, _lastRTL, _hasNoteInk, _requestedNoteImage;
+    CGFloat _strengths[2], _appliedStrengths[2];
+    __weak NSUndoManager *_observedUndoManager;
+}
+
+- (instancetype)initWithOwner:(UIViewController *)owner route:(WCDFlutterBarRoute)route index:(unsigned)index {
+    if (!(self = [super initWithFrame:CGRectZero])) return nil;
+    _owner = owner;
+    _first = index;
+    _count = index && route == WCDFlutterBarNote ? 3 : 1;
+    _appliedStrengths[0] = _appliedStrengths[1] = -1;
+    // The Flutter tree already exposes these controls and their accessibility actions.
+    self.accessibilityElementsHidden = YES;
     if (@available(iOS 26.0, *)) {
-        NSArray<UIVisualEffectView *> *effects = objc_getAssociatedObject(owner, &WCDFlutterGlassKey);
-        UIView *surface = owner.viewIfLoaded;
-        UINavigationController *nav = owner.navigationController;
-        UINavigationItem *item = owner.navigationItem;
-        BOOL visible = surface.window && nav.topViewController == owner && !nav.navigationBarHidden &&
-            !owner.presentedViewController && !nav.presentedViewController &&
-            !item.leftBarButtonItem && !item.rightBarButtonItem &&
-            objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey);
-        WCDFlutterBarRoute route = WCDFlutterRoute(owner);
-        CGRect plates[2];
-        CGPoint glyphs[4];
-        unsigned count = 0;
-        BOOL rtl = NO;
-        if (visible && route) {
-            CGRect bar = [nav.navigationBar convertRect:nav.navigationBar.bounds toView:surface];
-            UIEdgeInsets insets = surface.safeAreaInsets;
-            CGRect available = UIEdgeInsetsInsetRect(surface.bounds, UIEdgeInsetsMake(0, insets.left, 0, insets.right));
-            rtl = surface.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-            if (!CGRectIsEmpty(bar)) count = WCDFlutterGlassLayout(route, available, CGRectGetMidY(bar), rtl, plates, glyphs);
+        UIGlassEffect *material = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+        material.interactive = YES;
+        _glass = [[UIVisualEffectView alloc] initWithEffect:material];
+        _glass.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
+        [self addSubview:_glass];
+    }
+    NSArray<NSString *> *symbols = @[@"chevron.backward", @"arrow.uturn.backward", @"arrow.uturn.forward", @"ellipsis"];
+    for (unsigned i = 0; i < _count; i++) {
+        NSString *name = index && route == WCDFlutterBarBackup ? @"plus" : symbols[index + i];
+        CGFloat size = _count == 1 ? 21.0 : 18.0;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightMedium];
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        [button setImage:[UIImage systemImageNamed:name withConfiguration:config] forState:UIControlStateNormal];
+        button.tintColor = UIColor.labelColor;
+        button.tag = i;
+        [button addTarget:self action:@selector(performAction:) forControlEvents:UIControlEventTouchUpInside];
+        [_glass.contentView addSubview:button];
+        _buttons[i] = button;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)undoStateChanged:(NSNotification *)notification {
+    UIViewController *owner = _owner;
+    if (owner) WCDScheduleFlutterGlass(owner);
+}
+
+- (void)refreshEditingButtons:(id)helper rtl:(BOOL)rtl {
+    UIImage *image = objc_getAssociatedObject(helper, &WCDFlutterReportedImageKey);
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    if (image != _lastNoteImage || dark != _lastDark || rtl != _lastRTL) {
+        _lastNoteImage = image;
+        _lastDark = dark;
+        _lastRTL = rtl;
+        _hasNoteInk = WCDFlutterNoteIconStrengths(image, dark, rtl, _strengths);
+    }
+    if (!_hasNoteInk && !_requestedNoteImage) {
+        id callback = WCDObjectProperty(helper, "actionBarCallback");
+        SEL refresh = sel_registerName("updateHostActionBarWithCompletion:");
+        if (WCDMethodMatches(class_getInstanceMethod(object_getClass(callback), refresh), @encode(void), 3, "@?")) {
+            _requestedNoteImage = YES;
+            ((void (*)(id, SEL, void (^)(id)))objc_msgSend)(callback, refresh, ^(id error) {});
         }
-        if (!count) {
-            for (UIVisualEffectView *effect in effects) {
-                if (!effect.hidden) effect.hidden = YES;
+    }
+    NSUndoManager *manager = _hasNoteInk ? nil : WCDObjectProperty(WCDObjectProperty(_owner, "engine"), "undoManager");
+    if (_observedUndoManager != manager) {
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center removeObserver:self];
+        _observedUndoManager = manager;
+        if (manager) {
+            for (NSString *name in @[NSUndoManagerDidCloseUndoGroupNotification, NSUndoManagerDidUndoChangeNotification,
+                                    NSUndoManagerDidRedoChangeNotification]) {
+                [center addObserver:self selector:@selector(undoStateChanged:) name:name object:manager];
             }
-            return;
         }
-        if (effects.count != count) {
-            for (UIVisualEffectView *effect in effects) [effect removeFromSuperview];
-            NSMutableArray<UIVisualEffectView *> *created = [NSMutableArray arrayWithCapacity:count];
-            for (unsigned index = 0; index < count; index++) {
-                UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-                UIVisualEffectView *effect = [[UIVisualEffectView alloc] initWithEffect:glass];
-                effect.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
-                effect.userInteractionEnabled = NO;
-                effect.accessibilityElementsHidden = YES;
-                [created addObject:effect];
-            }
-            effects = created;
-            objc_setAssociatedObject(owner, &WCDFlutterGlassKey, effects, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            WCDLog(@"navigation: aligned Flutter glass page=%@ plates=%u centerY=%.2f",
-                   NSStringFromClass(owner.class), count, glyphs[0].y);
-        }
-        for (unsigned index = 0; index < count; index++) {
-            UIVisualEffectView *effect = effects[index];
-            CGRect oldFrame = effect.frame;
-            if (!CGRectEqualToRect(oldFrame, plates[index])) effect.frame = plates[index];
-            UIView *maskView = effect.maskView;
-            NSNumber *direction = objc_getAssociatedObject(effect, &WCDFlutterGlassMaskDirectionKey);
-            if (!maskView || !CGSizeEqualToSize(oldFrame.size, plates[index].size) || direction.boolValue != rtl) {
-                UIImageView *newMaskView = WCDMakeFlutterGlassMask(plates[index], route, index, glyphs);
-                newMaskView.frame = effect.bounds;
-                effect.maskView = newMaskView;
-                objc_setAssociatedObject(effect, &WCDFlutterGlassMaskDirectionKey, @(rtl), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            }
-            if (effect.superview != surface) [surface addSubview:effect];
-            if (effect.hidden) effect.hidden = NO;
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        CGFloat opacity = _hasNoteInk ? _strengths[i] : ((i ? manager.canRedo : manager.canUndo) ? 1.0 : 0.30);
+        BOOL absent = _hasNoteInk && opacity < 0.03;
+        if (_buttons[i].hidden != absent) _buttons[i].hidden = absent;
+        if (_appliedStrengths[i] != opacity) {
+            _buttons[i].tintColor = [UIColor.labelColor colorWithAlphaComponent:opacity];
+            _appliedStrengths[i] = opacity;
         }
     }
 }
 
+- (void)updateWithPlate:(CGRect)plate inBounds:(CGRect)available source:(const CGPoint *)points
+                    rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper {
+    UIViewController *owner = _owner;
+    UIView *surface = owner.viewIfLoaded;
+    UIView *host = owner.navigationController.viewIfLoaded;
+    BOOL leftSide = (_first == 0) != rtl;
+    // Cover the old Flutter ink and its hit area with the same header surface, behind the glass.
+    CGFloat left = leftSide ? CGRectGetMinX(available) : CGRectGetMinX(plate);
+    CGFloat right = leftSide ? CGRectGetMaxX(plate) : CGRectGetMaxX(available);
+    CGRect band = CGRectMake(left, plate.origin.y, right - left, plate.size.height);
+    CGRect hostFrame = [surface convertRect:band toView:host];
+    if (!CGRectEqualToRect(self.frame, hostFrame)) self.frame = hostFrame;
+    if (![self.backgroundColor isEqual:color]) self.backgroundColor = color;
+    CGRect glassFrame = CGRectOffset(plate, -band.origin.x, -band.origin.y);
+    if (!CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
+    for (unsigned i = 0; i < _count; i++) {
+        _source[i] = points[_first + i];
+        CGFloat side = plate.size.height;
+        CGRect frame = CGRectMake((rtl ? _count - 1 - i : i) * side, 0, side, side);
+        if (!CGRectEqualToRect(_buttons[i].frame, frame)) _buttons[i].frame = frame;
+    }
+    if (self.superview != host) [host addSubview:self];
+    if (_count == 3) [self refreshEditingButtons:helper rtl:rtl];
+}
+
+- (void)performAction:(UIButton *)button {
+    UIViewController *owner = _owner;
+    UIViewController *flutter = WCDObjectProperty(owner, "flutterVC");
+    UIView *surface = owner.viewIfLoaded;
+    UIView *input = flutter.viewIfLoaded;
+    if (!WCDFlutterBarIsVisible(owner) || !self.window || input.window != self.window ||
+        ![input isDescendantOfView:surface] || ![flutter respondsToSelector:WCDFlutterPointAction] ||
+        !objc_getAssociatedObject(WCDObjectProperty(owner, "actionBarHelper"), &WCDFlutterOwnsBarKey)) return;
+    CGPoint point = [surface convertPoint:_source[button.tag] toView:input];
+    if (!CGRectContainsPoint(input.bounds, point)) return;
+    // This host entry point takes logical points, and phase 0/2 is one down/up pair.
+    void (*dispatchPoint)(id, SEL, CGPoint, NSInteger, NSInteger) = (void *)objc_msgSend;
+    NSInteger pointer = (NSInteger)(__bridge void *)button;
+    dispatchPoint(flutter, WCDFlutterPointAction, point, 0, pointer);
+    dispatchPoint(flutter, WCDFlutterPointAction, point, 2, pointer);
+}
+@end
+
+static void WCDRemoveFlutterGroups(UIViewController *owner) {
+    for (UIView *group in objc_getAssociatedObject(owner, &WCDFlutterGlassKey)) {
+        if (group.superview) [group removeFromSuperview];
+    }
+}
+
+static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
+    UIView *surface = owner.viewIfLoaded;
+    UIViewController *flutter = WCDObjectProperty(owner, "flutterVC");
+    UIView *input = flutter.viewIfLoaded;
+    if (!WCDFlutterPointAction || !WCDFlutterBarIsVisible(owner) ||
+        !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey) || input.window != surface.window ||
+        ![input isDescendantOfView:surface] || ![flutter respondsToSelector:WCDFlutterPointAction]) {
+        WCDRemoveFlutterGroups(owner);
+        return;
+    }
+    UINavigationBar *navBar = owner.navigationController.navigationBar;
+    CGRect bar = [navBar convertRect:navBar.bounds toView:surface];
+    UIEdgeInsets insets = surface.safeAreaInsets;
+    CGRect available = UIEdgeInsetsInsetRect(surface.bounds, UIEdgeInsetsMake(0, insets.left, 0, insets.right));
+    BOOL rtl = surface.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGRect plates[2];
+    CGPoint source[4];
+    WCDFlutterBarRoute route = WCDFlutterRoute(owner);
+    unsigned count = CGRectIsEmpty(bar) ? 0 : WCDFlutterGlassLayout(route, available, CGRectGetMidY(bar), rtl, plates, source);
+    if (!count) {
+        WCDRemoveFlutterGroups(owner);
+        return;
+    }
+    NSArray<WCDFlutterBarGroup *> *groups = objc_getAssociatedObject(owner, &WCDFlutterGlassKey);
+    if (!groups) {
+        NSMutableArray *created = [NSMutableArray arrayWithCapacity:count];
+        for (unsigned i = 0; i < count; i++) {
+            [created addObject:[[WCDFlutterBarGroup alloc] initWithOwner:owner route:route index:i]];
+        }
+        groups = created;
+        objc_setAssociatedObject(owner, &WCDFlutterGlassKey, groups, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDLog(@"navigation: native Flutter controls page=%@ groups=%u margin=%.1f",
+               NSStringFromClass(owner.class), count, rtl ? CGRectGetMaxX(available) - CGRectGetMaxX(plates[0])
+                                                         : CGRectGetMinX(plates[0]) - CGRectGetMinX(available));
+    }
+    UIColor *background = WCDFlutterBarBackground(helper, route, surface.traitCollection);
+    for (unsigned i = 0; i < count; i++) {
+        [groups[i] updateWithPlate:plates[i] inBounds:available source:source rtl:rtl background:background helper:helper];
+    }
+}
+
 static void WCDScheduleFlutterGlass(UIViewController *owner) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ WCDScheduleFlutterGlass(owner); });
+        return;
+    }
     if (objc_getAssociatedObject(owner, &WCDFlutterGlassScheduledKey)) return;
     objc_setAssociatedObject(owner, &WCDFlutterGlassScheduledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     __weak UIViewController *weakOwner = owner;
@@ -1090,6 +1245,41 @@ static void WCDScheduleFlutterGlass(UIViewController *owner) {
 static void WCDHookFlutterLayout(UIViewController *owner, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalFlutterLayout)(owner, selector);
     if (WCDFlutterRoute(owner)) WCDScheduleFlutterGlass(owner);
+}
+
+static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, BOOL animated) {
+    if (WCDFlutterRoute(owner)) {
+        objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDRemoveFlutterGroups(owner);
+    }
+    ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillDisappear)(owner, selector, animated);
+}
+
+static void WCDHookFlutterDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalFlutterDidAppear)(owner, selector, animated);
+    if (WCDFlutterRoute(owner)) {
+        objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDScheduleFlutterGlass(owner);
+    }
+}
+
+static void WCDRecordFlutterBarSource(id helper, const void *key, id value) {
+    UIViewController *owner = WCDFlutterBarOwner(helper);
+    if (!owner) return;
+    // The image bridge can publish on the Flutter thread. Retain the actual
+    // setter value atomically before the coalesced main-thread layout reads it.
+    objc_setAssociatedObject(helper, key, value, OBJC_ASSOCIATION_RETAIN);
+    WCDScheduleFlutterGlass(owner);
+}
+
+static void WCDHookFlutterRightImage(id helper, SEL selector, id image) {
+    ((void (*)(id, SEL, id))WCDOriginalFlutterRightImage)(helper, selector, image);
+    WCDRecordFlutterBarSource(helper, &WCDFlutterReportedImageKey, image);
+}
+
+static void WCDHookFlutterBackground(id helper, SEL selector, id color) {
+    ((void (*)(id, SEL, id))WCDOriginalFlutterBackground)(helper, selector, color);
+    WCDRecordFlutterBarSource(helper, &WCDFlutterReportedColorKey, color);
 }
 
 // The host clears the mirror images during the Flutter handoff, but leaves
@@ -1138,6 +1328,7 @@ static void WCDRestoreFlutterBarItems(id helper, UIViewController *owner) {
         ((BOOL (*)(id, SEL))objc_msgSend)(helper, onlyFlutter)) return;
 
     objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    WCDRemoveFlutterGroups(owner);
     UINavigationItem *item = owner.navigationItem;
     NSNumber *oldHidesBack = objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey);
     if (oldHidesBack) {
@@ -1205,6 +1396,8 @@ static void WCDHookFlutterSetImage(id mirror, SEL selector, id image) {
         if (changed) changed();
     }
 }
+
+#pragma mark - Search Bar Layout
 
 static UIView *WCDViewProperty(id object, const char *name) {
     id value = WCDObjectProperty(object, name);
@@ -2017,6 +2210,34 @@ static unsigned WCDInstallSoftEdgeHooks(void) {
     return installed;
 }
 
+static unsigned WCDInstallFlutterButtons(Class helper) {
+    SEL action = sel_registerName("injectPointerAtLogicalPoint:phase:pointerId:");
+    Method method = class_getInstanceMethod(NSClassFromString(@"FlutterViewController"), action);
+    if (!WCDMethodMatches(method, @encode(void), 5, NULL)) return 0;
+    char point[64], phase[16], identifier[16];
+    method_getArgumentType(method, 2, point, sizeof(point));
+    method_getArgumentType(method, 3, phase, sizeof(phase));
+    method_getArgumentType(method, 4, identifier, sizeof(identifier));
+    if (strcmp(point, @encode(CGPoint)) || strcmp(phase, @encode(NSInteger)) ||
+        strcmp(identifier, @encode(NSInteger))) return 0;
+
+    Class page = NSClassFromString(@"MMFlutterViewController");
+    unsigned installed = WCDInstallMethod(page, @selector(viewWillDisappear:), (IMP)WCDHookFlutterWillDisappear,
+                                          &WCDOriginalFlutterWillDisappear, @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(page, @selector(viewDidAppear:), (IMP)WCDHookFlutterDidAppear,
+                                  &WCDOriginalFlutterDidAppear, @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(page, @selector(viewDidLayoutSubviews), (IMP)WCDHookFlutterLayout,
+                                  &WCDOriginalFlutterLayout, @encode(void), 2, NULL);
+    if (WCDOriginalFlutterWillDisappear && WCDOriginalFlutterDidAppear && WCDOriginalFlutterLayout) {
+        WCDFlutterPointAction = action;
+        installed += WCDInstallMethod(helper, sel_registerName("setRightImage:"), (IMP)WCDHookFlutterRightImage,
+                                      &WCDOriginalFlutterRightImage, @encode(void), 3, @encode(id));
+        installed += WCDInstallMethod(helper, sel_registerName("setBackgroundColor:"), (IMP)WCDHookFlutterBackground,
+                                      &WCDOriginalFlutterBackground, @encode(void), 3, @encode(id));
+    }
+    return installed;
+}
+
 static unsigned WCDInstallLowIOSGlassHooks(void) {
     unsigned installed = 0;
 
@@ -2170,9 +2391,7 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
             installed += WCDInstallMethod(flutterBar, showNav, (IMP)WCDHookFlutterShowNav, &WCDOriginalFlutterShowNav,
                                           @encode(void), 2, NULL);
             if (WCDOriginalFlutterHideNav && WCDOriginalFlutterShowNav) {
-                installed += WCDInstallMethod(NSClassFromString(@"MMFlutterViewController"), @selector(viewDidLayoutSubviews),
-                                              (IMP)WCDHookFlutterLayout, &WCDOriginalFlutterLayout,
-                                              @encode(void), 2, NULL);
+                installed += WCDInstallFlutterButtons(flutterBar);
                 installed += WCDInstallMethod(NSClassFromString(@"FlutterActionBarItem"), sel_registerName("setImage:"),
                                               (IMP)WCDHookFlutterSetImage, &WCDOriginalFlutterSetImage,
                                               @encode(void), 3, @encode(id));
