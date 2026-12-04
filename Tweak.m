@@ -1059,6 +1059,11 @@ static NSLayoutConstraint *WCDFixedSearchBackWidth(UIView *view) {
     return nil;
 }
 
+static BOOL WCDSearchButtonHasTitle(UIButton *button) {
+    return button.currentTitle.length || button.currentAttributedTitle.length ||
+        button.configuration.title.length || button.configuration.attributedTitle.length;
+}
+
 static void WCDAlignRegisteredSearchBack(UIView *participant) {
     WCDSearchBackAlignment *alignment = objc_getAssociatedObject(participant, &WCDSearchBackAlignmentKey);
     if (!alignment) return;
@@ -1066,8 +1071,7 @@ static void WCDAlignRegisteredSearchBack(UIView *participant) {
     UIView *plate = alignment.plate, *scope = alignment.scope;
     if (!scope || ![button isDescendantOfView:participant] ||
         !WCDViewIsVisibleIn(button, scope) || !WCDViewIsVisibleIn(plate, scope) ||
-        CGRectIsEmpty(plate.bounds) || button.currentTitle.length || button.currentAttributedTitle.length ||
-        button.configuration.title.length || button.configuration.attributedTitle.length) return;
+        CGRectIsEmpty(plate.bounds) || WCDSearchButtonHasTitle(button)) return;
     UIView *inlineItem = alignment.inlineBackItem;
     if (inlineItem && (plate.superview == inlineItem ||
                        (plate.superview == button && [button isDescendantOfView:inlineItem]))) {
@@ -1215,6 +1219,25 @@ static void WCDHookSearchBarLayoutSubviews(id self, SEL selector) {
 }
 
 static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) {
+    UIView *slot = item.customView;
+    UIButton *control = (UIButton *)WCDViewProperty(item, "m_btn");
+    if ([slot isKindOfClass:WCDBarItemCustomViewClass] && [control isKindOfClass:UIButton.class] &&
+        [control isDescendantOfView:slot] && !WCDSearchButtonHasTitle(control) && WCDHasSearchBackAction(control)) {
+        // The stock search back item starts at 30 × 40. Size its control and
+        // its measured slot before WeChat inserts it and lays out the field.
+        const CGSize size = CGSizeMake(WCDSearchBackDiameter, WCDSearchBackDiameter);
+        CGRect frame = control.frame;
+        if (!CGSizeEqualToSize(frame.size, size)) {
+            frame.size = size;
+            control.frame = frame;
+        }
+        SEL setSize = sel_registerName("setInitialContentSize:");
+        if (WCDMethodMatches(class_getInstanceMethod(object_getClass(slot), setSize), @encode(void), 3,
+                             @encode(CGSize))) {
+            ((void (*)(id, SEL, CGSize))objc_msgSend)(slot, setSize, size);
+        }
+        [slot invalidateIntrinsicContentSize];
+    }
     ((void (*)(id, SEL, UIBarButtonItem *))WCDOriginalSearchLeftItem)(self, selector, item);
     [self setNeedsLayout];
 }
