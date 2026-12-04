@@ -1423,7 +1423,7 @@ static id WCDHookUIViewForwardingTarget(id self, SEL selector, SEL aSelector) {
     return ((id (*)(id, SEL, SEL))WCDOriginalUIViewForwardingTarget)(self, selector, aSelector);
 }
 
-#pragma mark - Sidebar Snapshot (iOS < 26)
+#pragma mark - Sidebar Snapshot
 
 static CGRect WCDSidebarCropRect(UIView *view, UIWindow *window, CGRect pageRect) {
     if (!WCDViewIsVisibleIn(view, window)) return CGRectNull;
@@ -1862,13 +1862,6 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   (IMP)WCDHookUIViewForwardingTarget, &WCDOriginalUIViewForwardingTarget,
                                   @encode(id), 3, @encode(SEL));
 
-    if (!WCDIsBelowIOS26()) {
-        installed += WCDInstallMethod(NSClassFromString(@"WCGlassEffectView"), @selector(layoutSubviews),
-                                      (IMP)WCDHookNativeGlassLayout, &WCDOriginalNativeGlassLayout,
-                                      @encode(void), 2, NULL);
-        return installed;
-    }
-
     Class sidebarHelper = object_getClass(NSClassFromString(@"ChatBotTransitionAnimatorHelper"));
     SEL snapshot = sel_registerName("buildFakeSnapshotImageWithContent:navBarSnapshot:navBarFrame:tabBarSnapshot:pageWidth:pageHeight:");
     Method snapshotMethod = class_getInstanceMethod(sidebarHelper, snapshot);
@@ -1889,6 +1882,13 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
         installed += WCDInstallMethod(NSClassFromString(@"ChatBotPushAnimator"), @selector(animateTransition:),
                                       (IMP)WCDHookSidebarPush, &WCDOriginalSidebarPush,
                                       @encode(void), 3, @encode(id));
+    }
+
+    if (!WCDIsBelowIOS26()) {
+        installed += WCDInstallMethod(NSClassFromString(@"WCGlassEffectView"), @selector(layoutSubviews),
+                                      (IMP)WCDHookNativeGlassLayout, &WCDOriginalNativeGlassLayout,
+                                      @encode(void), 2, NULL);
+        return installed;
     }
 
     Class miniTaskUtil = object_getClass(NSClassFromString(@"MiniTaskUIUtil"));

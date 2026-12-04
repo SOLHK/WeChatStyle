@@ -6,30 +6,28 @@
 #import "WCDSettings.h"
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
-static UIActivityType const WCDWeChatLogActivityType = @"im.mjh.wcduostyle.exportLogInWeChat";
-// WeChat 8.0.81's out-of-process share extension can open an empty sheet when re-signed.
-static UIActivityType const WCDWeChatShareExtensionType = @"com.tencent.xin.sharetimeline";
+static BOOL WCDNeedsWeChatShareHandoff(UIActivityType type) {
+    if (!type) return NO;
+    NSURL *extensionURL = [NSBundle.mainBundle.builtInPlugInsURL URLByAppendingPathComponent:@"WeChatShareExtensionNew.appex"];
+    NSString *identifier = extensionURL ? [NSBundle bundleWithURL:extensionURL].bundleIdentifier : nil;
+    if (![type isEqualToString:(identifier ?: @"com.tencent.xin.sharetimeline")]) return NO;
+    NSFileManager *files = NSFileManager.defaultManager;
+    return ![files containerURLForSecurityApplicationGroupIdentifier:@"group.com.tencent.xin.WeChat"] &&
+           ![files containerURLForSecurityApplicationGroupIdentifier:@"group.com.tencent.xin"];
+}
 
-@interface WCDWeChatLogActivity : UIActivity
+@interface WCDLogFileProvider : UIActivityItemProvider
+@property (nonatomic, copy) void (^weChatSelected)(void);
 @end
 
-@implementation WCDWeChatLogActivity
-
-+ (UIActivityCategory)activityCategory { return UIActivityCategoryShare; }
-- (UIActivityType)activityType { return WCDWeChatLogActivityType; }
-- (NSString *)activityTitle { return @"微信内发送"; }
-- (UIImage *)activityImage { return [UIImage systemImageNamed:@"bubble.left.and.bubble.right.fill"]; }
-
-- (BOOL)canPerformWithActivityItems:(NSArray *)activityItems {
-    id item = activityItems.firstObject;
-    return activityItems.count == 1 && [item isKindOfClass:NSURL.class] && [(NSURL *)item isFileURL];
+@implementation WCDLogFileProvider
+- (id)item {
+    // UIKit sets activityType when the user selects a destination, then requests the file on a worker queue.
+    if (!self.cancelled && WCDNeedsWeChatShareHandoff(self.activityType)) {
+        dispatch_async(dispatch_get_main_queue(), self.weChatSelected);
+    }
+    return self.placeholderItem;
 }
-
-- (void)performActivity {
-    // Complete the handoff so UIKit dismisses its sheet before opening the chat picker.
-    [self activityDidFinish:YES];
-}
-
 @end
 
 // These methods are also used by WeChat 8.0.81 to forward a local mail attachment.
@@ -67,6 +65,11 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 @end
 
 @implementation WCDSettingsViewController
+
+// WeChat asks every controller in the current stack for its modal before opening a chat.
+- (UIViewController *)presentingModalViewController {
+    return self.navigationController.presentedViewController ?: self.presentedViewController;
+}
 
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -178,7 +181,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     };
     [destinations addAction:[UIAlertAction actionWithTitle:@"微信 · 发送给朋友" style:UIAlertActionStyleDefault
                                                   handler:^(__unused UIAlertAction *action) { openDestination(YES); }]];
-    [destinations addAction:[UIAlertAction actionWithTitle:@"其他 App" style:UIAlertActionStyleDefault
+    [destinations addAction:[UIAlertAction actionWithTitle:@"系统分享" style:UIAlertActionStyleDefault
                                                   handler:^(__unused UIAlertAction *action) { openDestination(NO); }]];
     [destinations addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
@@ -217,7 +220,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     NSData *data = [NSData dataWithContentsOfURL:exportURL];
     [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
     if (![self forwardDiagnosticData:data name:exportURL.lastPathComponent]) {
-        [self showDiagnosticExportError:@"微信无法打开聊天选择器。也可以选择「其他 App」导出日志。"];
+        [self showDiagnosticExportError:@"微信无法打开聊天选择器。也可以选择「系统分享」导出日志。"];
     }
 }
 
@@ -236,10 +239,9 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     }
 
     self.diagnosticExportURL = exportURL;
-    WCDWeChatLogActivity *weChat = [WCDWeChatLogActivity new];
-    UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[exportURL]
-                                                                        applicationActivities:@[weChat]];
-    share.excludedActivityTypes = @[WCDWeChatShareExtensionType];
+    WCDLogFileProvider *file = [[WCDLogFileProvider alloc] initWithPlaceholderItem:exportURL];
+    UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[file]
+                                                                        applicationActivities:nil];
     if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
         UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
         UIView *anchor = cell ?: self.tableView;
@@ -248,34 +250,45 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     }
     __weak WCDSettingsViewController *weakSelf = self;
     __weak UIActivityViewController *weakShare = share;
+    void (^openWeChat)(void) = ^{
+        WCDSettingsViewController *controller = weakSelf;
+        if (![controller.diagnosticExportURL isEqual:exportURL]) return;
+        // The provider and the completion may report the same selection. Claim its file once on the main queue.
+        controller.diagnosticExportURL = nil;
+        void (^openPicker)(void) = ^{
+            if (controller.viewIfLoaded.window && controller.navigationController.topViewController == controller &&
+                !controller.presentedViewController && !controller.diagnosticForwarder) {
+                WCDLog(@"settings: system WeChat selected without a shared container; opening chat picker");
+                [controller forwardDiagnosticExportAtURL:exportURL];
+            } else {
+                [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+            }
+        };
+        UIActivityViewController *sheet = weakShare;
+        if (sheet.isBeingDismissed &&
+            [sheet.transitionCoordinator animateAlongsideTransition:nil
+                                                        completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) {
+            openPicker();
+        }]) return;
+        UIViewController *presenter = sheet.presentingViewController;
+        if (presenter && presenter.presentedViewController == sheet) {
+            [presenter dismissViewControllerAnimated:YES completion:openPicker];
+        } else {
+            openPicker();
+        }
+    };
+    file.weChatSelected = openWeChat;
     share.completionWithItemsHandler = ^(UIActivityType type, BOOL completed, NSArray *items, NSError *shareError) {
         dispatch_async(dispatch_get_main_queue(), ^{
             WCDSettingsViewController *controller = weakSelf;
-            BOOL inApp = completed && !shareError && [type isEqualToString:WCDWeChatLogActivityType];
-            void (^finish)(void) = ^{
-                BOOL current = [controller.diagnosticExportURL isEqual:exportURL];
-                if (current) controller.diagnosticExportURL = nil;
-                if (current && inApp && controller.viewIfLoaded.window &&
-                    controller.navigationController.topViewController == controller &&
-                    !controller.presentedViewController && !controller.diagnosticForwarder) {
-                    WCDLog(@"settings: system log share handed off in WeChat");
-                    [controller forwardDiagnosticExportAtURL:exportURL];
-                    return;
-                }
-                [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
-                WCDLog(@"settings: system log share %@", shareError ? @"failed" : (completed ? @"completed" : @"cancelled"));
-            };
-            UIActivityViewController *sheet = weakShare;
-            if (inApp && sheet && controller.presentedViewController == sheet) {
-                if (sheet.isBeingDismissed &&
-                    [sheet.transitionCoordinator animateAlongsideTransition:nil
-                                                                completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) {
-                    finish();
-                }]) return;
-                [sheet dismissViewControllerAnimated:YES completion:finish];
+            if (controller && ![controller.diagnosticExportURL isEqual:exportURL]) return;
+            if (controller && completed && !shareError && WCDNeedsWeChatShareHandoff(type)) {
+                openWeChat();
                 return;
             }
-            finish();
+            controller.diagnosticExportURL = nil;
+            [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+            WCDLog(@"settings: system log share %@", shareError ? @"failed" : (completed ? @"completed" : @"cancelled"));
         });
     };
     [self presentViewController:share animated:YES completion:nil];
