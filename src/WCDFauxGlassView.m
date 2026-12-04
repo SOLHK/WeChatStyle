@@ -14,10 +14,12 @@
     UIVisualEffect *effect = nil;
     if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26) {
         Class glassClass = NSClassFromString(@"UIGlassEffect");
-        id candidate = glassClass ? [[glassClass alloc] init] : nil;
-        if ([candidate isKindOfClass:UIVisualEffect.class]) {
-            effect = candidate;
-            _usesNativeGlassEffect = YES;
+        if (glassClass) {
+            id candidate = [[glassClass alloc] init];
+            if ([candidate isKindOfClass:UIVisualEffect.class]) {
+                effect = candidate;
+                _usesNativeGlassEffect = YES;
+            }
         }
     }
     if (!effect) effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
@@ -56,9 +58,10 @@
     _blurView.layer.cornerRadius = radius;
     if (!_usesNativeGlassEffect) {
         _tintOverlay.frame = _blurView.bounds;
+        UIBezierPath *borderPath = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(bounds, 0.25, 0.25)
+                                                             cornerRadius:radius];
         _borderLayer.frame = bounds;
-        _borderLayer.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(bounds, 0.25, 0.25)
-                                                    cornerRadius:radius].CGPath;
+        _borderLayer.path = borderPath.CGPath;
         _borderLayer.lineWidth = 1.0 / MAX(2.0, UIScreen.mainScreen.scale);
         self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:bounds cornerRadius:radius].CGPath;
     }

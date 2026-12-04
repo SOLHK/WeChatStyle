@@ -14,12 +14,12 @@
   "objective_c_arm64_link": "passed",
   "objective_c_arm64e_compile": "passed",
   "objective_c_arm64e_windows_link": "failed - ld64.lld does not support the authenticated relocations emitted by this arm64e toolchain",
-  "objective_c_arm64_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "objective_c_arm64_sha256": "73cba76477d5cd563b7a9f56c9b21b3637a6482577e6bd159fe07da59fdfe9c2",
   "geometry_emulator_vectors": 2049,
   "geometry_emulator_mismatches": 0,
   "device_test": "not run - unchanged lack of a connected WeChat device environment",
   "theos_package_test": "not run",
-  "reconstruction_revision": "1.2.0-recovered3",
+  "reconstruction_revision": "1.2.0-recovered4",
   "audit_baseline_commit": "bb4bd11db697af1bd8358f4c09af90abea4aeaaa",
   "confirmed_semantic_differences_fixed": 4,
   "original_exception_cleanup_probes": {
@@ -64,7 +64,7 @@
     "repeat_installs": 0,
     "kind": "original installer machine code under mocked host/runtime"
   },
-  "objective_c_fat_container_sha256": "2169b2783f82f619fecf60644fccb3145cda8c24b40c655bf4997772cfcfc414",
+  "objective_c_fat_container_sha256": "c585bd5db0bb9b6e32b9566d037ab0dcc282f979b4063f0da37406fae4387081",
   "objective_c_linked_architectures": [
     "arm64"
   ],
@@ -87,7 +87,8 @@
     },
     "total": 444,
     "mismatches": 0,
-    "scope": "Actual original and rebuilt ARM64 functions under shared mocked host; normal-path ARC is no-op and does not prove UIKit/device or ownership behavior."
+    "scope": "Actual original and rebuilt ARM64 functions under shared mocked host; normal-path ARC is no-op and does not prove UIKit/device or ownership behavior.",
+    "tested_rebuilt_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381"
   },
   "rebuilt_exception_arc_probe": {
     "cases": 3,
@@ -100,5 +101,15 @@
     "matched": 1,
     "receiver_retain_release_matches_original": true,
     "restored_previous": true
+  },
+  "recovered3_arm64_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "recovered4_audit": {
+    "report": "docs/AUDIT-recovered4.md",
+    "code_baseline": "721697a23cd595633243ac2015b05a72191246fa",
+    "visual_cases_matched": 59,
+    "geometry_cases_matched": 56,
+    "glass_state_cases_matched": 57,
+    "glass_selector_and_explicit_arc_delta_cases_matched": 8,
+    "exception_cleanup_cases_passed": 3
   }
 }

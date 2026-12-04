@@ -38,7 +38,7 @@ macOS / Theos：
 make THEOS_PACKAGE_SCHEME=rootless
 ```
 
-项目使用 ARC、blocks，目标 iOS 15.0，配置 `arm64 arm64e`。安装过滤仅限 `WeChat`。Makefile、包标识和包版本 `1.2.0-recovered3` 为重建的新配置，无法从单个 dylib 找回原始包配置。Theos 打包和真机安装未在本次环境执行。
+项目使用 ARC、blocks，目标 iOS 15.0，配置 `arm64 arm64e`。安装过滤仅限 `WeChat`。Makefile、包标识和包版本 `1.2.0-recovered4` 为重建的新配置，无法从单个 dylib 找回原始包配置。Theos 打包和真机安装未在本次环境执行。
 
 Windows：安装 LLVM、Python，并准备本地合法取得的 iOS SDK：
 
@@ -68,3 +68,7 @@ Windows：安装 LLVM、Python，并准备本地合法取得的 iOS SDK：
 ## recovered3 机器码差分与所有权复核
 
 进一步执行原版和重建版机器码，444 组正常路径差分一致。对象生命周期核对发现 recovered2 的异常变量和两个控制器别名比原版多了 ARC 持有；现已恢复原版借用语义，保留原有强引用、状态清理和异常重抛。修后 catch 机器码探针 3/3 通过。完整证据、测试版本和 mock 范围见 [`docs/AUDIT-recovered3.md`](docs/AUDIT-recovered3.md)。
+
+## recovered4 圆角、方向和玻璃调用顺序
+
+再次对照原机器码及上游公开源码，修复四处读取或调用顺序。结果和验证范围见 [第四轮复核](docs/AUDIT-recovered4.md)。

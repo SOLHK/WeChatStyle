@@ -43,11 +43,12 @@ CGFloat WCD_1e8b0(NSInteger orientation, CGFloat original) {
                 BOOL atWindowTop = YES;
                 if (navigationView.window == window) {
                     CGRect navigationFrame = [navigationView convertRect:navigationView.bounds toView:window];
-                    atWindowTop = fabs(CGRectGetMinY(navigationFrame) - CGRectGetMinY(window.bounds)) <=
-                                  1.0 / window.screen.scale;
+                    atWindowTop = !(fabs(CGRectGetMinY(navigationFrame) - CGRectGetMinY(window.bounds)) >
+                                    1.0 / window.screen.scale);
                 }
-                if (atWindowTop && (orientation == UIInterfaceOrientationUnknown ||
-                                    orientation == window.windowScene.interfaceOrientation)) {
+                UIInterfaceOrientation current = atWindowTop
+                    ? window.windowScene.interfaceOrientation : UIInterfaceOrientationUnknown;
+                if (atWindowTop && (orientation == UIInterfaceOrientationUnknown || orientation == current)) {
                     CGFloat statusHeight = 0;
                     if (!manager.statusBarHidden && !CGRectIsEmpty(manager.statusBarFrame)) {
                         CGRect converted = [window convertRect:manager.statusBarFrame

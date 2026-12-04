@@ -237,11 +237,11 @@ void WCD_1940c(UIView *root) {
     for (UIView *view in contents) {
         if (![view isKindOfClass:UIView.class]) continue;
         CGRect bounds = view.bounds;
-        if (!view.hidden && view.alpha >= 0.01 && bounds.size.width >= 28.0 && bounds.size.height >= 28.0) {
-            view.clipsToBounds = NO;
-            CGFloat radius = view.layer.cornerRadius;
-            if (radius <= 0.0) radius = fmin(bounds.size.width, bounds.size.height) * 0.5;
-            WCD_13180(view, bounds, radius);
-        }
+        if (view.hidden || view.alpha < 0.01 || bounds.size.width < 28.0 || bounds.size.height < 28.0) continue;
+        view.clipsToBounds = NO;
+        CGFloat radius = view.layer.cornerRadius > 0.0
+            ? view.layer.cornerRadius
+            : MIN(bounds.size.width, bounds.size.height) * 0.5;
+        WCD_13180(view, bounds, radius);
     }
 }
