@@ -5,6 +5,7 @@
 #import "TopInsetMath.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDFrameRate.h"
 #import "WCDSettings.h"
 #include <stdlib.h>
 
@@ -1740,6 +1741,7 @@ static unsigned WCDInstallLayoutHooks(void) {
 
 static void WCDInstallAllHooks(void) {
     static BOOL reportedInstallation;
+    WCDInstallFrameRateObservers();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
     unsigned glassCount = WCDInstallLowIOSGlassHooks();

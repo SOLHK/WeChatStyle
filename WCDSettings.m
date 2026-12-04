@@ -2,6 +2,7 @@
 #import "RuntimeHook.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDFrameRate.h"
 #import "WCDSettings.h"
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
@@ -24,36 +25,44 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 1 : 2;
+    return 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section != 0) return nil;
-    if (@available(iOS 26.0, *)) {
-        return @"在有上一级的页面，可从屏幕中间滑动返回。关闭后恢复微信原有行为。";
-    }
-    return @"内容区侧滑返回需要 iOS 26 或更新版本。";
+    NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
+    if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
+    UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
+    NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
+    return [NSString stringWithFormat:@"%@\n%@", gesture, rate];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ContentPop"];
+        BOOL highRefresh = indexPath.row == 1;
+        NSString *identifier = highRefresh ? @"HighRefresh120" : @"ContentPop";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
         if (!cell) {
-            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ContentPop"];
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.textLabel.text = @"内容区滑动返回";
+            cell.textLabel.text = highRefresh ? @"强制 120 Hz" : @"内容区滑动返回";
             cell.textLabel.numberOfLines = 0;
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             UISwitch *toggle = [[UISwitch alloc] init];
             toggle.accessibilityLabel = cell.textLabel.text;
-            [toggle addTarget:self action:@selector(contentPopChanged:) forControlEvents:UIControlEventValueChanged];
+            [toggle addTarget:self action:highRefresh ? @selector(highRefreshChanged:) : @selector(contentPopChanged:)
+             forControlEvents:UIControlEventValueChanged];
             cell.accessoryView = toggle;
         }
         UISwitch *toggle = (UISwitch *)cell.accessoryView;
-        if (@available(iOS 26.0, *)) {
-            toggle.on = WCDContentPopEnabled();
+        if (highRefresh) {
+            UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
+            toggle.on = WCDHighRefreshEnabled();
+            toggle.enabled = toggle.isOn || !WCDHighRefreshUnavailableReason(screen);
         } else {
-            toggle.enabled = NO;
+            toggle.on = WCDContentPopEnabled();
+            if (@available(iOS 26.0, *)) toggle.enabled = YES;
+            else toggle.enabled = NO;
         }
         return cell;
     }
@@ -81,6 +90,12 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 
 - (void)contentPopChanged:(UISwitch *)toggle {
     WCDSetContentPopEnabled(toggle.isOn);
+}
+
+- (void)highRefreshChanged:(UISwitch *)toggle {
+    WCDSetHighRefreshEnabled(toggle.isOn);
+    UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
+    toggle.enabled = toggle.isOn || !WCDHighRefreshUnavailableReason(screen);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

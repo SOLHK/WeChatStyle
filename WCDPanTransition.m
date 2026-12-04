@@ -1,0 +1,206 @@
+#import "WCDPanTransition.h"
+#import "RuntimeHook.h"
+#import "WCDDiagnostics.h"
+
+static Class WCDHostNavigationClass;
+static IMP WCDOriginalAnimator, WCDOriginalInteraction;
+static char WCDPanTransitionKey;
+
+@interface WCDPanDriver : UIPercentDrivenInteractiveTransition
+@property (nonatomic, weak) WCDPanTransition *wcdTransition;
+@end
+
+@interface WCDPanTransition ()
+@property (nonatomic, strong) WCDPanDriver *driver;
+@property (nonatomic, weak) UINavigationController *navigation;
+@property (nonatomic, strong) UIViewController *source;
+@property (nonatomic, strong) UIViewController *destination;
+@property (nonatomic, copy) void (^completion)(void);
+@property (nonatomic) CGFloat direction;
+@property (nonatomic) CGFloat progress;
+@property (nonatomic) BOOL selected;
+@property (nonatomic) BOOL started;
+@property (nonatomic) BOOL resolved;
+@property (nonatomic) BOOL finishing;
+- (void)complete;
+- (void)driverDidStart;
+@end
+
+@implementation WCDPanDriver
+- (void)startInteractiveTransition:(id<UIViewControllerContextTransitioning>)context {
+    [super startInteractiveTransition:context];
+    [self.wcdTransition driverDidStart];
+}
+@end
+
+// WeChat 8.0.81's MMUINavigationController implements these two UIKit delegate
+// methods itself. Keep its delegate in place for the entire navigation lifecycle.
+static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavigationControllerOperation op,
+                      UIViewController *from, UIViewController *to) {
+    WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
+    if (drag && op == UINavigationControllerOperationPop && drag.source == from && drag.destination == to) {
+        drag.selected = YES;
+        return drag;
+    }
+    return ((id (*)(id, SEL, id, UINavigationControllerOperation, id, id))WCDOriginalAnimator)(host, selector, nav, op, from, to);
+}
+
+static id WCDInteraction(id host, SEL selector, UINavigationController *nav, id animator) {
+    WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
+    if (drag && animator == drag) return drag.driver;
+    return ((id (*)(id, SEL, id, id))WCDOriginalInteraction)(host, selector, nav, animator);
+}
+
+static BOOL WCDHasDelegateMethod(Class cls, SEL sel, const char *args) {
+    Method method = class_getInstanceMethod(cls, sel);
+    if (!WCDMethodMatches(method, @encode(id), (unsigned)strlen(args) + 2, NULL)) return NO;
+    for (unsigned i = 0; args[i]; i++) {
+        char type[64];
+        method_getArgumentType(method, i + 2, type, sizeof(type));
+        if (type[0] != args[i]) return NO;
+    }
+    return YES;
+}
+
+unsigned WCDInstallPanTransitionHooks(void) {
+    if (WCDOriginalAnimator && WCDOriginalInteraction) return 0;
+    Class cls = NSClassFromString(@"MMUINavigationController");
+    SEL animation = @selector(navigationController:animationControllerForOperation:fromViewController:toViewController:);
+    SEL interaction = @selector(navigationController:interactionControllerForAnimationController:);
+    if (!cls || !WCDHasDelegateMethod(cls, animation, "@q@@") || !WCDHasDelegateMethod(cls, interaction, "@@")) return 0;
+    WCDHostNavigationClass = cls;
+    unsigned installed = WCDInstallMethod(cls, animation, (IMP)WCDAnimator, &WCDOriginalAnimator, @encode(id), 6, NULL);
+    installed += WCDInstallMethod(cls, interaction, (IMP)WCDInteraction, &WCDOriginalInteraction, @encode(id), 4, NULL);
+    return installed;
+}
+
+BOOL WCDCanDriveNavigation(UINavigationController *nav) {
+    if (!WCDOriginalAnimator || !WCDOriginalInteraction || ![nav isKindOfClass:WCDHostNavigationClass] ||
+        nav.delegate != (id<UINavigationControllerDelegate>)nav) return NO;
+    Class concrete = object_getClass(nav);
+    SEL animation = @selector(navigationController:animationControllerForOperation:fromViewController:toViewController:);
+    SEL interaction = @selector(navigationController:interactionControllerForAnimationController:);
+    return class_getMethodImplementation(concrete, animation) == class_getMethodImplementation(WCDHostNavigationClass, animation) &&
+        class_getMethodImplementation(concrete, interaction) == class_getMethodImplementation(WCDHostNavigationClass, interaction);
+}
+
+@implementation WCDPanTransition
+
+- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source {
+    self = [super init];
+    if (self) {
+        NSArray *stack = navigation.viewControllers;
+        if (stack.count < 2 || stack.lastObject != source) return nil;
+        _navigation = navigation;
+        _source = source;
+        _destination = stack[stack.count - 2];
+        _direction = navigation.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft ? -1 : 1;
+        _driver = [WCDPanDriver new];
+        _driver.wcdTransition = self;
+        _driver.completionCurve = UIViewAnimationCurveEaseOut;
+    }
+    return self;
+}
+
+- (void)beginWithCompletion:(void (^)(void))completion {
+    UINavigationController *nav = self.navigation;
+    self.completion = completion;
+    objc_setAssociatedObject(nav, &WCDPanTransitionKey, self, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIViewController *removed = [nav popViewControllerAnimated:YES];
+    if (removed != self.source) {
+        [self endFinishing:NO];
+        [self complete];
+        return;
+    }
+    // A host override can complete the pop itself, without requesting an animator.
+    // UIKit may also defer starting its animation until the end of the run-loop turn.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.selected || !self.completion) return;
+        id<UIViewControllerTransitionCoordinator> coordinator = nav.transitionCoordinator ?: self.source.transitionCoordinator;
+        if (![coordinator animateAlongsideTransition:nil completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) {
+            [self complete];
+        }]) [self complete];
+    });
+}
+
+- (void)driverDidStart {
+    self.started = YES;
+    [self.driver updateInteractiveTransition:self.progress];
+    WCDLog(@"contentPop tracking began page=%@", NSStringFromClass(self.source.class));
+    if (self.resolved) {
+        if (self.finishing) [self.driver finishInteractiveTransition];
+        else [self.driver cancelInteractiveTransition];
+    }
+}
+
+- (void)track:(CGFloat)progress {
+    if (self.resolved) return;
+    self.progress = progress;
+    if (self.started) [self.driver updateInteractiveTransition:progress];
+}
+
+- (void)endFinishing:(BOOL)finish {
+    if (self.resolved) return;
+    self.finishing = finish;
+    self.resolved = YES;
+    if (!self.started) return;
+    if (finish) [self.driver finishInteractiveTransition];
+    else [self.driver cancelInteractiveTransition];
+}
+
+- (NSTimeInterval)transitionDuration:(id<UIViewControllerContextTransitioning>)context {
+    return 0.32;
+}
+
+- (void)animateTransition:(id<UIViewControllerContextTransitioning>)context {
+    UIView *container = context.containerView;
+    UIView *from = [context viewForKey:UITransitionContextFromViewKey];
+    UIView *to = [context viewForKey:UITransitionContextToViewKey];
+    if (!from || !to) {
+        [context completeTransition:NO];
+        [self complete];
+        return;
+    }
+    CGAffineTransform fromTransform = from.transform, toTransform = to.transform;
+    CGRect originalFrame = to.frame;
+    CGRect frame = [context finalFrameForViewController:self.destination];
+    BOOL positioned = !CGRectIsEmpty(frame) && CGAffineTransformIsIdentity(toTransform);
+    if (positioned) to.frame = frame;
+    BOOL inserted = to.superview != container;
+    if (from.superview == container) [container insertSubview:to belowSubview:from];
+    else [container insertSubview:to atIndex:0];
+    CGFloat travel = CGRectGetWidth(container.bounds) * self.direction;
+    to.transform = CGAffineTransformTranslate(toTransform, -travel * 0.28, 0);
+    [UIView animateWithDuration:[self transitionDuration:context] delay:0
+                        options:UIViewAnimationOptionCurveLinear | UIViewAnimationOptionAllowUserInteraction
+                     animations:^{
+        from.transform = CGAffineTransformTranslate(fromTransform, travel, 0);
+        to.transform = toTransform;
+    } completion:^(__unused BOOL finished) {
+        BOOL cancelled = context.transitionWasCancelled;
+        if (cancelled && inserted) [to removeFromSuperview];
+        [context completeTransition:!cancelled];
+        from.transform = fromTransform;
+        to.transform = toTransform;
+        if (cancelled && positioned) to.frame = originalFrame;
+        [self complete];
+    }];
+}
+
+- (void)animationEnded:(BOOL)transitionCompleted {
+    WCDLog(@"contentPop tracking %@ page=%@", transitionCompleted ? @"popped" : @"cancelled", NSStringFromClass(self.source.class));
+    [self complete];
+}
+
+- (void)complete {
+    if (!self.completion) return;
+    void (^callback)(void) = self.completion;
+    self.completion = nil;
+    UINavigationController *nav = self.navigation;
+    if (nav && objc_getAssociatedObject(nav, &WCDPanTransitionKey) == self) {
+        objc_setAssociatedObject(nav, &WCDPanTransitionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    callback();
+}
+
+@end

@@ -2,6 +2,7 @@
 #import "RuntimeHook.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDPanTransition.h"
 
 static NSString *const WCDContentPopPreference = @"im.mjh.wcduostyle.contentPopEnabled";
 static IMP WCDOriginalViewDidAppear;
@@ -9,6 +10,7 @@ static IMP WCDOriginalNavigationDidLayout;
 static char WCDContentPopStateKey, WCDPendingTransitionKey;
 static __weak UIViewController *WCDLastAppearedController;
 static BOOL WCDPreferenceEnabled;
+static void WCDRefreshContentPop(UIViewController *controller);
 
 @interface WCDContentPopState : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, weak) UINavigationController *navigation;
@@ -17,6 +19,11 @@ static BOOL WCDPreferenceEnabled;
 @property (nonatomic, weak) UIViewController *nativeSource;
 @property (nonatomic, weak) UIGestureRecognizer *contentRecognizer;
 @property (nonatomic, strong) UIPanGestureRecognizer *fallback;
+@property (nonatomic, strong) WCDPanTransition *drag;
+@property (nonatomic, weak) UIView *previewView;
+@property (nonatomic, strong) UIView *previousSnapshot;
+@property (nonatomic, strong) UIViewPropertyAnimator *previewAnimator;
+@property (nonatomic) CGAffineTransform previewOrigin;
 @property (nonatomic) BOOL enabledByPlugin;
 @property (nonatomic) BOOL nativeBegan;
 - (void)updatePage:(UIViewController *)page;
@@ -62,7 +69,35 @@ static CGFloat WCDLeadingSign(UIView *view) {
     return view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft ? -1.0 : 1.0;
 }
 
+static CGFloat WCDPanProgress(CGFloat distance, CGFloat width) {
+    return width > 0 ? MIN(1.0, MAX(0.0, distance / width)) : 0.0;
+}
+
+static BOOL WCDPanShouldFinish(CGFloat distance, CGFloat velocity, CGFloat width) {
+    if (width <= 0 || distance < 12.0) return NO;
+    CGFloat projected = distance + MIN(width * 0.45, MAX(-width * 0.45, velocity * 0.16));
+    return projected >= width * 0.45;
+}
+
+static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
+    if (!WCDHasHorizontalScroll(scroll)) return NO;
+    if (scroll.zooming || scroll.zoomScale > scroll.minimumZoomScale) return YES;
+    UIEdgeInsets inset = scroll.adjustedContentInset;
+    if (WCDLeadingSign(scroll) > 0) return scroll.contentOffset.x > -inset.left + 1;
+    CGFloat end = MAX(-inset.left, scroll.contentSize.width + inset.right - CGRectGetWidth(scroll.bounds));
+    return scroll.contentOffset.x < end - 1;
+}
+
 @implementation WCDContentPopState
+
+- (void)clearPreview {
+    if (self.previewAnimator.state == UIViewAnimatingStateActive) [self.previewAnimator stopAnimation:YES];
+    self.previewAnimator = nil;
+    if (self.previewView) self.previewView.transform = self.previewOrigin;
+    [self.previousSnapshot removeFromSuperview];
+    self.previousSnapshot = nil;
+    self.previewView = nil;
+}
 
 - (void)dealloc {
     [_contentRecognizer removeTarget:self action:@selector(contentChanged:)];
@@ -70,6 +105,8 @@ static CGFloat WCDLeadingSign(UIView *view) {
 }
 
 - (void)stop {
+    [self.drag endFinishing:NO];
+    [self clearPreview];
     UIGestureRecognizer *content = self.contentRecognizer;
     [content removeTarget:self action:@selector(contentChanged:)];
     if (self.enabledByPlugin) content.enabled = NO;
@@ -88,7 +125,8 @@ static CGFloat WCDLeadingSign(UIView *view) {
     UIGestureRecognizer *content = nil;
     if (@available(iOS 26.0, *)) content = nav.interactiveContentPopGestureRecognizer;
     if (content == edge) content = nil;
-    if (self.page == page && self.fallback.view == page.viewIfLoaded && self.contentRecognizer == content) return;
+    UIView *gestureView = nav.viewIfLoaded ?: page.viewIfLoaded;
+    if (self.page == page && self.fallback.view == gestureView && self.contentRecognizer == content) return;
 
     [self stop];
     self.page = page;
@@ -105,21 +143,27 @@ static CGFloat WCDLeadingSign(UIView *view) {
     fallback.delegate = self;
     fallback.maximumNumberOfTouches = 1;
     fallback.allowedScrollTypesMask = 0;
-    [page.viewIfLoaded addGestureRecognizer:fallback];
+    [gestureView addGestureRecognizer:fallback];
     self.fallback = fallback;
     WCDLog(@"contentPop attached nav=%@ page=%@ depth=%lu native=%@ fallback=%@",
            nav ? NSStringFromClass(nav.class) : @"none", NSStringFromClass(page.class),
            (unsigned long)nav.viewControllers.count, content ? (content.enabled ? @"enabled" : @"disabled") : @"unavailable",
-           self.modal ? @"dismiss" : @"pop");
+           self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview"));
 }
 
 - (BOOL)canReturnFrom:(UIViewController *)page {
     UINavigationController *nav = self.navigation;
-    if (!WCDContentPopEnabled() || !page.viewIfLoaded.window || page.presentedViewController ||
+    if (self.drag || self.previewAnimator || !WCDContentPopEnabled() || !page.viewIfLoaded.window || page.presentedViewController ||
         nav.presentedViewController || page.isBeingDismissed || nav.isBeingDismissed ||
         page.transitionCoordinator || nav.transitionCoordinator) return NO;
     if (nav && (nav.visibleViewController != page || nav.topViewController != page)) return NO;
-    if (self.modal) return WCDCanDismissModal(self.modal);
+    if (self.modal) {
+        if (!WCDCanDismissModal(self.modal)) return NO;
+        UIPresentationController *presentation = self.modal.presentationController;
+        id<UIAdaptivePresentationControllerDelegate> delegate = presentation.delegate;
+        return ![delegate respondsToSelector:@selector(presentationControllerShouldDismiss:)] ||
+            [delegate presentationControllerShouldDismiss:presentation];
+    }
     if (nav.viewControllers.count < 2) return NO;
 
     // Present in known WeChat navigation controllers. Honor an explicit per-page veto.
@@ -135,7 +179,8 @@ static CGFloat WCDLeadingSign(UIView *view) {
     UIViewController *page = self.page;
     if (![self canReturnFrom:page]) return NO;
 
-    UIView *contentView = gesture.view;
+    UIView *contentView = page.viewIfLoaded;
+    if (![touch.view isDescendantOfView:contentView]) return NO;
     CGPoint point = [touch locationInView:contentView];
     BOOL rtl = WCDLeadingSign(contentView) < 0;
     CGFloat leadingDistance = rtl ? CGRectGetMaxX(contentView.bounds) - point.x : point.x - CGRectGetMinX(contentView.bounds);
@@ -155,7 +200,7 @@ static CGFloat WCDLeadingSign(UIView *view) {
             [view isKindOfClass:UISegmentedControl.class] || [view isKindOfClass:UIPageControl.class] ||
             [view isKindOfClass:UITextField.class] ||
             ([view isKindOfClass:UITextView.class] && ((UITextView *)view).isFirstResponder)) return NO;
-        if ([view isKindOfClass:UIScrollView.class] && WCDHasHorizontalScroll((UIScrollView *)view)) return NO;
+        if ([view isKindOfClass:UIScrollView.class] && WCDScrollCanGoBack((UIScrollView *)view)) return NO;
         if (view == contentView) break;
     }
     self.nativeBegan = NO;
@@ -164,14 +209,23 @@ static CGFloat WCDLeadingSign(UIView *view) {
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gesture;
-    CGPoint velocity = [pan velocityInView:pan.view];
+    CGPoint motion = [pan translationInView:pan.view];
+    if (CGPointEqualToPoint(motion, CGPointZero)) motion = [pan velocityInView:pan.view];
     return !self.nativeBegan && [self canReturnFrom:self.page] &&
-        WCDLeadingSign(pan.view) * velocity.x > fabs(velocity.y) * 1.4;
+        WCDLeadingSign(pan.view) * motion.x > fabs(motion.y) * 1.15;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    // The host-driven pan owns the center. It declines edge touches before recognition.
+    if (other == self.contentRecognizer) return WCDCanDriveNavigation(self.navigation);
+    if (![other.view isKindOfClass:UIScrollView.class]) return NO;
+    UIScrollView *scroll = (UIScrollView *)other.view;
+    return other == scroll.panGestureRecognizer && WCDHasHorizontalScroll(scroll) && !WCDScrollCanGoBack(scroll);
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture
         shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
-    if (other == self.contentRecognizer) return YES;
+    if (other == self.contentRecognizer) return !WCDCanDriveNavigation(self.navigation);
     if (![other.view isKindOfClass:UIScrollView.class]) return NO;
     UIScrollView *scroll = (UIScrollView *)other.view;
     return other == scroll.panGestureRecognizer && !WCDHasHorizontalScroll(scroll);
@@ -180,6 +234,7 @@ static CGFloat WCDLeadingSign(UIView *view) {
 - (void)contentChanged:(UIGestureRecognizer *)recognizer {
     UINavigationController *nav = self.navigation;
     if (recognizer.state == UIGestureRecognizerStateBegan) {
+        [self clearPreview];
         self.nativeBegan = YES;
         self.nativeSource = self.page;
         WCDLog(@"contentPop native began page=%@", NSStringFromClass(self.page.class));
@@ -205,43 +260,90 @@ static CGFloat WCDLeadingSign(UIView *view) {
     });
 }
 
-- (void)fallbackChanged:(UIPanGestureRecognizer *)pan {
-    if (self.nativeBegan) return;
-    if (pan.state == UIGestureRecognizerStateCancelled) {
-        WCDLog(@"contentPop fallback cancelled page=%@", NSStringFromClass(self.page.class));
-        return;
+// Sheets and foreign navigation delegates keep their own presentation contract.
+// Move the visible surface during the pan and commit their actual return once.
+- (void)beginPreview {
+    UIView *view = self.modal ? self.modal.presentationController.presentedView : self.page.viewIfLoaded;
+    self.previewView = view;
+    self.previewOrigin = view.transform;
+    NSArray<UIViewController *> *stack = self.navigation.viewControllers;
+    if (!self.modal && stack.count >= 2 && view.superview) {
+        UIView *previous = stack[stack.count - 2].viewIfLoaded;
+        UIView *snapshot = [previous snapshotViewAfterScreenUpdates:NO];
+        if (snapshot) {
+            snapshot.frame = view.frame;
+            snapshot.userInteractionEnabled = NO;
+            snapshot.accessibilityElementsHidden = YES;
+            [view.superview insertSubview:snapshot belowSubview:view];
+            self.previousSnapshot = snapshot;
+        }
     }
-    if (pan.state != UIGestureRecognizerStateEnded) return;
-    UIViewController *source = self.page;
-    CGFloat sign = WCDLeadingSign(pan.view);
-    CGPoint travel = [pan translationInView:pan.view];
-    CGPoint velocity = [pan velocityInView:pan.view];
-    CGFloat distance = travel.x * sign;
-    CGFloat threshold = MIN(88.0, MAX(48.0, CGRectGetWidth(pan.view.bounds) * 0.2));
-    if (distance < MAX(24.0, fabs(travel.y) * 1.2) ||
-        (distance < threshold && velocity.x * sign < 450.0)) {
-        WCDLog(@"contentPop fallback short swipe page=%@", NSStringFromClass(source.class));
-        return;
-    }
+}
 
-    // Let UIKit handle any recognition/transition callbacks from this same touch first.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (pan != self.fallback || source != self.page || self.nativeBegan || ![self canReturnFrom:source]) return;
-        UIViewController *modal = self.modal;
-        if (modal) {
-            UIPresentationController *presentation = modal.presentationController;
-            id<UIAdaptivePresentationControllerDelegate> delegate = presentation.delegate;
-            if ([delegate respondsToSelector:@selector(presentationControllerShouldDismiss:)] &&
-                ![delegate presentationControllerShouldDismiss:presentation]) return;
-            [modal dismissViewControllerAnimated:YES completion:^{
-                WCDLog(@"contentPop fallback dismissed page=%@", NSStringFromClass(source.class));
+- (void)settlePreview:(BOOL)finish travel:(CGFloat)travel progress:(CGFloat)progress {
+    UIView *view = self.previewView;
+    if (!view || self.previewAnimator) return;
+    UIViewController *page = self.page, *modal = self.modal;
+    UIPanGestureRecognizer *pan = self.fallback;
+    NSTimeInterval duration = 0.24 * (finish ? 1 - progress : progress);
+    UIViewPropertyAnimator *animator = [[UIViewPropertyAnimator alloc] initWithDuration:duration curve:UIViewAnimationCurveEaseOut animations:^{
+        view.transform = CGAffineTransformTranslate(self.previewOrigin, finish ? travel : 0, 0);
+    }];
+    self.previewAnimator = animator;
+    [animator addCompletion:^(UIViewAnimatingPosition position) {
+        if (self.fallback != pan || self.previewView != view) return;
+        self.previewAnimator = nil;
+        BOOL commit = position == UIViewAnimatingPositionEnd && finish && [self canReturnFrom:page] && !self.nativeBegan;
+        [UIView performWithoutAnimation:^{
+            if (commit) {
+                if (modal) [modal dismissViewControllerAnimated:NO completion:nil];
+                else [self.navigation popViewControllerAnimated:NO];
+            }
+            [self clearPreview];
+        }];
+    }];
+    [animator startAnimation];
+}
+
+- (void)fallbackChanged:(UIPanGestureRecognizer *)pan {
+    if (pan != self.fallback || self.nativeBegan) return;
+    UINavigationController *nav = self.navigation;
+    // Window coordinates stay fixed while UIKit moves the source view or sheet.
+    UIView *coordinates = pan.view.window;
+    CGFloat sign = WCDLeadingSign(pan.view);
+    CGFloat width = CGRectGetWidth(pan.view.bounds);
+    CGFloat distance = [pan translationInView:coordinates].x * sign;
+    CGFloat progress = WCDPanProgress(distance, width);
+    if (pan.state == UIGestureRecognizerStateBegan) {
+        if (![self canReturnFrom:self.page]) return;
+        if (!self.modal && WCDCanDriveNavigation(nav)) {
+            WCDPanTransition *drag = [[WCDPanTransition alloc] initWithNavigation:nav source:self.page];
+            if (!drag) return;
+            self.drag = drag;
+            __weak WCDContentPopState *weakState = self;
+            [drag beginWithCompletion:^{
+                weakState.drag = nil;
+                dispatch_async(dispatch_get_main_queue(), ^{ WCDRefreshContentPop(nav); });
             }];
         } else {
-            UIViewController *removed = [self.navigation popViewControllerAnimated:YES];
-            WCDLog(@"contentPop fallback %@ page=%@", removed == source ? @"popped" : @"no-pop",
-                   NSStringFromClass(source.class));
+            [self beginPreview];
         }
-    });
+    }
+    if (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) {
+        if (self.drag) [self.drag track:progress];
+        else if (self.previewView) self.previewView.transform = CGAffineTransformTranslate(self.previewOrigin, progress * width * sign, 0);
+        return;
+    }
+    if (pan.state != UIGestureRecognizerStateEnded && pan.state != UIGestureRecognizerStateCancelled &&
+        pan.state != UIGestureRecognizerStateFailed) return;
+    BOOL finish = pan.state == UIGestureRecognizerStateEnded &&
+        WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, width);
+    if (self.drag) {
+        [self.drag track:progress];
+        [self.drag endFinishing:finish];
+    } else {
+        [self settlePreview:finish travel:width * sign progress:progress];
+    }
 }
 
 @end
@@ -257,6 +359,7 @@ static void WCDRefreshContentPop(UIViewController *controller) {
 
     UIViewController *modal = (!nav || nav.viewControllers.count == 1) && WCDCanDismissModal(owner) ? owner : nil;
     WCDContentPopState *state = objc_getAssociatedObject(owner, &WCDContentPopStateKey);
+    if (state.drag) return;
     if (!modal && nav.viewControllers.count < 2) {
         [state stop];
         return;
@@ -304,7 +407,7 @@ static void WCDContentPopNavigationDidLayout(UINavigationController *navigation,
     // navigation controller only when its visible page needs a new binding.
     UIViewController *top = navigation.topViewController;
     WCDContentPopState *state = objc_getAssociatedObject(navigation, &WCDContentPopStateKey);
-    if (!top || state.page == top || (!state && navigation.viewControllers.count < 2 && !WCDCanDismissModal(navigation))) return;
+    if (!top || state.drag || state.page == top || (!state && navigation.viewControllers.count < 2 && !WCDCanDismissModal(navigation))) return;
     id<UIViewControllerTransitionCoordinator> transition = navigation.transitionCoordinator;
     if (transition) {
         if (objc_getAssociatedObject(navigation, &WCDPendingTransitionKey) == transition) return;
@@ -323,9 +426,10 @@ static void WCDContentPopNavigationDidLayout(UINavigationController *navigation,
 
 unsigned WCDInstallContentPopHooks(void) {
     if (@available(iOS 26.0, *)) {
-        if (WCDOriginalViewDidAppear) return 0;
+        unsigned installed = WCDInstallPanTransitionHooks();
+        if (WCDOriginalViewDidAppear) return installed;
         WCDContentPopStates = [NSHashTable weakObjectsHashTable];
-        unsigned installed = WCDInstallMethod(UIViewController.class, @selector(viewDidAppear:),
+        installed += WCDInstallMethod(UIViewController.class, @selector(viewDidAppear:),
                                            (IMP)WCDContentPopViewDidAppear, &WCDOriginalViewDidAppear,
                                            @encode(void), 3, @encode(BOOL));
         installed += WCDInstallMethod(UINavigationController.class, @selector(viewDidLayoutSubviews),
