@@ -7,8 +7,44 @@
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
 
+typedef NS_ENUM(NSInteger, WCDLogDestination) {
+    WCDLogDestinationFiles,
+    WCDLogDestinationWeChat,
+    WCDLogDestinationActivity,
+    WCDLogDestinationCount,
+};
+
+// These methods are also used by WeChat 8.0.81 to forward a local mail attachment.
+@protocol WCDLogMessage <NSObject>
++ (id<WCDLogMessage>)genFileAppMsgWithFileName:(NSString *)name filePath:(NSString *)path fileData:(NSData *)data;
+- (void)setM_nsFromUsr:(NSString *)name;
+- (void)setM_uiCreateTime:(unsigned int)time;
+- (void)setM_uiStatus:(unsigned int)status;
+@end
+
+@protocol WCDLogForwarder <NSObject>
+- (void)setDelegate:(id)delegate;
+- (void)setBPresent:(BOOL)present;
+- (void)setBAnimation:(BOOL)animate;
+- (void)setBShowSendSuccessView:(BOOL)show;
+- (void)forwardMsgList:(NSArray *)messages;
+@end
+
+@protocol WCDLogHostContext <NSObject>
++ (id<WCDLogHostContext>)currentContext;
+- (NSString *)userName;
+- (id)getService:(Class)service;
+@end
+
+@protocol WCDLogSessionManager <NSObject>
+- (unsigned int)GenSendMsgTime;
+@end
+
+static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result, const char *arguments);
+
 @interface WCDSettingsViewController : UITableViewController <UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
 @property (nonatomic, strong) NSURL *diagnosticExportURL;
+@property (nonatomic, strong) id<WCDLogForwarder> diagnosticForwarder;
 @property (nonatomic) BOOL collectingDiagnosticSnapshot;
 @end
 
@@ -25,7 +61,7 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 2;
+    return section == 0 ? 2 : WCDLogDestinationCount + 1;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -67,14 +103,16 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
         return cell;
     }
 
-    if (indexPath.row == 0) {
+    if (indexPath.row < WCDLogDestinationCount) {
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ExportLog"];
         if (!cell) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"ExportLog"];
-            cell.textLabel.text = @"导出日志到文件";
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
+            cell.textLabel.numberOfLines = 0;
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         }
+        NSArray<NSString *> *labels = @[@"导出日志到文件", @"分享到微信", @"分享到其他 App"];
+        cell.textLabel.text = labels[indexPath.row];
         return cell;
     }
 
@@ -100,10 +138,10 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController ||
-        self.collectingDiagnosticSnapshot) return;
+    if (indexPath.section != 1 || indexPath.row >= WCDLogDestinationCount || self.presentedViewController ||
+        self.collectingDiagnosticSnapshot || self.diagnosticExportURL || self.diagnosticForwarder) return;
 
-    WCDLog(@"settings: Files log export requested");
+    WCDLog(@"settings: log export requested (destination=%ld)", (long)indexPath.row);
     self.collectingDiagnosticSnapshot = YES;
     __weak WCDSettingsViewController *weakController = self;
     WCDCollectNotificationDiagnostics(^{
@@ -112,30 +150,124 @@ static NSString *const WCDSettingsTitle = @"WeChatStyle";
         controller.collectingDiagnosticSnapshot = NO;
         if (!controller.viewIfLoaded.window || controller.navigationController.topViewController != controller ||
             controller.presentedViewController || controller.isMovingFromParentViewController) return;
-        [controller presentDiagnosticExport];
+        [controller presentDiagnosticExportTo:(WCDLogDestination)indexPath.row];
     });
 }
 
-- (void)presentDiagnosticExport {
+- (void)showDiagnosticError:(NSString *)message {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"无法导出日志"
+                                                                    message:message
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)presentDiagnosticExportTo:(WCDLogDestination)destination {
     NSError *error = nil;
     NSURL *exportURL = WCDWriteDiagnosticExport(&error);
     if (!exportURL) {
         WCDLog(@"settings: log export failed (code=%ld)", (long)error.code);
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"导出日志失败"
-                                                                        message:@"无法写入诊断日志，请重试。"
-                                                                 preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
+        [self showDiagnosticError:@"无法写入诊断日志，请重试。"];
+        return;
+    }
+
+    if (destination == WCDLogDestinationWeChat) {
+        NSData *data = [NSData dataWithContentsOfURL:exportURL];
+        [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+        if (![self forwardDiagnosticData:data name:exportURL.lastPathComponent]) {
+            WCDLog(@"settings: in-app log share unavailable");
+            [self showDiagnosticError:@"当前微信无法打开聊天选择器。你可以在设置中使用「分享到其他 App」或「导出日志到文件」。"];
+        }
         return;
     }
 
     self.diagnosticExportURL = exportURL;
+    if (destination == WCDLogDestinationActivity) {
+        UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[exportURL]
+                                                                            applicationActivities:nil];
+        if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+            UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:destination inSection:1]];
+            UIView *anchor = cell ?: self.tableView;
+            share.popoverPresentationController.sourceView = anchor;
+            share.popoverPresentationController.sourceRect = anchor.bounds;
+        }
+        __weak WCDSettingsViewController *weakSelf = self;
+        share.completionWithItemsHandler = ^(UIActivityType type, BOOL completed, NSArray *items, NSError *shareError) {
+            [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+            WCDSettingsViewController *controller = weakSelf;
+            if ([controller.diagnosticExportURL isEqual:exportURL]) controller.diagnosticExportURL = nil;
+            WCDLog(@"settings: system log share %@", shareError ? @"failed" : (completed ? @"completed" : @"cancelled"));
+        };
+        [self presentViewController:share animated:YES completion:nil];
+        return;
+    }
+
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[exportURL]
                                                                                                   asCopy:YES];
     picker.delegate = self;
     [self presentViewController:picker animated:YES completion:nil];
     picker.presentationController.delegate = self;
 }
+
+- (BOOL)forwardDiagnosticData:(NSData *)data name:(NSString *)name {
+    Class<WCDLogMessage> messageClass = NSClassFromString(@"CMessageWrap");
+    Class<WCDLogHostContext> contextClass = NSClassFromString(@"MMContext");
+    Class sessionClass = NSClassFromString(@"MMNewSessionMgr");
+    Class forwarderClass = NSClassFromString(@"ForwardMessageLogicController");
+    if (!data.length || !sessionClass ||
+        !WCDSettingsMethodMatches(object_getClass(messageClass), @selector(genFileAppMsgWithFileName:filePath:fileData:), @encode(id), "@@@") ||
+        !WCDSettingsMethodMatches(messageClass, @selector(setM_nsFromUsr:), @encode(void), "@") ||
+        !WCDSettingsMethodMatches(messageClass, @selector(setM_uiCreateTime:), @encode(void), "I") ||
+        !WCDSettingsMethodMatches(messageClass, @selector(setM_uiStatus:), @encode(void), "I") ||
+        !WCDSettingsMethodMatches(object_getClass(contextClass), @selector(currentContext), @encode(id), "")) return NO;
+
+    id<WCDLogHostContext> context = [contextClass currentContext];
+    Class actualContext = object_getClass(context);
+    if (!WCDSettingsMethodMatches(actualContext, @selector(userName), @encode(id), "") ||
+        !WCDSettingsMethodMatches(actualContext, @selector(getService:), @encode(id), "#")) return NO;
+    NSString *nameOfSender = context.userName;
+    if (![nameOfSender isKindOfClass:NSString.class] || !nameOfSender.length) return NO;
+    id<WCDLogSessionManager> sessions = [context getService:sessionClass];
+    if (!WCDSettingsMethodMatches(object_getClass(sessions), @selector(GenSendMsgTime), @encode(unsigned int), "") ||
+        !WCDSettingsMethodMatches(forwarderClass, @selector(setDelegate:), @encode(void), "@") ||
+        !WCDSettingsMethodMatches(forwarderClass, @selector(setBPresent:), @encode(void), "B") ||
+        !WCDSettingsMethodMatches(forwarderClass, @selector(setBAnimation:), @encode(void), "B") ||
+        !WCDSettingsMethodMatches(forwarderClass, @selector(setBShowSendSuccessView:), @encode(void), "B") ||
+        !WCDSettingsMethodMatches(forwarderClass, @selector(forwardMsgList:), @encode(void), "@")) return NO;
+
+    // The data-backed message owns the bytes while WeChat lets the user select a chat and confirm.
+    id<WCDLogMessage> message = [messageClass genFileAppMsgWithFileName:name filePath:nil fileData:data];
+    id<WCDLogForwarder> forwarder = [[forwarderClass alloc] init];
+    if (!message || !forwarder) return NO;
+    [message setM_nsFromUsr:nameOfSender];
+    [message setM_uiCreateTime:[sessions GenSendMsgTime]];
+    [message setM_uiStatus:1];
+    [forwarder setDelegate:self];
+    [forwarder setBPresent:YES];
+    [forwarder setBAnimation:YES];
+    [forwarder setBShowSendSuccessView:NO];
+    self.diagnosticForwarder = forwarder;
+    [forwarder forwardMsgList:@[message]];
+    return YES;
+}
+
+- (UIViewController *)getCurrentViewController {
+    return self;
+}
+
+- (void)finishWeChatDiagnosticShare:(NSString *)result {
+    id<WCDLogForwarder> forwarder = self.diagnosticForwarder;
+    if (!forwarder) return;
+    WCDLog(@"settings: native log share %@", result);
+    // Let the host complete its current callback before releasing its logic controller.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.diagnosticForwarder == forwarder) self.diagnosticForwarder = nil;
+    });
+}
+
+- (void)OnForwardMessageSend:(id)sender { [self finishWeChatDiagnosticShare:@"confirmed"]; }
+- (void)OnForwardMessageCancel:(id)sender { [self finishWeChatDiagnosticShare:@"cancelled"]; }
+- (void)OnForwardMessageException:(id)sender { [self finishWeChatDiagnosticShare:@"failed"]; }
 
 - (void)finishDiagnosticExport:(NSString *)result {
     if (!self.diagnosticExportURL) return;

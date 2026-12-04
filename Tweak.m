@@ -1037,10 +1037,25 @@ static UIView *WCDMountSearchBackGlass(UIView *item, UIView *bar) {
 @property (nonatomic, weak) UIButton *button;
 @property (nonatomic, weak) UIView *plate;
 @property (nonatomic, weak) UIView *scope;
+@property (nonatomic, weak) UIView *inlineBackItem;
+@property (nonatomic, weak) NSLayoutConstraint *inlineWidth;
+@property (nonatomic) CGFloat oldInlineWidth;
+@property (nonatomic) BOOL createdInlineWidth;
 @end
 @implementation WCDSearchBackAlignment
 @end
 static char WCDSearchBackAlignmentKey;
+static char WCDSearchBackInlineKey;
+static const CGFloat WCDSearchBackDiameter = 48.0;
+
+static NSLayoutConstraint *WCDFixedSearchBackWidth(UIView *view) {
+    for (NSLayoutConstraint *constraint in view.constraints) {
+        if (constraint.active && constraint.firstItem == view && !constraint.secondItem &&
+            constraint.firstAttribute == NSLayoutAttributeWidth && constraint.relation == NSLayoutRelationEqual &&
+            constraint.constant > 0 && ![constraint.identifier isEqualToString:@"UISV-hiding"]) return constraint;
+    }
+    return nil;
+}
 
 static void WCDAlignRegisteredSearchBack(UIView *participant) {
     WCDSearchBackAlignment *alignment = objc_getAssociatedObject(participant, &WCDSearchBackAlignmentKey);
@@ -1051,6 +1066,15 @@ static void WCDAlignRegisteredSearchBack(UIView *participant) {
         !WCDViewIsVisibleIn(button, scope) || !WCDViewIsVisibleIn(plate, scope) ||
         CGRectIsEmpty(plate.bounds) || button.currentTitle.length || button.currentAttributedTitle.length ||
         button.configuration.title.length || button.configuration.attributedTitle.length) return;
+    UIView *inlineItem = alignment.inlineBackItem;
+    if (inlineItem && (plate.superview == inlineItem ||
+                       (plate.superview == button && [button isDescendantOfView:inlineItem]))) {
+        CGRect bounds = plate.superview.bounds;
+        CGFloat diameter = MIN(WCDSearchBackDiameter, MIN(CGRectGetWidth(bounds), CGRectGetHeight(bounds)));
+        CGRect circle = CGRectMake(CGRectGetMidX(bounds) - diameter / 2.0,
+                                   CGRectGetMidY(bounds) - diameter / 2.0, diameter, diameter);
+        if (diameter > 0 && !CGRectEqualToRect(plate.frame, circle)) plate.frame = circle;
+    }
     UIImageView *glyph = button.imageView;
     if ((!glyph.image && !glyph.highlightedImage) || ![glyph isDescendantOfView:button] || CGRectIsEmpty(glyph.bounds)) return;
     CGPoint middle = CGPointMake(CGRectGetMidX(plate.bounds), CGRectGetMidY(plate.bounds));
@@ -1058,22 +1082,22 @@ static void WCDAlignRegisteredSearchBack(UIView *participant) {
     if (!CGPointEqualToPoint(glyph.center, target)) glyph.center = target;
 }
 
-static void WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate, UIButton *knownButton) {
-    if (!WCDViewIsVisibleIn(item, scope)) return;
+static WCDSearchBackAlignment *WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate, UIButton *knownButton) {
+    if (!WCDViewIsVisibleIn(item, scope)) return nil;
     UIView *plate = nativePlate ?: WCDMountSearchBackGlass(item, scope);
-    if (!plate) return;
+    if (!plate) return nil;
     UIButton *button = knownButton;
     if (!button) {
         UIView *candidate = [item isKindOfClass:UIButton.class] ? item : WCDViewProperty(item, "barButton");
-        if (![candidate isKindOfClass:UIButton.class]) return;
+        if (![candidate isKindOfClass:UIButton.class]) return nil;
         if (!WCDHasSearchBackAction((UIButton *)candidate)) {
             WCDSearchBackAlignment *old = objc_getAssociatedObject(candidate, &WCDSearchBackAlignmentKey);
             if (old.scope == scope) old.scope = nil;
-            return;
+            return nil;
         }
         button = (UIButton *)candidate;
     }
-    if (![button isDescendantOfView:item]) return;
+    if (![button isDescendantOfView:item]) return nil;
     WCDSearchBackAlignment *alignment = objc_getAssociatedObject(button, &WCDSearchBackAlignmentKey);
     if (!alignment) {
         alignment = [WCDSearchBackAlignment new];
@@ -1088,6 +1112,7 @@ static void WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate,
         objc_setAssociatedObject(wrapper, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     WCDAlignRegisteredSearchBack(button);
+    return alignment;
 }
 
 // Both the button and WeChat's bar-item wrapper can lay out the icon after the search bar.
@@ -1127,9 +1152,37 @@ static void WCDStyleSearchBar(UIView *bar) {
     if (WCDViewIsVisibleIn(box, bar)) WCDMountWechatCapsule(box);
 
     UIView *back = WCDViewProperty(bar, "leftBarButtonItem");
+    UIView *inlineItem = back;
     if (!WCDViewIsVisibleIn(back, bar)) back = WCDFindSearchBackControl(bar, 6, NO);
     if (!back && WCDViewIsVisibleIn(box, bar)) back = WCDSearchBackBeforeBox(bar, bar, box, 6);
-    WCDStyleSearchBack(back, bar, nil, nil);
+    WCDSearchBackAlignment *alignment = WCDStyleSearchBack(back, bar, nil, nil);
+    UIView *stack = inlineItem.superview;
+    BOOL inSearchRow = alignment && back == inlineItem && WCDViewIsVisibleIn(box, bar) &&
+        [stack isKindOfClass:UIStackView.class] && [((UIStackView *)stack).arrangedSubviews containsObject:inlineItem];
+    WCDSearchBackAlignment *previous = objc_getAssociatedObject(bar, &WCDSearchBackInlineKey);
+    if (previous && (!inSearchRow || previous != alignment || previous.inlineBackItem != inlineItem)) {
+        if (previous.createdInlineWidth) previous.inlineWidth.active = NO;
+        else if (previous.inlineWidth.constant == WCDSearchBackDiameter) previous.inlineWidth.constant = previous.oldInlineWidth;
+        previous.inlineWidth = nil;
+        previous.inlineBackItem = nil;
+        objc_setAssociatedObject(bar, &WCDSearchBackInlineKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (!inSearchRow) return;
+    alignment.inlineBackItem = inlineItem;
+    // Reserve one square slot in WeChat's stack. The search field fills the remaining width.
+    if (!alignment.inlineWidth.active) {
+        NSLayoutConstraint *width = WCDFixedSearchBackWidth(alignment.button) ?: WCDFixedSearchBackWidth(inlineItem);
+        alignment.oldInlineWidth = width.constant;
+        alignment.createdInlineWidth = !width;
+        if (!width) {
+            width = [inlineItem.widthAnchor constraintEqualToConstant:WCDSearchBackDiameter];
+            width.active = YES;
+        }
+        alignment.inlineWidth = width;
+        objc_setAssociatedObject(bar, &WCDSearchBackInlineKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (alignment.inlineWidth.constant != WCDSearchBackDiameter) alignment.inlineWidth.constant = WCDSearchBackDiameter;
+    WCDAlignRegisteredSearchBack(alignment.button);
 }
 
 static CGFloat WCDHookSearchBackdropProgress(id self, SEL selector) {
