@@ -1,0 +1,97 @@
+{
+  "kind": "original-vs-rebuilt ARM64 init-wrapper ARC protocol differential probe",
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "rebuilt_sha256": "a77c4fbefe24d6a91b42dd681d02dc54ea0204ab989da44df332697a8963f5eb",
+  "scope": "Init-wrapper return protocol only; original IMP and visual helper mocked, no exception dispatch or real host/device runtime.",
+  "cases": [
+    {
+      "function": "0xc860",
+      "mocked_init_result": "0x0",
+      "original": {
+        "return": "0x0",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "rebuilt": {
+        "return": "0x0",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "match": true
+    },
+    {
+      "function": "0xc860",
+      "mocked_init_result": "0x100456",
+      "original": {
+        "return": "0x100456",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "visual_helper",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "rebuilt": {
+        "return": "0x100456",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "visual_helper",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "match": true
+    },
+    {
+      "function": "0x11234",
+      "mocked_init_result": "0x0",
+      "original": {
+        "return": "0x0",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "rebuilt": {
+        "return": "0x0",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "match": true
+    },
+    {
+      "function": "0x11234",
+      "mocked_init_result": "0x100456",
+      "original": {
+        "return": "0x100456",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "visual_helper",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "rebuilt": {
+        "return": "0x100456",
+        "trace": [
+          "original_imp",
+          "_objc_retainAutoreleasedReturnValue",
+          "visual_helper",
+          "_objc_autoreleaseReturnValue"
+        ]
+      },
+      "match": true
+    }
+  ],
+  "passed": true
+}

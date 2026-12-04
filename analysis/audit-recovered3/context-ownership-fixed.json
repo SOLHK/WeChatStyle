@@ -1,0 +1,32 @@
+{
+  "scope": "Controller wrapper normal status-mode path, host/runtime/IMP/helper mocked. ARC calls recorded; no device or exception dispatch.",
+  "original": {
+    "arc_events": [
+      {
+        "call": "_objc_retain",
+        "object": "receiver"
+      },
+      {
+        "call": "_objc_release",
+        "object": "receiver"
+      }
+    ],
+    "restored_previous": true
+  },
+  "rebuilt": {
+    "arc_events": [
+      {
+        "call": "_objc_retain",
+        "object": "receiver"
+      },
+      {
+        "call": "_objc_release",
+        "object": "receiver"
+      }
+    ],
+    "restored_previous": true
+  },
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "rebuilt_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "passed": true
+}

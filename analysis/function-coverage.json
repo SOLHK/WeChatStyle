@@ -925,7 +925,12 @@
       "mapping_kind": "address_named_semantic_reconstruction",
       "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
       "audit_revision": "1.2.0-recovered2",
-      "audit_result": "reviewed - original exception cleanup restored"
+      "audit_result": "reviewed - original exception cleanup restored",
+      "ownership_refinement": {
+        "revision": "1.2.0-recovered3",
+        "catch_borrowing_matches_original": true,
+        "compiled_cleanup_and_rethrow_preserved": true
+      }
     },
     {
       "address": "0x0001709c",
@@ -1210,7 +1215,12 @@
       "mapping_kind": "address_named_semantic_reconstruction",
       "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
       "audit_revision": "1.2.0-recovered2",
-      "audit_result": "reviewed - original exception cleanup restored"
+      "audit_result": "reviewed - original exception cleanup restored",
+      "ownership_refinement": {
+        "revision": "1.2.0-recovered3",
+        "catch_borrowing_matches_original": true,
+        "compiled_cleanup_and_rethrow_preserved": true
+      }
     },
     {
       "address": "0x00021148",
@@ -1240,7 +1250,12 @@
       "mapping_kind": "address_named_semantic_reconstruction",
       "evidence": "Address-named implementation maps directly to this function start; opaque constant scaffolding removed while original machine code remains in assembly.",
       "audit_revision": "1.2.0-recovered2",
-      "audit_result": "reviewed - original exception cleanup restored"
+      "audit_result": "reviewed - original exception cleanup restored",
+      "ownership_refinement": {
+        "revision": "1.2.0-recovered3",
+        "catch_borrowing_matches_original": true,
+        "compiled_cleanup_and_rethrow_preserved": true
+      }
     },
     {
       "address": "0x00021c80",
@@ -1372,5 +1387,5 @@
       "audit_result": "reviewed - no additional confirmed semantic omission"
     }
   ],
-  "latest_audit": "docs/AUDIT-recovered2.md"
+  "latest_audit": "docs/AUDIT-recovered3.md"
 }

@@ -1,0 +1,626 @@
+{
+  "kind": "original-versus-rebuilt ARM64 status/window geometry execution under mocked UIKit",
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "rebuilt_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "total": 37,
+  "matched": 37,
+  "scope": "Actual status geometry and visible-nav helper machine code executes; UIKit/runtime/ARC/CoreGraphics are fixture models, not device or exception-dispatch tests.",
+  "cases": [
+    {
+      "input": {},
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "main": false
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "busy": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 1,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 1,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "idiom": 1
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "prefers_hidden": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "orientation": 3
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "orientation": 2
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_manager": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "status_hidden": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "status_hidden": true,
+        "bar_hidden": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "status_hidden": true,
+        "nav_hidden": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "nav_y": 0.34
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "nav_y": 0.33
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "nav_y": 40
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "requested": 2
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "requested": 1
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "original": 0.0
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "original": -0.0
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "original": -1.0
+      },
+      "original": {
+        "height": -1.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": -1.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "original": 100.0
+      },
+      "original": {
+        "height": 100.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 100.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "safe_top": 44.0
+      },
+      "original": {
+        "height": 54.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 54.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "status_frame": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "status_frame": [
+          0.0,
+          0.0,
+          390.0,
+          64.0
+        ]
+      },
+      "original": {
+        "height": 64.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 64.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "window_origin_y": 10.0
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "util_valid": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "util_valid": true,
+        "util_nil": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "util_valid": true,
+        "util_badclass": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "util_valid": true,
+        "window_hidden": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "no_scenes": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "no_windows": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "activation": 1
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "key": false
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "window_level": 1.0
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_view_window": true,
+        "window_hidden": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "object:controller"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_controller": true
+      },
+      "original": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "nil"
+      },
+      "rebuilt": {
+        "height": 59.0,
+        "guard": 0,
+        "controller": "nil"
+      },
+      "matched": true
+    },
+    {
+      "input": {
+        "no_controller": true,
+        "no_scenes": true
+      },
+      "original": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "nil"
+      },
+      "rebuilt": {
+        "height": 20.0,
+        "guard": 0,
+        "controller": "nil"
+      },
+      "matched": true
+    }
+  ]
+}

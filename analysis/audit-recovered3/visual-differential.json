@@ -1,0 +1,4357 @@
+{
+  "kind": "original-versus-rebuilt ARM64 function execution with mocked UIKit",
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "rebuilt_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "assumptions": [
+    "Only the selected function and its existing non-intercepted helpers execute; UIKit/runtime methods are mocked.",
+    "ARC retain/release operations are treated as identity/no-op, so ownership and lifetime are outside this fixture.",
+    "Navigation tests intercept WCD_13180 as a shared glass-background contract; glass construction itself is not tested.",
+    "No WeChat process, device, host library, signing or exception dispatch is executed."
+  ],
+  "cases": [
+    {
+      "kind": "size",
+      "args": [
+        7.9,
+        12,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          7.9,
+          12.0
+        ],
+        [
+          7.9,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        7.9,
+        12,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          7.9,
+          12.0
+        ],
+        [
+          7.9,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        8,
+        12,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        8,
+        12,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        20,
+        12,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        20,
+        12,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        36,
+        36,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        36,
+        36,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          48.0,
+          36.0
+        ],
+        [
+          48.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48,
+        36,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48,
+        36,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          60.0,
+          36.0
+        ],
+        [
+          60.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48.01,
+        36,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          60.01,
+          36.0
+        ],
+        [
+          60.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48.01,
+        36,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          60.01,
+          36.0
+        ],
+        [
+          60.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120,
+        36,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          132.0,
+          36.0
+        ],
+        [
+          132.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120,
+        36,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          132.0,
+          36.0
+        ],
+        [
+          132.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120.01,
+        36,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          120.01,
+          36.0
+        ],
+        [
+          120.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120.01,
+        36,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          120.01,
+          36.0
+        ],
+        [
+          120.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        11.9,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          40.0,
+          11.9
+        ],
+        [
+          40.0,
+          11.9
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        11.9,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          40.0,
+          11.9
+        ],
+        [
+          40.0,
+          11.9
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        12,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        12,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          52.0,
+          36.0
+        ],
+        [
+          52.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        0,
+        0,
+        "",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        0,
+        0,
+        "Edit",
+        "MMBarItemCustomView"
+      ],
+      "result": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        7.9,
+        12,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          7.9,
+          12.0
+        ],
+        [
+          7.9,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        7.9,
+        12,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          7.9,
+          12.0
+        ],
+        [
+          7.9,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        8,
+        12,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          8.0,
+          12.0
+        ],
+        [
+          8.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        8,
+        12,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          8.0,
+          12.0
+        ],
+        [
+          8.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        20,
+        12,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          20.0,
+          12.0
+        ],
+        [
+          20.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        20,
+        12,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          20.0,
+          12.0
+        ],
+        [
+          20.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        36,
+        36,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        36,
+        36,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          36.0,
+          36.0
+        ],
+        [
+          36.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48,
+        36,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          48.0,
+          36.0
+        ],
+        [
+          48.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48,
+        36,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          48.0,
+          36.0
+        ],
+        [
+          48.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48.01,
+        36,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          48.01,
+          36.0
+        ],
+        [
+          48.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        48.01,
+        36,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          48.01,
+          36.0
+        ],
+        [
+          48.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120,
+        36,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          120.0,
+          36.0
+        ],
+        [
+          120.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120,
+        36,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          120.0,
+          36.0
+        ],
+        [
+          120.0,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120.01,
+        36,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          120.01,
+          36.0
+        ],
+        [
+          120.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        120.01,
+        36,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          120.01,
+          36.0
+        ],
+        [
+          120.01,
+          36.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        11.9,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          40.0,
+          11.9
+        ],
+        [
+          40.0,
+          11.9
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        11.9,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          40.0,
+          11.9
+        ],
+        [
+          40.0,
+          11.9
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        12,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          40.0,
+          12.0
+        ],
+        [
+          40.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        40,
+        12,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          40.0,
+          12.0
+        ],
+        [
+          40.0,
+          12.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        0,
+        0,
+        "",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "size",
+      "args": [
+        0,
+        0,
+        "Edit",
+        "MMTitleView"
+      ],
+      "result": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 0,
+      "result": [
+        [
+          "nil",
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 0,
+      "result": [
+        [
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 0,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 1,
+      "result": [
+        [
+          "nil",
+          "object:text",
+          "nil"
+        ],
+        [
+          "nil",
+          "object:text",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 1,
+      "result": [
+        [
+          "object:text",
+          "nil"
+        ],
+        [
+          "object:text",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 1,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 2,
+      "result": [
+        [
+          "object:box",
+          "object:text",
+          "object:dict"
+        ],
+        [
+          "object:box",
+          "object:text",
+          "object:dict"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 2,
+      "result": [
+        [
+          "object:text",
+          "object:dict"
+        ],
+        [
+          "object:text",
+          "object:dict"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 2,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 3,
+      "result": [
+        [
+          "object:outer",
+          "object:text",
+          "nil"
+        ],
+        [
+          "object:outer",
+          "object:text",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 3,
+      "result": [
+        [
+          "object:text",
+          "nil"
+        ],
+        [
+          "object:text",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 3,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 4,
+      "result": [
+        [
+          "nil",
+          "object:one",
+          "object:dict"
+        ],
+        [
+          "nil",
+          "object:one",
+          "object:dict"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 4,
+      "result": [
+        [
+          "object:one",
+          "object:dict"
+        ],
+        [
+          "object:one",
+          "object:dict"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 4,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 5,
+      "result": [
+        [
+          "nil",
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 5,
+      "result": [
+        [
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 5,
+      "result": [
+        1,
+        1
+      ],
+      "matched": true
+    },
+    {
+      "kind": "container",
+      "graph": 6,
+      "result": [
+        [
+          "nil",
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "descendants",
+      "graph": 6,
+      "result": [
+        [
+          "nil",
+          "nil"
+        ],
+        [
+          "nil",
+          "nil"
+        ]
+      ],
+      "matched": true
+    },
+    {
+      "kind": "glass",
+      "graph": 6,
+      "result": [
+        0,
+        0
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 0,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 1,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 2,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 3,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -14.0,
+                -12.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 4,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 5,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -4.0,
+                0.0,
+                36.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 6,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 7,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                0.0,
+                44.1,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 8,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 9,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -1.0,
+                50.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 10,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "radius": 17.5
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                9.0,
+                9.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "radius": 17.5
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                9.0,
+                9.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 11,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "radius": 17.5
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                9.0,
+                9.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "radius": 17.5
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                9.0,
+                9.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                35.0,
+                35.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 12,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                62.0,
+                10.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                62.0,
+                10.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 13,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                62.0,
+                10.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                62.0,
+                10.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                0.0,
+                0.0,
+                140.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 14,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 15,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 16,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 17,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 18,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 19,
+      "result": [
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        },
+        {
+          "glass": [
+            {
+              "container": "object:root",
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "radius": 18.0
+            }
+          ],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack",
+              "clips": false
+            },
+            "object:icon": {
+              "frame": [
+                2.0,
+                2.0,
+                16.0,
+                16.0
+              ],
+              "parent": "object:root"
+            },
+            "object:badge": {
+              "frame": [
+                18.0,
+                1.0,
+                6.0,
+                6.0
+              ],
+              "parent": "object:root"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                40.0,
+                36.0
+              ],
+              "parent": "object:root"
+            },
+            "object:glass": {
+              "frame": [
+                -8.0,
+                -12.0,
+                56.0,
+                36.0
+              ],
+              "parent": "object:root"
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 20,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 21,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        }
+      ],
+      "matched": true
+    },
+    {
+      "kind": "navigation",
+      "graph": 22,
+      "result": [
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        },
+        {
+          "glass": [],
+          "state": {
+            "object:nav": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            },
+            "object:stack": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:nav"
+            },
+            "object:root": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": "object:stack"
+            },
+            "object:old": {
+              "frame": [
+                0.0,
+                0.0,
+                100.0,
+                36.0
+              ],
+              "parent": 0
+            }
+          }
+        }
+      ],
+      "matched": true
+    }
+  ],
+  "total": 88,
+  "matched": 88
+}

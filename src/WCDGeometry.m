@@ -65,7 +65,7 @@ CGFloat WCD_1e8b0(NSInteger orientation, CGFloat original) {
                 }
             }
         }
-    } @catch (id exception) {
+    } @catch (__unsafe_unretained id exception) {
         WCDStatusBarGuard = NO;
         @throw;
     }
@@ -88,7 +88,7 @@ UINavigationBar *WCD_21148(UIViewController *controller) {
 CGFloat WCD_21340(id receiver, SEL selector, IMP original, BOOL useStatusBar) {
     CGFloat (*invoke)(id, SEL) = (CGFloat (*)(id, SEL))original;
     if (!NSThread.isMainThread) return invoke(receiver, selector);
-    UIViewController *previous = WCDCurrentController;
+    __unsafe_unretained UIViewController *previous = WCDCurrentController;
     WCDCurrentController = receiver;
     CGFloat result;
     @try {
@@ -96,7 +96,7 @@ CGFloat WCD_21340(id receiver, SEL selector, IMP original, BOOL useStatusBar) {
         if (useStatusBar) {
             result = WCD_1e8b0(UIInterfaceOrientationUnknown, result);
         } else {
-            UIViewController *controller = receiver;
+            __unsafe_unretained UIViewController *controller = receiver;
             if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
                 (controller.edgesForExtendedLayout & UIRectEdgeTop)) {
                 UINavigationBar *bar = WCD_21148(controller);
@@ -111,7 +111,7 @@ CGFloat WCD_21340(id receiver, SEL selector, IMP original, BOOL useStatusBar) {
                 }
             }
         }
-    } @catch (id exception) {
+    } @catch (__unsafe_unretained id exception) {
         WCDCurrentController = previous;
         @throw;
     }

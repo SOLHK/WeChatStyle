@@ -1,0 +1,21 @@
+{
+  "kind": "original/recovered ARM64 machine-code differential with mocked ObjC host",
+  "original_sha256": "fe2af103047a458ddb5881226f8ce1612295145ae558f2b8e49f39230e7b331b",
+  "recovered_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "frozen_image_bytes_per_run": true,
+  "cases": 319,
+  "return_cases": 168,
+  "frame_cases": 52,
+  "tab_cases": 56,
+  "search_cases": 43,
+  "mismatches": [],
+  "assumptions": [
+    "ObjC scalar BOOL return is canonical 0/1",
+    "Runtime class/selector responses and ancestor objects are controlled fixtures",
+    "d720 calls the actual original/recovered block invoke, but container lookup and subsequent global input relayout are mocked",
+    "Tab bar scenes include empty and populated item/button arrays, UILabel/UIImageView/Badge children. Foundation sorting is mocked by finite frame.x values. Glass builder and UIView/UIColor APIs are mocked. Actual original/recovered selected-frame animation closures execute synchronously",
+    "Search mock scene contains box, one direct icon and a stack with one icon; frame getters and coordinate conversion follow this controlled scene",
+    "ARC calls are mocked as pointer-preserving/no-op operations; ownership is not tested",
+    "No host process, device, network or actual Foundation implementation runs"
+  ]
+}

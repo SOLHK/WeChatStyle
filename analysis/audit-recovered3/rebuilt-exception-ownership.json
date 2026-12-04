@@ -1,0 +1,50 @@
+{
+  "kind": "rebuilt ARM64 selected-catch cleanup/ARC execution under mocked runtime",
+  "rebuilt_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
+  "scope": "Actual catch machine code executes; no Objective-C exception dispatch, arbitrary unwind or device test. Normal-path strong ownership is checked separately.",
+  "results": [
+    {
+      "function": "WCD_149b0",
+      "catch_entry": "0xad48",
+      "fixture": "saved guard pointer or saved previous-controller pointer supplied; selected catch runtime mocked",
+      "state_before": "0x1",
+      "state_after": "0x0",
+      "expected_state": "0x0",
+      "runtime_calls": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "additional_arc_operations": [],
+      "passed": true
+    },
+    {
+      "function": "WCD_1e8b0",
+      "catch_entry": "0x53dc",
+      "fixture": "saved guard pointer or saved previous-controller pointer supplied; selected catch runtime mocked",
+      "state_before": "0x1",
+      "state_after": "0x0",
+      "expected_state": "0x0",
+      "runtime_calls": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "additional_arc_operations": [],
+      "passed": true
+    },
+    {
+      "function": "WCD_21340",
+      "catch_entry": "0x5838",
+      "fixture": "saved guard pointer or saved previous-controller pointer supplied; selected catch runtime mocked",
+      "state_before": "0x400789",
+      "state_after": "0x400456",
+      "expected_state": "0x400456",
+      "runtime_calls": [
+        "_objc_begin_catch",
+        "_objc_exception_rethrow"
+      ],
+      "additional_arc_operations": [],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

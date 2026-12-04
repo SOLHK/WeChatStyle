@@ -14,13 +14,13 @@
   "objective_c_arm64_link": "passed",
   "objective_c_arm64e_compile": "passed",
   "objective_c_arm64e_windows_link": "failed - ld64.lld does not support the authenticated relocations emitted by this arm64e toolchain",
-  "objective_c_arm64_sha256": "a77c4fbefe24d6a91b42dd681d02dc54ea0204ab989da44df332697a8963f5eb",
+  "objective_c_arm64_sha256": "7a52b3e6a209ec65fa05f34c1eb89f4fe339529c61057c6e8832d47634bcf381",
   "geometry_emulator_vectors": 2049,
   "geometry_emulator_mismatches": 0,
   "device_test": "not run - unchanged lack of a connected WeChat device environment",
   "theos_package_test": "not run",
-  "reconstruction_revision": "1.2.0-recovered2",
-  "audit_baseline_commit": "ecdb41ded77e2f5991ff1f59184251f9d6af67ef",
+  "reconstruction_revision": "1.2.0-recovered3",
+  "audit_baseline_commit": "bb4bd11db697af1bd8358f4c09af90abea4aeaaa",
   "confirmed_semantic_differences_fixed": 4,
   "original_exception_cleanup_probes": {
     "cases": 3,
@@ -32,7 +32,6 @@
     "matched": 3,
     "kind": "compiled ARM64 LSDA/catch/store/rethrow static verification"
   },
-  "objective_c_universal_sha256": "f3dc5c16949dac43723d58eb31d13c896ad9c001f02e7f73f04ae5ba770cb764",
   "readable_instruction_words": 67922,
   "lossless_source_fragments": 247,
   "arm64e_audit": {
@@ -64,5 +63,42 @@
     ],
     "repeat_installs": 0,
     "kind": "original installer machine code under mocked host/runtime"
+  },
+  "objective_c_fat_container_sha256": "2169b2783f82f619fecf60644fccb3145cda8c24b40c655bf4997772cfcfc414",
+  "objective_c_linked_architectures": [
+    "arm64"
+  ],
+  "confirmed_ownership_refinements": {
+    "catch_parameters_borrow_original_runtime_exception": 3,
+    "controller_aliases_borrow_original_pointer": 2
+  },
+  "machine_code_differential_final_build": {
+    "layout": {
+      "cases": 319,
+      "matched": 319
+    },
+    "visual": {
+      "cases": 88,
+      "matched": 88
+    },
+    "status_geometry": {
+      "cases": 37,
+      "matched": 37
+    },
+    "total": 444,
+    "mismatches": 0,
+    "scope": "Actual original and rebuilt ARM64 functions under shared mocked host; normal-path ARC is no-op and does not prove UIKit/device or ownership behavior."
+  },
+  "rebuilt_exception_arc_probe": {
+    "cases": 3,
+    "passed": 3,
+    "extra_arc_calls": 0,
+    "kind": "Selected-catch machine code execution; mocked runtime, not exception dispatch."
+  },
+  "context_arc_probe": {
+    "cases": 1,
+    "matched": 1,
+    "receiver_retain_release_matches_original": true,
+    "restored_previous": true
   }
 }

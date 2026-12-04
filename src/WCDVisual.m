@@ -220,7 +220,7 @@ void WCD_149b0(UIView *view) {
                 text.frame = frame;
             }
         }
-    } @catch (id exception) {
+    } @catch (__unsafe_unretained id exception) {
         WCDFrameGuard = NO;
         @throw;
     }
