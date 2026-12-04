@@ -43,7 +43,7 @@ static Class WCDFallbackContainerClass;
 static SEL WCDContentViewsSelector;
 static IMP WCDOriginalFallbackLayout;
 static IMP WCDOriginalGlassFactory;
-static IMP WCDOriginalFlutterSetupNavBar;
+static IMP WCDOriginalFlutterSetupNavBar, WCDOriginalFlutterHideNav, WCDOriginalFlutterShowNav, WCDOriginalFlutterSetImage;
 
 static Class WCDBarItemCustomViewClass;
 static IMP WCDOriginalBarItemLayout;
@@ -931,22 +931,125 @@ static id WCDObjectProperty(id object, const char *name) {
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
-// These Flutter routes paint their own controls. Their native items also
-// carry transparent, padded images while the Flutter action bar is visible.
+static char WCDFlutterOwnsBarKey, WCDFlutterOldHidesBackKey, WCDFlutterDetachedRightKey, WCDFlutterImageChangedKey;
+
+static UIViewController *WCDFlutterBarOwner(id helper) {
+    UIViewController *owner = WCDObjectProperty(helper, "viewController");
+    NSString *page = NSStringFromClass(owner.class);
+    return [page isEqualToString:@"MigrateFlutterViewController"] ||
+        [page isEqualToString:@"RoamBackupFlutterViewController"] ||
+        [page isEqualToString:@"WeNoteFlutterViewController"] ? owner : nil;
+}
+
+// The host clears the mirror images during the Flutter handoff, but leaves
+// their sized bar items installed. UIKit can still give those empty items glass.
+static void WCDDetachFlutterBarItems(id helper, UIViewController *owner, BOOL onlyEmpty) {
+    UINavigationItem *item = owner.navigationItem;
+    UIBarButtonItem *left = WCDObjectProperty(WCDObjectProperty(helper, "leftItem"), "barBtnItem");
+    BOOL detachLeft = left && item.leftBarButtonItem == left && item.leftBarButtonItems.count == 1 &&
+        (!onlyEmpty || !WCDObjectProperty(helper, "leftImage"));
+    if (detachLeft) {
+        if (!objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey)) {
+            objc_setAssociatedObject(item, &WCDFlutterOldHidesBackKey, @(item.hidesBackButton),
+                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        item.leftBarButtonItem = nil;
+    }
+    if ((detachLeft || !onlyEmpty) && !item.leftBarButtonItem &&
+        objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey)) {
+        item.hidesBackButton = YES;
+    }
+    UIBarButtonItem *right = WCDObjectProperty(WCDObjectProperty(helper, "rightItem"), "barBtnItem");
+    BOOL detachRight = right && item.rightBarButtonItem == right && item.rightBarButtonItems.count == 1 &&
+        (!onlyEmpty || !WCDObjectProperty(helper, "rightImage"));
+    if (detachRight) {
+        objc_setAssociatedObject(item, &WCDFlutterDetachedRightKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        item.rightBarButtonItem = nil;
+    }
+    if (detachLeft || detachRight) {
+        WCDLog(@"navigation: detached Flutter mirror page=%@ left=%d right=%d",
+               NSStringFromClass(owner.class), detachLeft, detachRight);
+    }
+}
+
+static UIBarButtonItem *WCDConfiguredFlutterBarItem(id helper, const char *slot, const char *image) {
+    id mirror = WCDObjectProperty(helper, slot);
+    id configured = WCDObjectProperty(helper, image);
+    return configured && WCDObjectProperty(mirror, "image") == configured ?
+        WCDObjectProperty(mirror, "barBtnItem") : nil;
+}
+
+static void WCDRestoreFlutterBarItems(id helper, UIViewController *owner) {
+    if (owner.navigationController.navigationBarHidden) return;
+    SEL onlyFlutter = sel_registerName("onlyFlutter");
+    Method method = class_getInstanceMethod(object_getClass(helper), onlyFlutter);
+    if (!WCDMethodMatches(method, @encode(BOOL), 2, NULL) ||
+        ((BOOL (*)(id, SEL))objc_msgSend)(helper, onlyFlutter)) return;
+
+    objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UINavigationItem *item = owner.navigationItem;
+    NSNumber *oldHidesBack = objc_getAssociatedObject(item, &WCDFlutterOldHidesBackKey);
+    if (oldHidesBack) {
+        UIBarButtonItem *current = item.leftBarButtonItem;
+        UIBarButtonItem *mirror = WCDObjectProperty(WCDObjectProperty(helper, "leftItem"), "barBtnItem");
+        if (!current) {
+            UIBarButtonItem *visible = WCDConfiguredFlutterBarItem(helper, "leftItem", "leftImage");
+            if (visible) item.leftBarButtonItem = visible;
+        }
+        if (!current || current == mirror) item.hidesBackButton = oldHidesBack.boolValue;
+        if (item.leftBarButtonItem) {
+            objc_setAssociatedObject(item, &WCDFlutterOldHidesBackKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+    if (objc_getAssociatedObject(item, &WCDFlutterDetachedRightKey)) {
+        if (!item.rightBarButtonItem) {
+            UIBarButtonItem *visible = WCDConfiguredFlutterBarItem(helper, "rightItem", "rightImage");
+            if (visible) item.rightBarButtonItem = visible;
+        }
+        if (item.rightBarButtonItem) {
+            objc_setAssociatedObject(item, &WCDFlutterDetachedRightKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+}
+
 static void WCDHookFlutterSetupNavBar(id helper, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalFlutterSetupNavBar)(helper, selector);
-    if (@available(iOS 26.0, *)) {
-        UIViewController *owner = WCDObjectProperty(helper, "viewController");
-        NSString *page = NSStringFromClass(owner.class);
-        if (![page isEqualToString:@"MigrateFlutterViewController"] &&
-            ![page isEqualToString:@"RoamBackupFlutterViewController"] &&
-            ![page isEqualToString:@"WeNoteFlutterViewController"]) return;
+    UIViewController *owner = WCDFlutterBarOwner(helper);
+    if (!owner) return;
+    WCDDetachFlutterBarItems(helper, owner, !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey));
+    // Flutter can deliver a configured image after the native bar has been shown.
+    __weak id weakHelper = helper;
+    void (^imageChanged)(void) = ^{
+        id current = weakHelper;
+        if (!current || objc_getAssociatedObject(current, &WCDFlutterOwnsBarKey)) return;
+        UIViewController *controller = WCDFlutterBarOwner(current);
+        if (controller) WCDRestoreFlutterBarItems(current, controller);
+    };
+    id left = WCDObjectProperty(helper, "leftItem");
+    id right = WCDObjectProperty(helper, "rightItem");
+    if (left) objc_setAssociatedObject(left, &WCDFlutterImageChangedKey, imageChanged, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    if (right) objc_setAssociatedObject(right, &WCDFlutterImageChangedKey, imageChanged, OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
 
-        UINavigationItem *navigationItem = owner.navigationItem;
-        UIBarButtonItem *left = WCDObjectProperty(WCDObjectProperty(helper, "leftItem"), "barBtnItem");
-        UIBarButtonItem *right = WCDObjectProperty(WCDObjectProperty(helper, "rightItem"), "barBtnItem");
-        if (left && left == navigationItem.leftBarButtonItem) left.hidesSharedBackground = YES;
-        if (right && right == navigationItem.rightBarButtonItem) right.hidesSharedBackground = YES;
+static void WCDHookFlutterHideNav(id helper, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalFlutterHideNav)(helper, selector);
+    UIViewController *owner = WCDFlutterBarOwner(helper);
+    if (!owner) return;
+    objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    WCDDetachFlutterBarItems(helper, owner, NO);
+}
+
+static void WCDHookFlutterShowNav(id helper, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalFlutterShowNav)(helper, selector);
+    UIViewController *owner = WCDFlutterBarOwner(helper);
+    if (owner) WCDRestoreFlutterBarItems(helper, owner);
+}
+
+static void WCDHookFlutterSetImage(id mirror, SEL selector, id image) {
+    ((void (*)(id, SEL, id))WCDOriginalFlutterSetImage)(mirror, selector, image);
+    if (image) {
+        void (^changed)(void) = objc_getAssociatedObject(mirror, &WCDFlutterImageChangedKey);
+        if (changed) changed();
     }
 }
 
@@ -1905,9 +2008,22 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     }
 
     if (!WCDIsBelowIOS26()) {
-        installed += WCDInstallMethod(NSClassFromString(@"FlutterActionBarHelper"), sel_registerName("setupNavBar"),
-                                      (IMP)WCDHookFlutterSetupNavBar, &WCDOriginalFlutterSetupNavBar,
-                                      @encode(void), 2, NULL);
+        Class flutterBar = NSClassFromString(@"FlutterActionBarHelper");
+        SEL hideNav = sel_registerName("hideNav"), showNav = sel_registerName("showNav");
+        if (WCDMethodMatches(class_getInstanceMethod(flutterBar, hideNav), @encode(void), 2, NULL) &&
+            WCDMethodMatches(class_getInstanceMethod(flutterBar, showNav), @encode(void), 2, NULL)) {
+            installed += WCDInstallMethod(flutterBar, hideNav, (IMP)WCDHookFlutterHideNav, &WCDOriginalFlutterHideNav,
+                                          @encode(void), 2, NULL);
+            installed += WCDInstallMethod(flutterBar, showNav, (IMP)WCDHookFlutterShowNav, &WCDOriginalFlutterShowNav,
+                                          @encode(void), 2, NULL);
+            if (WCDOriginalFlutterHideNav && WCDOriginalFlutterShowNav) {
+                installed += WCDInstallMethod(NSClassFromString(@"FlutterActionBarItem"), sel_registerName("setImage:"),
+                                              (IMP)WCDHookFlutterSetImage, &WCDOriginalFlutterSetImage,
+                                              @encode(void), 3, @encode(id));
+                installed += WCDInstallMethod(flutterBar, sel_registerName("setupNavBar"), (IMP)WCDHookFlutterSetupNavBar,
+                                              &WCDOriginalFlutterSetupNavBar, @encode(void), 2, NULL);
+            }
+        }
         installed += WCDInstallMethod(NSClassFromString(@"WCGlassEffectView"), @selector(layoutSubviews),
                                       (IMP)WCDHookNativeGlassLayout, &WCDOriginalNativeGlassLayout,
                                       @encode(void), 2, NULL);
