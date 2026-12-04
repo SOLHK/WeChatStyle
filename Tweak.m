@@ -981,6 +981,38 @@ static __attribute__((noinline)) unsigned WCDFlutterGlassLayout(WCDFlutterBarRou
     return 2;
 }
 
+static __attribute__((noinline)) UIImageView *WCDMakeFlutterGlassMask(CGRect plate, WCDFlutterBarRoute route,
+                                                                     unsigned index, const CGPoint *glyphs) {
+    // Keep the glass rim opaque in the mask and feather only the area over each Flutter glyph.
+    const CGFloat locations[] = {0.0, 0.70, 0.78, 0.86, 0.94, 1.0};
+    const CGFloat colors[] = {0.0, 1.0, 0.0, 1.0, 0.0, 0.83, 0.0, 0.46, 0.0, 0.10, 0.0, 0.0};
+    CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
+    CGGradientRef feather = CGGradientCreateWithColorComponents(gray, colors, locations, 6);
+    CGColorSpaceRelease(gray);
+
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:plate.size format:format];
+    UIImage *alphaMask = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        CGContextRef ctx = context.CGContext;
+        CGContextSetGrayFillColor(ctx, 0.0, 1.0);
+        CGContextFillRect(ctx, (CGRect){CGPointZero, plate.size});
+        CGContextSetBlendMode(ctx, kCGBlendModeDestinationOut);
+        unsigned end = index == 0 ? 1 : (route == WCDFlutterBarNote ? 4 : 2);
+        for (unsigned i = index; i < end; i++) {
+            CGFloat radiusX = i == 0 ? 11.5 : (i == 3 ? 14.5 : 15.0);
+            CGFloat radiusY = i == 3 ? 7.0 : 15.0;
+            CGContextSaveGState(ctx);
+            CGContextTranslateCTM(ctx, glyphs[i].x - plate.origin.x, glyphs[i].y - plate.origin.y);
+            CGContextScaleCTM(ctx, radiusX, radiusY);
+            CGContextDrawRadialGradient(ctx, feather, CGPointZero, 0.0, CGPointZero, 1.0, 0);
+            CGContextRestoreGState(ctx);
+        }
+    }];
+    CGGradientRelease(feather);
+    return [[UIImageView alloc] initWithImage:alphaMask];
+}
+
 static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
     if (@available(iOS 26.0, *)) {
         NSArray<UIVisualEffectView *> *effects = objc_getAssociatedObject(owner, &WCDFlutterGlassKey);
@@ -1032,22 +1064,8 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
             UIView *maskView = effect.maskView;
             NSNumber *direction = objc_getAssociatedObject(effect, &WCDFlutterGlassMaskDirectionKey);
             if (!maskView || !CGSizeEqualToSize(oldFrame.size, plates[index].size) || direction.boolValue != rtl) {
-                // The openings are in plate coordinates and can move with the plate.
-                UIBezierPath *face = [UIBezierPath bezierPathWithRect:effect.bounds];
-                unsigned end = index == 0 ? 1 : (route == WCDFlutterBarNote ? 4 : 2);
-                for (unsigned i = index; i < end; i++) {
-                    CGPoint center = CGPointMake(glyphs[i].x - plates[index].origin.x, glyphs[i].y - plates[index].origin.y);
-                    CGFloat width = i == 0 ? 22.0 : 29.0;
-                    CGFloat height = i == 0 ? 28.0 : (route == WCDFlutterBarBackup ? 29.0 : (i == 3 ? 14.0 : 26.0));
-                    CGRect opening = CGRectMake(center.x - width * 0.5, center.y - height * 0.5, width, height);
-                    [face appendPath:[UIBezierPath bezierPathWithRoundedRect:opening cornerRadius:6.0]];
-                }
-                CAShapeLayer *mask = [CAShapeLayer layer];
-                mask.frame = effect.bounds;
-                mask.path = face.CGPath;
-                mask.fillRule = kCAFillRuleEvenOdd;
-                UIView *newMaskView = [[UIView alloc] initWithFrame:effect.bounds];
-                [newMaskView.layer addSublayer:mask];
+                UIImageView *newMaskView = WCDMakeFlutterGlassMask(plates[index], route, index, glyphs);
+                newMaskView.frame = effect.bounds;
                 effect.maskView = newMaskView;
                 objc_setAssociatedObject(effect, &WCDFlutterGlassMaskDirectionKey, @(rtl), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
