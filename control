@@ -1,9 +1,8 @@
-Package: com.solhk.wcduostyle.recovered
-Name: WCDuoStyle (reconstructed source)
-Version: 1.2.0-recovered4
-Architecture: iphoneos-arm
-Description: Semantic source reconstruction from WCDuoStyle 1.2.0; package metadata was recreated.
-Maintainer: SOLHK
-Author: SOLHK
+Package: im.mjh.wcduostyle
+Name: WCDuoStyle
+Version: 1.3.0
+Architecture: iphoneos-arm64
+Description: 启用微信液态玻璃样式，iOS 26+ 走原生玻璃，低版本系统自动补齐仿液态玻璃，修正低系统渐隐黑底并修正安全区与角标。
+Maintainer: Junhong
+Author: Junhong
 Section: Tweaks
-Depends: firmware (>= 15.0)

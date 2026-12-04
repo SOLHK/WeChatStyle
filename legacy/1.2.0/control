@@ -1,0 +1,9 @@
+Package: com.solhk.wcduostyle.recovered
+Name: WCDuoStyle (reconstructed source)
+Version: 1.2.0-recovered4
+Architecture: iphoneos-arm
+Description: Semantic source reconstruction from WCDuoStyle 1.2.0; package metadata was recreated.
+Maintainer: SOLHK
+Author: SOLHK
+Section: Tweaks
+Depends: firmware (>= 15.0)

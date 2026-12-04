@@ -1,7 +1,10 @@
-build/
+.DS_Store
+._*
+*.ipa
+*.deb
+*.dylib
 .theos/
 packages/
+dist/
+analysis/
 __pycache__/
-*.o
-*.dylib
-*.deb
