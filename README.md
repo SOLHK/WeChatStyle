@@ -8,7 +8,12 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-可在 [WeChatStyle Releases](https://github.com/SOLHK/WeChatStyle/releases) 查看发布包，也可按下文构建。选择与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信。已安装的用户可以直接升级。
+当前版本为 **WeChatStyle 1.5.6**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.5.6)
+
+- [下载独立 dylib（WeChatStyle-1.5.6.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.5.6/WeChatStyle-1.5.6.dylib)
+- [下载完整安装包（WeChatStyle-1.5.6.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.5.6/WeChatStyle-1.5.6.zip)，内含 dylib 和下表所列的三种 `.deb`。
+
+选择与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信，也可按下文构建。已安装的用户可以直接升级。
 
 | 环境 | 安装包后缀 |
 | --- | --- |
