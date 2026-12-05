@@ -1,4 +1,5 @@
 #import "WCDPanTransition.h"
+#import "WCDContentPop.h"
 #import "RuntimeHook.h"
 #import "WCDDiagnostics.h"
 
@@ -6,6 +7,7 @@ static Class WCDHostNavigationClass, WCDWebNavigationClass;
 static IMP WCDOriginalAnimator, WCDOriginalInteraction;
 static IMP WCDOriginalWebAnimator, WCDOriginalWebInteraction;
 static char WCDPanTransitionKey;
+static const NSTimeInterval WCDPopDuration = 0.32;
 
 @interface WCDPanDriver : UIPercentDrivenInteractiveTransition
 @property (nonatomic, weak) WCDPanTransition *wcdTransition;
@@ -23,6 +25,7 @@ static char WCDPanTransitionKey;
 @property (nonatomic) BOOL started;
 @property (nonatomic) BOOL resolved;
 @property (nonatomic) BOOL finishing;
+- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source destination:(UIViewController *)destination;
 - (void)complete;
 - (void)driverDidStart;
 @end
@@ -50,6 +53,12 @@ static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavi
                       UIViewController *from, UIViewController *to) {
     WCDPanTransition *drag = WCDSelectAnimator(nav, op, from, to);
     if (drag) return drag;
+    if (op == UINavigationControllerOperationPop && !objc_getAssociatedObject(nav, &WCDPanTransitionKey) &&
+        WCDTakeBackupPopAnimation(from, to) && WCDCanDriveNavigation(nav)) {
+        WCDPanTransition *slide = [[WCDPanTransition alloc] initWithNavigation:nav source:from destination:to];
+        objc_setAssociatedObject(nav, &WCDPanTransitionKey, slide, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return slide;
+    }
     return ((id (*)(id, SEL, id, UINavigationControllerOperation, id, id))WCDOriginalAnimator)(host, selector, nav, op, from, to);
 }
 
@@ -124,15 +133,22 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 
 @implementation WCDPanTransition
 
-- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source {
+- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source destination:(UIViewController *)destination {
     self = [super init];
     if (self) {
-        NSArray *stack = navigation.viewControllers;
-        if (stack.count < 2 || stack.lastObject != source) return nil;
         _navigation = navigation;
         _source = source;
-        _destination = stack[stack.count - 2];
+        _destination = destination;
         _direction = navigation.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft ? -1 : 1;
+    }
+    return self;
+}
+
+- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source {
+    NSArray *stack = navigation.viewControllers;
+    if (stack.count < 2 || stack.lastObject != source) return nil;
+    self = [self initWithNavigation:navigation source:source destination:stack[stack.count - 2]];
+    if (self) {
         _driver = [WCDPanDriver new];
         _driver.wcdTransition = self;
         _driver.completionCurve = UIViewAnimationCurveEaseOut;
@@ -188,7 +204,7 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 }
 
 - (NSTimeInterval)transitionDuration:(id<UIViewControllerContextTransitioning>)context {
-    return 0.32;
+    return WCDPopDuration;
 }
 
 - (void)animateTransition:(id<UIViewControllerContextTransitioning>)context {
@@ -241,9 +257,9 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     UIView *movingView = snapshot ?: from;
     CGAffineTransform movingTransform = snapshot ? snapshot.transform : fromTransform;
     CGFloat travel = CGRectGetWidth(container.bounds) * self.direction;
-    to.transform = CGAffineTransformTranslate(toTransform, -travel * 0.28, 0);
+    to.transform = CGAffineTransformTranslate(toTransform, -0.28 * travel, 0);
     [UIView animateWithDuration:[self transitionDuration:context] delay:0
-                        options:UIViewAnimationOptionCurveLinear | UIViewAnimationOptionAllowUserInteraction
+                        options:(self.driver ? UIViewAnimationOptionCurveLinear : UIViewAnimationOptionCurveEaseOut) | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
         movingView.transform = CGAffineTransformTranslate(movingTransform, travel, 0);
         to.transform = toTransform;
@@ -267,19 +283,19 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 }
 
 - (void)animationEnded:(BOOL)transitionCompleted {
-    WCDLog(@"contentPop tracking %@ page=%@", transitionCompleted ? @"popped" : @"cancelled", NSStringFromClass(self.source.class));
+    WCDLog(@"contentPop %@ %@ page=%@", self.driver ? @"tracking" : @"Flutter-requested return",
+           transitionCompleted ? @"popped" : @"cancelled", NSStringFromClass(self.source.class));
     [self complete];
 }
 
 - (void)complete {
-    if (!self.completion) return;
     void (^callback)(void) = self.completion;
     self.completion = nil;
     UINavigationController *nav = self.navigation;
     if (nav && objc_getAssociatedObject(nav, &WCDPanTransitionKey) == self) {
         objc_setAssociatedObject(nav, &WCDPanTransitionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    callback();
+    if (callback) callback();
 }
 
 @end

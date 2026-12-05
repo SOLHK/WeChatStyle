@@ -93,6 +93,10 @@ static IMP WCDOriginalSearchButtonLayout, WCDOriginalSearchBarButtonLayout;
 static void WCDAlignRegisteredSearchBack(UIView *participant);
 static __thread BOOL WCDMountingSearchNavGlass;
 static IMP WCDOriginalBrandSearchHeader;
+static IMP WCDOriginalServiceStickyGlassLayout;
+static Class WCDServiceTimelineClass;
+static IMP WCDOriginalVideoProgressLayout;
+static Class WCDFullScreenVideoControlClass;
 static IMP WCDOriginalSearchBackdropProgress;
 static IMP WCDOriginalAddFriendNavigationColor;
 static IMP WCDOriginalAddFriendListColor;
@@ -934,10 +938,74 @@ static id WCDObjectProperty(id object, const char *name) {
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
+@interface WCC2CPlayerProgressBar : UIView
+@property (nonatomic, readonly) BOOL usesCompactLayout, showsLiquidGlassBackground, showMuteButton;
+@property (nonatomic, readonly) id mC2Cdelegate;
+@property (nonatomic, readonly) UIView *playButton, *currentTimeLabel, *separatorLine, *totalTimeLabel;
+@property (nonatomic, readonly) UIView *playingTipsLabel, *playRateLabel, *muteButton, *videoSlider;
+@end
+
+static void WCDOffsetVideoControl(UIView *view, CGFloat offset) {
+    CGPoint center = view.center;
+    view.center = CGPointMake(center.x + offset, center.y);
+}
+
+static void WCDHookVideoProgressLayout(WCC2CPlayerProgressBar *bar, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalVideoProgressLayout)(bar, selector);
+    if (!bar.usesCompactLayout || !bar.showsLiquidGlassBackground ||
+        ![bar.mC2Cdelegate isKindOfClass:WCDFullScreenVideoControlClass]) return;
+
+    UIView *slider = bar.videoSlider;
+    CGRect track = slider.frame;
+    UIView *speed = bar.playRateLabel;
+    // Keep the rail under the speed label, including layouts with a separate mute button.
+    CGFloat trackEnd = MIN(CGRectGetMaxX(track), CGRectGetMaxX(speed.frame));
+    CGFloat room = MIN(trackEnd - track.origin.x - 44.0, CGRectGetMinX(speed.frame) - CGRectGetMaxX(bar.totalTimeLabel.frame) - 4.0);
+    CGFloat scale = MIN(1.0, room / 26.0);
+    if (scale <= 0.0) return;
+
+    // The glyph has its own optical inset. Leave the first thumb position
+    // clear of the play button's extended hit rectangle.
+    CGFloat column = 14.0 * scale, trailing = 12.0 * scale;
+    WCDOffsetVideoControl(bar.playButton, 8.0 * scale);
+    WCDOffsetVideoControl(bar.currentTimeLabel, column);
+    WCDOffsetVideoControl(bar.separatorLine, column);
+    WCDOffsetVideoControl(bar.totalTimeLabel, column);
+    WCDOffsetVideoControl(bar.playingTipsLabel, column);
+    WCDOffsetVideoControl(speed, -trailing);
+    if (bar.showMuteButton) WCDOffsetVideoControl(bar.muteButton, -trailing);
+    track.origin.x += column;
+    track.size.width = trackEnd - trailing - track.origin.x;
+    slider.frame = track;
+}
+
 #pragma mark - Flutter navigation controls
+
+static void WCDHookServiceStickyGlassLayout(UIView *strip, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalServiceStickyGlassLayout)(strip, selector);
+    if (@available(iOS 26.0, *)) {
+        id glass = WCDObjectProperty(strip, "glassEffect");
+        if (![glass isKindOfClass:UIGlassEffect.class]) return;
+        UIResponder *owner = strip.nextResponder;
+        while (owner && ![owner isKindOfClass:WCDServiceTimelineClass]) owner = owner.nextResponder;
+        if (!owner) return;
+        UIView *page = ((UIViewController *)owner).viewIfLoaded;
+        CGFloat width = CGRectGetWidth(UIEdgeInsetsInsetRect(page.bounds, page.safeAreaInsets));
+        if (width <= 0 || CGRectGetWidth(strip.bounds) < width - 1) return;
+
+        // A full-width pinned Flutter header needs a thin backdrop without a glass rim.
+        UIVisualEffect *material = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+        UIVisualEffectView *backdrop = WCDObjectProperty(strip, "effectView");
+        [UIView performWithoutAnimation:^{
+            ((void (*)(id, SEL, id))objc_msgSend)(strip, sel_registerName("setGlassEffect:"), material);
+            if (backdrop.effect == glass) backdrop.effect = material;
+        }];
+    }
+}
 
 static char WCDFlutterOwnsBarKey, WCDFlutterOldHidesBackKey, WCDFlutterDetachedRightKey, WCDFlutterImageChangedKey, WCDFlutterGlassKey;
 static char WCDFlutterGlassScheduledKey, WCDFlutterUpdatingKey, WCDFlutterLeavingKey;
+static char WCDChatLogEnteringKey;
 static os_unfair_lock WCDFlutterScheduleLock = OS_UNFAIR_LOCK_INIT;
 static char WCDFlutterReportedImageKey, WCDFlutterReportedColorKey;
 
@@ -1249,6 +1317,14 @@ static BOOL WCDFlutterToolbarIsMounted(UIViewController *owner) {
 static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
     UIView *surface = owner.viewIfLoaded;
     if (!surface || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) return;
+    WCDFlutterBarRoute route = WCDFlutterRoute(owner);
+    BOOL backup = route == WCDFlutterBarBackup;
+    if (backup && (!surface.backgroundColor || CGColorGetAlpha(surface.backgroundColor.CGColor) < 1)) {
+        // The Flutter surface starts transparent and can stop drawing during return.
+        surface.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+            return WCDFlutterBarBackground(nil, WCDFlutterBarBackup, traits);
+        }];
+    }
     if (!WCDCanOwnFlutterToolbar(owner, helper)) {
         WCDRemoveFlutterGroups(owner);
         return;
@@ -1259,7 +1335,8 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
         (navView && [surface isDescendantOfView:navView]);
     UIView *reference = sharesCoordinates ? surface : navView;
     if (!reference) return;
-    CGRect bar = [navBar convertRect:navBar.bounds toView:reference];
+    // The shared bar's frame belongs to both pages during the backup handoff.
+    CGRect bar = backup ? CGRectZero : [navBar convertRect:navBar.bounds toView:reference];
     if (owner.navigationController.navigationBarHidden || CGRectIsEmpty(bar) ||
         CGRectGetMaxY(bar) <= CGRectGetMinY(reference.bounds)) {
         CGFloat height = CGRectGetHeight(navBar.bounds);
@@ -1273,7 +1350,6 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
     BOOL rtl = surface.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     CGRect plates[2];
     CGPoint source[4];
-    WCDFlutterBarRoute route = WCDFlutterRoute(owner);
     unsigned count = CGRectIsEmpty(bar) ? 0 : WCDFlutterGlassLayout(route, available, CGRectGetMidY(bar), rtl, plates, source);
     if (!count) {
         WCDRemoveFlutterGroups(owner);
@@ -1321,7 +1397,9 @@ static void WCDScheduleFlutterGlass(UIViewController *owner) {
         os_unfair_lock_lock(&WCDFlutterScheduleLock);
         objc_setAssociatedObject(controller, &WCDFlutterGlassScheduledKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         os_unfair_lock_unlock(&WCDFlutterScheduleLock);
-        WCDPrepareFlutterGlass(controller);
+        if (!objc_getAssociatedObject(controller, &WCDChatLogEnteringKey) || !WCDFlutterToolbarIsMounted(controller)) {
+            WCDPrepareFlutterGlass(controller);
+        }
     });
 }
 
@@ -1329,14 +1407,17 @@ static void WCDHookFlutterLayout(UIViewController *owner, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalFlutterLayout)(owner, selector);
     if (!WCDFlutterRoute(owner) || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) return;
     if (!WCDFlutterToolbarIsMounted(owner)) WCDPrepareFlutterGlass(owner);
-    else WCDScheduleFlutterGlass(owner);
+    else if (!objc_getAssociatedObject(owner, &WCDChatLogEnteringKey)) WCDScheduleFlutterGlass(owner);
 }
 
 static void WCDHookFlutterWillAppear(UIViewController *owner, SEL selector, BOOL animated) {
-    BOOL styled = WCDFlutterRoute(owner) != WCDFlutterBarNone;
-    if (styled) objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    WCDFlutterBarRoute route = WCDFlutterRoute(owner);
+    if (route) objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (route == WCDFlutterBarBackup || route == WCDFlutterBarMigration) {
+        objc_setAssociatedObject(owner, &WCDChatLogEnteringKey, animated ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillAppear)(owner, selector, animated);
-    if (styled) WCDPrepareFlutterGlass(owner);
+    if (route) WCDPrepareFlutterGlass(owner);
 }
 
 static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, BOOL animated) {
@@ -1349,6 +1430,7 @@ static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, B
 static void WCDHookFlutterDidDisappear(UIViewController *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterDidDisappear)(owner, selector, animated);
     if (WCDFlutterRoute(owner) && objc_getAssociatedObject(owner, &WCDFlutterLeavingKey)) {
+        objc_setAssociatedObject(owner, &WCDChatLogEnteringKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         WCDRemoveFlutterGroups(owner);
     }
 }
@@ -1365,6 +1447,7 @@ static BOOL WCDHookFlutterReceiveTouch(UIViewController *owner, SEL selector, UI
 static void WCDHookFlutterDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterDidAppear)(owner, selector, animated);
     if (WCDFlutterRoute(owner)) {
+        objc_setAssociatedObject(owner, &WCDChatLogEnteringKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         WCDScheduleFlutterGlass(owner);
     }
@@ -1439,6 +1522,12 @@ static void WCDRestoreFlutterBarItems(id helper, UIViewController *owner) {
 
     objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (objc_getAssociatedObject(owner, &WCDFlutterUpdatingKey)) return;
+    WCDFlutterBarRoute route = WCDFlutterRoute(owner);
+    if ((route == WCDFlutterBarBackup || route == WCDFlutterBarMigration) && WCDFlutterToolbarIsMounted(owner) &&
+        (objc_getAssociatedObject(owner, &WCDChatLogEnteringKey) || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey))) {
+        WCDDetachFlutterBarItems(helper, owner, NO);
+        return;
+    }
     if (WCDCanOwnFlutterToolbar(owner, helper)) {
         if (!WCDFlutterToolbarIsMounted(owner)) WCDPrepareFlutterGlass(owner);
         if (WCDFlutterToolbarIsMounted(owner)) {
@@ -2524,6 +2613,30 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     }
 
     if (!WCDIsBelowIOS26()) {
+        Class videoBar = NSClassFromString(@"WCC2CPlayerProgressBar");
+        WCDFullScreenVideoControlClass = NSClassFromString(@"MMImgFullScreenVideoView_Control");
+        const char *videoFlags[] = {"usesCompactLayout", "showsLiquidGlassBackground", "showMuteButton"};
+        const char *videoObjects[] = {"mC2Cdelegate", "playButton", "currentTimeLabel", "separatorLine", "totalTimeLabel",
+                                      "playingTipsLabel", "playRateLabel", "muteButton", "videoSlider"};
+        BOOL hasVideoLayout = WCDFullScreenVideoControlClass != Nil;
+        for (unsigned i = 0; hasVideoLayout && i < sizeof(videoFlags) / sizeof(videoFlags[0]); i++) {
+            hasVideoLayout = WCDMethodMatches(class_getInstanceMethod(videoBar, sel_registerName(videoFlags[i])), @encode(BOOL), 2, NULL);
+        }
+        for (unsigned i = 0; hasVideoLayout && i < sizeof(videoObjects) / sizeof(videoObjects[0]); i++) {
+            hasVideoLayout = WCDMethodMatches(class_getInstanceMethod(videoBar, sel_registerName(videoObjects[i])), @encode(id), 2, NULL);
+        }
+        if (hasVideoLayout) {
+            installed += WCDInstallMethod(videoBar, @selector(layoutSubviews), (IMP)WCDHookVideoProgressLayout,
+                                          &WCDOriginalVideoProgressLayout, @encode(void), 2, NULL);
+        }
+        Class stickyGlass = NSClassFromString(@"BSTLStickyGlassView");
+        WCDServiceTimelineClass = NSClassFromString(@"BSTimelineFlutterViewController");
+        if (WCDServiceTimelineClass &&
+            WCDMethodMatches(class_getInstanceMethod(stickyGlass, sel_registerName("setGlassEffect:")),
+                             @encode(void), 3, @encode(id))) {
+            installed += WCDInstallMethod(stickyGlass, @selector(layoutSubviews), (IMP)WCDHookServiceStickyGlassLayout,
+                                          &WCDOriginalServiceStickyGlassLayout, @encode(void), 2, NULL);
+        }
         Class flutterBar = NSClassFromString(@"FlutterActionBarHelper");
         SEL hideNav = sel_registerName("hideNav"), showNav = sel_registerName("showNav");
         if (WCDMethodMatches(class_getInstanceMethod(flutterBar, hideNav), @encode(void), 2, NULL) &&

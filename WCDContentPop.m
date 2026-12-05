@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <UIKit/UIGestureRecognizerSubclass.h>
 #import <objc/message.h>
 #import "RuntimeHook.h"
 #import "WCDContentPop.h"
@@ -8,6 +9,8 @@
 static NSString *const WCDContentPopPreference = @"im.mjh.wcduostyle.contentPopEnabled";
 static IMP WCDOriginalViewDidAppear;
 static IMP WCDOriginalNavigationDidLayout;
+static IMP WCDOriginalChatLogPop;
+static IMP WCDOriginalChatLogSelect;
 static IMP WCDOriginalWAPush;
 static IMP WCDOriginalSearchDidAppear;
 static IMP WCDOriginalWASetTitle;
@@ -15,8 +18,11 @@ static IMP WCDOriginalWAResetPopGesture;
 static IMP WCDOriginalOpenShop;
 static IMP WCDOriginalChatBotReceiveTouch;
 static IMP WCDOriginalBackupShouldInteractivePop;
+static IMP WCDOriginalBackupSetNavigationBack, WCDOriginalBackupShowList, WCDOriginalBackupDidLoad, WCDOriginalFlutterNewRoute;
 static char WCDContentPopStateKey, WCDPendingTransitionKey;
 static char WCDBackupReturnKey;
+static char WCDBackupHostBackKey, WCDBackupRouteTapKey, WCDCommittedBackupParentKey;
+static char WCDChatLogSelectionKey;
 static char WCDWASearchSnapshotKey;
 static __weak UIViewController *WCDLastAppearedController;
 static NSString *WCDShopAppID, *WCDShopEntryPath;
@@ -33,6 +39,7 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic, strong) WCDPanTransition *drag;
 @property (nonatomic, weak) UIView *previewView;
 @property (nonatomic, strong) UIView *previousSnapshot;
+@property (nonatomic, weak) UITableView *immediateTouchTable;
 @property (nonatomic, strong) UIViewPropertyAnimator *previewAnimator;
 @property (nonatomic) CGAffineTransform previewOrigin;
 @property (nonatomic) CGFloat fallbackReleaseWidth;
@@ -45,6 +52,7 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic) BOOL expandedContentPage;
 @property (nonatomic) BOOL webSearch;
 @property (nonatomic) BOOL backup;
+@property (nonatomic) BOOL backupReturnOnRelease;
 - (void)updatePage:(UIViewController *)page;
 - (void)stop;
 @end
@@ -96,6 +104,101 @@ static BOOL WCDIsBackupPage(UIViewController *page) {
     return [NSStringFromClass(page.class) isEqualToString:@"RoamBackupFlutterViewController"];
 }
 
+static BOOL WCDIsChatLogManagement(UIViewController *page) {
+    return [NSStringFromClass(page.class) isEqualToString:@"SettingGeneralChatLogViewController"];
+}
+
+static BOOL WCDIsMigrationPage(UIViewController *page) {
+    return [NSStringFromClass(page.class) isEqualToString:@"MigrateFlutterViewController"];
+}
+
+static UIViewController *WCDChatLogParent(UIViewController *page, UINavigationController *nav) {
+    NSArray<UIViewController *> *stack = nav.viewControllers;
+    if (stack.count < 2 || stack.lastObject != page) return nil;
+    UIViewController *parent = stack[stack.count - 2];
+    return WCDIsChatLogManagement(parent) ? parent : nil;
+}
+
+// Flutter can open a detail without changing the native controller. An old
+// grant expires on a tap, but a new route decision made during that tap wins.
+@interface WCDBackupRouteTap : UITapGestureRecognizer
+@property (nonatomic, weak) UIViewController *page;
+@property (nonatomic, strong) id grantAtTouchDown;
+@end
+
+@implementation WCDBackupRouteTap
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.grantAtTouchDown = objc_getAssociatedObject(self.page, &WCDBackupHostBackKey);
+    [super touchesBegan:touches withEvent:event];
+}
+- (void)contentTapped {
+    UIViewController *page = self.page;
+    id grant = self.grantAtTouchDown;
+    if (grant && ![grant isEqual:@NO] && objc_getAssociatedObject(page, &WCDBackupHostBackKey) == grant) {
+        objc_setAssociatedObject(page, &WCDBackupHostBackKey, nil, OBJC_ASSOCIATION_RETAIN);
+    }
+    self.grantAtTouchDown = nil;
+}
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)other { return NO; }
+@end
+
+static void WCDObserveBackupTaps(UIViewController *page, UIView *surface) {
+    if (!surface) return;
+    WCDBackupRouteTap *tap = objc_getAssociatedObject(page, &WCDBackupRouteTapKey);
+    if (!tap) {
+        tap = [[WCDBackupRouteTap alloc] initWithTarget:nil action:NULL];
+        tap.page = page;
+        [tap addTarget:tap action:@selector(contentTapped)];
+        tap.cancelsTouchesInView = NO;
+        tap.delaysTouchesBegan = NO;
+        tap.delaysTouchesEnded = NO;
+        objc_setAssociatedObject(page, &WCDBackupRouteTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (tap.view != surface) [surface addGestureRecognizer:tap];
+}
+
+static void WCDBackupShowList(id manager, SEL selector) {
+    UIViewController *previous = WCDContentPopHostObject(manager, "flutterViewController");
+    ((void (*)(id, SEL))WCDOriginalBackupShowList)(manager, selector);
+    UIViewController *page = WCDContentPopHostObject(manager, "flutterViewController");
+    if (!WCDContentPopEnabled() || page == previous || !WCDIsBackupPage(page)) return;
+    if (!objc_getAssociatedObject(page, &WCDBackupHostBackKey)) {
+        objc_setAssociatedObject(page, &WCDBackupHostBackKey, [NSObject new], OBJC_ASSOCIATION_RETAIN);
+    }
+    WCDObserveBackupTaps(page, page.viewIfLoaded);
+}
+
+static void WCDBackupDidLoad(UIViewController *page, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalBackupDidLoad)(page, selector);
+    if (WCDContentPopEnabled()) WCDObserveBackupTaps(page, page.viewIfLoaded);
+}
+
+static void WCDBackupSetNavigationBack(UIViewController *page, SEL selector, BOOL enabled) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalBackupSetNavigationBack)(page, selector, enabled);
+    // FlutterNavigatorHost enableSwipeBack / disableSwipeBack reach this setter
+    // on the actual backup controller, including route changes within one engine.
+    objc_setAssociatedObject(page, &WCDBackupHostBackKey, enabled ? [NSObject new] : @NO, OBJC_ASSOCIATION_RETAIN);
+}
+
+static void WCDFlutterNewRoute(id navigator, SEL selector, id route) {
+    UIViewController *page = WCDContentPopHostObject(navigator, "viewController");
+    if (objc_getAssociatedObject(page, &WCDBackupHostBackKey)) {
+        objc_setAssociatedObject(page, &WCDBackupHostBackKey, nil, OBJC_ASSOCIATION_RETAIN);
+    }
+    ((void (*)(id, SEL, id))WCDOriginalFlutterNewRoute)(navigator, selector, route);
+}
+
+static BOOL WCDBackupRootConfirmed(UIViewController *page) {
+    if (!WCDContentPopHostFlag(page, "navigationBackEnable") || !WCDContentPopHostFlag(page, "m_bInteractivePopEnabled")) return NO;
+    if (WCDContentPopHostFlag(page, "barHostIsAtRootRoute")) return YES;
+    // Activating the newer navigation bridge tears down the legacy helper.
+    id helper = WCDContentPopHostObject(page, "actionBarHelper");
+    if (!helper || WCDContentPopHostObject(helper, "viewController") != page) return NO;
+    id grant = objc_getAssociatedObject(page, &WCDBackupHostBackKey);
+    return grant && ![grant isEqual:@NO];
+}
+
 static BOOL WCDPanIsTracking(UIGestureRecognizer *gesture) {
     return gesture.state == UIGestureRecognizerStateBegan || gesture.state == UIGestureRecognizerStateChanged;
 }
@@ -106,9 +209,15 @@ static BOOL WCDBackupReturnPending(UIViewController *page) {
     return sent && NSProcessInfo.processInfo.systemUptime - sent.doubleValue < 1.0;
 }
 
+static id WCDBackupNavigationChannel(id flutter);
+
 static BOOL WCDBackupShouldInteractivePop(UIViewController *page, SEL selector) {
-    return !WCDBackupReturnPending(page) &&
-        ((BOOL (*)(id, SEL))WCDOriginalBackupShouldInteractivePop)(page, selector);
+    if (WCDBackupReturnPending(page) || !((BOOL (*)(id, SEL))WCDOriginalBackupShouldInteractivePop)(page, selector)) return NO;
+    UINavigationController *nav = page.navigationController;
+    WCDContentPopState *state = objc_getAssociatedObject(nav, &WCDContentPopStateKey);
+    if (state.page != page || !state.fallback.enabled || !WCDChatLogParent(page, nav) ||
+        !WCDBackupNavigationChannel(WCDContentPopHostObject(page, "flutterVC"))) return YES;
+    return WCDBackupRootConfirmed(page);
 }
 
 static BOOL WCDBackupReturnIdle(UIViewController *page) {
@@ -328,6 +437,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.enabledByPlugin = NO;
     self.nativeBegan = NO;
     self.backup = NO;
+    self.backupReturnOnRelease = NO;
 }
 
 - (void)updatePage:(UIViewController *)page {
@@ -361,7 +471,8 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.hostPanAction = hostPan;
     self.expandedContentPage = discovery || WCDIsExpandedContentPage(nav, page);
     self.webSearch = WCDIsWASearchPage(nav, page);
-    self.backup = WCDIsBackupPage(page) && WCDBackupNavigationChannel(WCDContentPopHostObject(page, "flutterVC")) != nil;
+    self.backup = WCDIsBackupPage(page);
+    if (self.backup) WCDObserveBackupTaps(page, page.viewIfLoaded);
     if (content) {
         self.contentRecognizer = content;
         if (!self.backup && !content.enabled && (edge.enabled || self.expandedContentPage)) {
@@ -376,13 +487,25 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     fallback.delegate = self;
     fallback.maximumNumberOfTouches = 1;
     fallback.allowedScrollTypesMask = 0;
+    BOOL management = WCDIsChatLogManagement(page);
+    if (management || self.backup || WCDIsMigrationPage(page)) {
+        fallback.delaysTouchesEnded = NO;
+    }
+    if (management) {
+        UITableView *table = WCDContentPopHostObject(page, "mainTableView");
+        if ([table isKindOfClass:UITableView.class] && table.delaysContentTouches) {
+            if (self.immediateTouchTable != table) self.immediateTouchTable.delaysContentTouches = YES;
+            table.delaysContentTouches = NO;
+            self.immediateTouchTable = table;
+        }
+    }
     [gestureView addGestureRecognizer:fallback];
     self.fallback = fallback;
     WCDLog(@"contentPop attached nav=%@ page=%@ depth=%lu native=%@ fallback=%@",
            nav ? NSStringFromClass(nav.class) : @"none", NSStringFromClass(page.class),
            (unsigned long)nav.viewControllers.count,
            content ? (content.enabled ? @"enabled" : @"disabled") : @"unavailable",
-           self.backup ? @"Flutter back" : hostPan ? NSStringFromSelector(hostPan) : (self.hostDismissAction ? NSStringFromSelector(self.hostDismissAction) :
+           self.backup ? @"backup routes" : hostPan ? NSStringFromSelector(hostPan) : (self.hostDismissAction ? NSStringFromSelector(self.hostDismissAction) :
            (self.modal ? @"sheet" : (WCDCanDriveNavigation(nav) ? @"tracking" : @"preview"))));
 }
 
@@ -408,6 +531,10 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
     // Present in known WeChat navigation controllers. Honor an explicit per-page veto.
     SEL selector = sel_registerName("shouldInteractivePop");
+    if (self.backup && WCDOriginalBackupShouldInteractivePop) {
+        // An inner route can accept a Flutter back even though a native stack pop is disallowed.
+        return ((BOOL (*)(id, SEL))WCDOriginalBackupShouldInteractivePop)(page, selector);
+    }
     Method method = class_getInstanceMethod(page.class, selector);
     if (WCDMethodMatches(method, @encode(BOOL), 2, NULL)) {
         return ((BOOL (*)(id, SEL))method_getImplementation(method))(page, selector);
@@ -430,7 +557,8 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     BOOL rtl = WCDLeadingSign(gesture.view) < 0;
     CGRect bounds = contentView.bounds;
     CGFloat leadingDistance = rtl ? CGRectGetMaxX(bounds) - point.x : point.x - CGRectGetMinX(bounds);
-    if (leadingDistance < 24.0 && !self.webSearch) return NO;
+    if (leadingDistance < 24.0 && !self.webSearch && !self.backup) return NO;
+    if (leadingDistance < 24.0 && self.backup && [objc_getAssociatedObject(page, &WCDBackupHostBackKey) isEqual:@NO]) return NO;
 
     for (UIView *view = touch.view; view; view = view.superview) {
         UIResponder *responder = view.nextResponder;
@@ -464,6 +592,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     if (CGPointEqualToPoint(motion, CGPointZero)) motion = [pan velocityInView:pan.view];
     if (self.nativeBegan || ![self canReturnFrom:self.page] ||
         WCDLeadingSign(pan.view) * motion.x <= fabs(motion.y) * 1.15) return NO;
+    if (self.backup && !WCDBackupNavigationChannel(WCDContentPopHostObject(self.page, "flutterVC"))) return NO;
     if (self.hostPanAction) {
         UIGestureRecognizer *edge = self.hostEdge;
         id<UIGestureRecognizerDelegate> delegate = edge.delegate;
@@ -482,7 +611,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
     // An enabled native recognizer can still stay waiting on the host. Let the
     // controlled pop own accepted content touches while edge touches stay native.
-    if (other == self.contentRecognizer) return !self.backup && (self.hostDismissAction || self.webSearch || WCDCanDriveNavigation(self.navigation));
+    if (other == self.contentRecognizer) return self.hostDismissAction || self.webSearch || WCDCanDriveNavigation(self.navigation);
     // The WA search transition needs a destination surface even on its leading edge.
     if ([other isKindOfClass:UIScreenEdgePanGestureRecognizer.class]) return self.webSearch;
     UIView *view = other.view;
@@ -497,8 +626,8 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldRequireFailureOfGestureRecognizer:(UIGestureRecognizer *)other {
-    return self.backup && other.enabled &&
-        (other == self.contentRecognizer || other == self.navigation.interactivePopGestureRecognizer);
+    return self.backup && other.enabled && (other == self.navigation.interactivePopGestureRecognizer ||
+        (other == self.contentRecognizer && !WCDCanDriveNavigation(self.navigation)));
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture
@@ -515,6 +644,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         if (self.drag) return;
         [self clearPreview];
         self.nativeBegan = YES;
+        self.backupReturnOnRelease = NO;
         self.nativeSource = self.page;
         WCDLog(@"contentPop native began page=%@", NSStringFromClass(self.page.class));
         return;
@@ -540,7 +670,6 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 // Sheets and foreign navigation delegates keep their own presentation contract.
-// Move the visible surface during the pan and commit their actual return once.
 - (void)beginPreview {
     UIView *view = self.modal ? self.modal.presentationController.presentedView : self.page.viewIfLoaded;
     if (!view && self.hostDismissAction) view = self.modal.viewIfLoaded ?: self.page.viewIfLoaded;
@@ -625,15 +754,6 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     CGFloat distance = [pan translationInView:coordinates].x * sign;
     CGFloat progress = WCDPanProgress(distance, width);
     CGFloat releaseWidth = self.fallbackReleaseWidth > 0 ? MIN(width, self.fallbackReleaseWidth) : width;
-    if (self.backup) {
-        // The native recognizer gets first refusal. A fallback drag only asks
-        // Flutter to go back on release; it never opens a second UIKit transition.
-        if (pan.state == UIGestureRecognizerStateEnded && [self canReturnFrom:self.page] &&
-            WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, releaseWidth)) {
-            WCDRequestBackupBack(self.page);
-        }
-        return;
-    }
     // A separate task window may have no UIKit stack to pop. Its own back button
     // also handles split presentation, prompts and dismissal of the task.
     SEL action = self.hostDismissAction;
@@ -647,8 +767,15 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         return;
     }
     if (pan.state == UIGestureRecognizerStateBegan) {
+        self.backupReturnOnRelease = NO;
         if (![self canReturnFrom:self.page]) return;
-        if (!self.hostDismissAction && !self.modal && WCDCanDriveNavigation(nav)) {
+        BOOL canDrive = !self.hostDismissAction && !self.modal && WCDCanDriveNavigation(nav);
+        if (self.backup && (!canDrive || !WCDChatLogParent(self.page, nav) || !WCDBackupRootConfirmed(self.page))) {
+            self.backupReturnOnRelease = YES;
+            WCDLog(@"contentPop backup pan routed to Flutter");
+            return;
+        }
+        if (canDrive) {
             WCDPanTransition *drag = [[WCDPanTransition alloc] initWithNavigation:nav source:self.page];
             if (!drag) return;
             self.drag = drag;
@@ -657,7 +784,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
                 weakState.drag = nil;
                 dispatch_async(dispatch_get_main_queue(), ^{ WCDRefreshContentPop(nav); });
             }];
-        } else {
+        } else if (!self.backup) {
             [self beginPreview];
         }
     }
@@ -670,11 +797,15 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
         pan.state != UIGestureRecognizerStateFailed) return;
     BOOL finish = pan.state == UIGestureRecognizerStateEnded &&
         WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, releaseWidth);
+    BOOL requestBackup = self.backupReturnOnRelease;
+    self.backupReturnOnRelease = NO;
     if (self.drag) {
         [self.drag track:progress];
         [self.drag endFinishing:finish];
-    } else {
+    } else if (self.previewView) {
         [self settlePreview:finish travel:width * sign progress:progress];
+    } else if (requestBackup && finish && [self canReturnFrom:self.page]) {
+        WCDRequestBackupBack(self.page);
     }
 }
 
@@ -694,7 +825,8 @@ static void WCDRefreshContentPop(UIViewController *controller) {
     BOOL taskHome = hostDismissAction == sel_registerName("onWebViewMenuReturn");
     UIViewController *modal = root && !taskHome && (hostDismissAction || WCDCanDismissModal(owner)) ? owner : nil;
     WCDContentPopState *state = objc_getAssociatedObject(owner, &WCDContentPopStateKey);
-    if (state.drag || (state.backup && (WCDPanIsTracking(state.contentRecognizer) || WCDPanIsTracking(state.fallback))) ||
+    if (state.drag ||
+        (state.backup && (WCDPanIsTracking(state.contentRecognizer) || WCDPanIsTracking(state.fallback))) ||
         (state.hostPanAction && (state.fallback.state == UIGestureRecognizerStateBegan ||
                                                state.fallback.state == UIGestureRecognizerStateChanged))) return;
     if (!hostDismissAction && !modal && nav.viewControllers.count < 2) {
@@ -721,7 +853,11 @@ void WCDSetContentPopEnabled(BOOL enabled) {
         if (enabled) {
             WCDRefreshContentPop(WCDLastAppearedController);
         } else {
-            for (WCDContentPopState *state in WCDContentPopStates) [state stop];
+            for (WCDContentPopState *state in WCDContentPopStates) {
+                state.immediateTouchTable.delaysContentTouches = YES;
+                state.immediateTouchTable = nil;
+                [state stop];
+            }
         }
         WCDLog(@"contentPop setting=%@", enabled ? @"on" : @"off");
     }
@@ -772,6 +908,57 @@ static void WCDContentPopWAPush(UINavigationController *navigation, SEL selector
         objc_setAssociatedObject(page, &WCDWASearchSnapshotKey, snapshot, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     ((void (*)(id, SEL, id, BOOL, id))WCDOriginalWAPush)(navigation, selector, page, animated, completion);
+}
+
+BOOL WCDTakeBackupPopAnimation(UIViewController *source, UIViewController *destination) {
+    UIViewController *parent = objc_getAssociatedObject(source, &WCDCommittedBackupParentKey);
+    if (parent) {
+        objc_setAssociatedObject(source, &WCDCommittedBackupParentKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return destination == parent;
+    }
+    // WeChat can also request the pop directly through its own navigation API.
+    return WCDBackupReturnPending(source) && WCDContentPopEnabled() && WCDIsBackupPage(source) && WCDIsChatLogManagement(destination);
+}
+
+static UIViewController *WCDContentPopChatLogPop(UINavigationController *nav, SEL selector, BOOL animated) {
+    UIViewController *page = nav.topViewController;
+    UIViewController *parent = WCDBackupReturnPending(page) && WCDContentPopEnabled() && WCDIsBackupPage(page) ? WCDChatLogParent(page, nav) : nil;
+    if (parent && WCDCanDriveNavigation(nav)) {
+        // UIKit may select its animator after Dart has already acknowledged popRoute.
+        objc_setAssociatedObject(page, &WCDCommittedBackupParentKey, parent, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    UIViewController *removed = ((id (*)(id, SEL, BOOL))WCDOriginalChatLogPop)(nav, selector, animated || parent != nil);
+    if (parent && removed != page) objc_setAssociatedObject(page, &WCDCommittedBackupParentKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return removed;
+}
+
+static void WCDContentPopChatLogSelect(UIViewController *page, SEL selector, UITableView *table, NSIndexPath *indexPath) {
+    void (*selectRow)(id, SEL, id, id) = (void (*)(id, SEL, id, id))WCDOriginalChatLogSelect;
+    UINavigationController *nav = page.navigationController;
+    id<UIViewControllerTransitionCoordinator> transition = nav.transitionCoordinator;
+    if (transition && WCDContentPopEnabled() && [transition viewControllerForKey:UITransitionContextToViewControllerKey] == page) {
+        UIViewController *source = [transition viewControllerForKey:UITransitionContextFromViewControllerKey];
+        if (WCDIsBackupPage(source) || WCDIsMigrationPage(source)) {
+            if (objc_getAssociatedObject(page, &WCDChatLogSelectionKey) == transition) return;
+            objc_setAssociatedObject(page, &WCDChatLogSelectionKey, transition, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            // The destination can receive the tap before UIKit accepts another push.
+            if ([transition animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                BOOL cancelled = context.isCancelled;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (objc_getAssociatedObject(page, &WCDChatLogSelectionKey) != transition) return;
+                    objc_setAssociatedObject(page, &WCDChatLogSelectionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    if (!cancelled && nav.topViewController == page && nav.visibleViewController == page && table.window &&
+                        !page.presentedViewController && !nav.presentedViewController) {
+                        selectRow(page, selector, table, indexPath);
+                    } else if ([table.indexPathForSelectedRow isEqual:indexPath]) {
+                        [table deselectRowAtIndexPath:indexPath animated:NO];
+                    }
+                });
+            }]) return;
+        }
+    }
+    objc_setAssociatedObject(page, &WCDChatLogSelectionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    selectRow(page, selector, table, indexPath);
 }
 
 static void WCDContentPopSearchDidAppear(UIViewController *page, SEL selector, BOOL animated) {
@@ -828,7 +1015,16 @@ static BOOL WCDChatBotReceiveTouch(UIViewController *page, SEL selector, UITouch
 unsigned WCDInstallContentPopHooks(void) {
     if (@available(iOS 26.0, *)) {
         unsigned installed = WCDInstallPanTransitionHooks();
-        installed += WCDInstallMethod(NSClassFromString(@"RoamBackupFlutterViewController"), sel_registerName("shouldInteractivePop"),
+        Class backup = NSClassFromString(@"RoamBackupFlutterViewController");
+        installed += WCDInstallMethod(backup, sel_registerName("setNavigationBackEnable:"),
+                                      (IMP)WCDBackupSetNavigationBack, &WCDOriginalBackupSetNavigationBack, @encode(void), 3, @encode(BOOL));
+        installed += WCDInstallMethod(backup, @selector(viewDidLoad),
+                                      (IMP)WCDBackupDidLoad, &WCDOriginalBackupDidLoad, @encode(void), 2, NULL);
+        installed += WCDInstallMethod(NSClassFromString(@"FlutterRoamBackupManager"), sel_registerName("showRoamBackupPackageListPage"),
+                                      (IMP)WCDBackupShowList, &WCDOriginalBackupShowList, @encode(void), 2, NULL);
+        installed += WCDInstallMethod(NSClassFromString(@"FlutterNavigatorPlugin"), sel_registerName("onNewRouteRoute:"),
+                                      (IMP)WCDFlutterNewRoute, &WCDOriginalFlutterNewRoute, @encode(void), 3, @encode(id));
+        installed += WCDInstallMethod(backup, sel_registerName("shouldInteractivePop"),
                                       (IMP)WCDBackupShouldInteractivePop, &WCDOriginalBackupShouldInteractivePop,
                                       @encode(BOOL), 2, NULL);
         if (WCDOriginalViewDidAppear) return installed;
@@ -839,6 +1035,10 @@ unsigned WCDInstallContentPopHooks(void) {
         installed += WCDInstallMethod(UINavigationController.class, @selector(viewDidLayoutSubviews),
                                       (IMP)WCDContentPopNavigationDidLayout, &WCDOriginalNavigationDidLayout,
                                       @encode(void), 2, NULL);
+        installed += WCDInstallMethod(NSClassFromString(@"WCTabBarBaseNavigationController"), @selector(popViewControllerAnimated:),
+                                      (IMP)WCDContentPopChatLogPop, &WCDOriginalChatLogPop, @encode(id), 3, @encode(BOOL));
+        installed += WCDInstallMethod(NSClassFromString(@"SettingGeneralChatLogViewController"), @selector(tableView:didSelectRowAtIndexPath:),
+                                      (IMP)WCDContentPopChatLogSelect, &WCDOriginalChatLogSelect, @encode(void), 4, NULL);
         installed += WCDInstallMethod(NSClassFromString(@"FTSHomeViewController"), @selector(viewDidAppear:),
                                       (IMP)WCDContentPopSearchDidAppear, &WCDOriginalSearchDidAppear,
                                       @encode(void), 3, @encode(BOOL));
