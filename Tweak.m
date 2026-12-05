@@ -89,6 +89,7 @@ static IMP WCDOriginalWebSearchContentLayout;
 static IMP WCDOriginalWebSearchExtendsUnderBar;
 static IMP WCDOriginalWebSearchGlassLayout;
 static IMP WCDOriginalWebSearchPageLayout;
+static IMP WCDOriginalSearchAnimatableViews;
 static IMP WCDOriginalSearchItemPlate;
 static BOOL WCDIsPublicAccountSearch(id controller);
 static IMP WCDOriginalSearchLeftItem;
@@ -1093,7 +1094,6 @@ static BOOL WCDFlutterHasCustomItems(UIViewController *owner, id helper) {
 static BOOL WCDCanOwnFlutterToolbar(UIViewController *owner, id helper) {
     if (!WCDFlutterPointAction || !helper || helper != WCDObjectProperty(owner, "actionBarHelper") ||
         WCDFlutterHasCustomItems(owner, helper)) return NO;
-    if (WCDIsBrandFlutterBar(WCDFlutterRoute(owner)) && !objc_getAssociatedObject(helper, &WCDFlutterOwnsBarKey)) return NO;
     UINavigationController *nav = owner.navigationController;
     if (!nav) return NO;
     if (nav.navigationBarHidden) {
@@ -1191,12 +1191,15 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     _appliedStrengths[0] = _appliedStrengths[1] = -1;
     // The Flutter tree already exposes these controls and their accessibility actions.
     self.accessibilityElementsHidden = YES;
+    BOOL nativeButton = WCDIsBrandFlutterBar(route);
     if (@available(iOS 26.0, *)) {
-        UIGlassEffect *material = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-        material.interactive = YES;
-        _glass = [[UIVisualEffectView alloc] initWithEffect:material];
-        _glass.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
-        [self addSubview:_glass];
+        if (!nativeButton) {
+            UIGlassEffect *material = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
+            material.interactive = YES;
+            _glass = [[UIVisualEffectView alloc] initWithEffect:material];
+            _glass.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
+            [self addSubview:_glass];
+        }
     }
     NSArray<NSString *> *symbols = @[@"chevron.backward", @"arrow.uturn.backward", @"arrow.uturn.forward", @"ellipsis"];
     for (unsigned i = 0; i < _count; i++) {
@@ -1206,11 +1209,22 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
         CGFloat size = _count == 1 ? 21.0 : 18.0;
         UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightMedium];
         UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-        [button setImage:[UIImage systemImageNamed:name withConfiguration:config] forState:UIControlStateNormal];
+        UIImage *image = [UIImage systemImageNamed:name withConfiguration:config];
+        if (@available(iOS 26.0, *)) {
+            if (nativeButton) {
+                UIButtonConfiguration *style = [UIButtonConfiguration glassButtonConfiguration];
+                style.image = image;
+                style.baseForegroundColor = UIColor.labelColor;
+                style.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+                style.contentInsets = NSDirectionalEdgeInsetsZero;
+                button.configuration = style;
+            }
+        }
+        if (!nativeButton) [button setImage:image forState:UIControlStateNormal];
         button.tintColor = UIColor.labelColor;
         button.tag = i;
         [button addTarget:self action:@selector(performAction:) forControlEvents:UIControlEventTouchUpInside];
-        [_glass.contentView addSubview:button];
+        [(_glass.contentView ?: self) addSubview:button];
         _buttons[i] = button;
     }
     return self;
@@ -1277,11 +1291,11 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     if (!CGRectEqualToRect(self.frame, band)) self.frame = band;
     if (![self.backgroundColor isEqual:color]) self.backgroundColor = color;
     CGRect glassFrame = CGRectOffset(plate, -band.origin.x, -band.origin.y);
-    if (!CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
+    if (_glass && !CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
     for (unsigned i = 0; i < _count; i++) {
         _source[i] = points[_first + i];
         CGFloat side = plate.size.height;
-        CGRect frame = CGRectMake((rtl ? _count - 1 - i : i) * side, 0, side, side);
+        CGRect frame = _glass ? CGRectMake((rtl ? _count - 1 - i : i) * side, 0, side, side) : glassFrame;
         if (!CGRectEqualToRect(_buttons[i].frame, frame)) _buttons[i].frame = frame;
     }
     // WeChat gives its Flutter header backdrop a raised zPosition. Keep both
@@ -1363,29 +1377,36 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
         (navView && [surface isDescendantOfView:navView]);
     UIView *reference = sharesCoordinates ? surface : navView;
     if (!reference) return;
-    // The shared bar's frame belongs to both pages during the backup handoff.
-    CGRect bar = backup ? CGRectZero : [navBar convertRect:navBar.bounds toView:reference];
-    if (owner.navigationController.navigationBarHidden || CGRectIsEmpty(bar) ||
-        CGRectGetMaxY(bar) <= CGRectGetMinY(reference.bounds)) {
-        CGFloat height = CGRectGetHeight(navBar.bounds);
-        if (height <= 0) height = [navBar sizeThatFits:navView.bounds.size].height;
-        CGRect restingBar = CGRectMake(CGRectGetMinX(navView.bounds), CGRectGetMinY(navView.bounds) + navView.safeAreaInsets.top,
-                                       CGRectGetWidth(navView.bounds), height);
-        bar = reference == navView ? restingBar : [navView convertRect:restingBar toView:reference];
-    }
     UIEdgeInsets insets = surface.safeAreaInsets;
     CGRect available = UIEdgeInsetsInsetRect(surface.bounds, UIEdgeInsetsMake(0, insets.left, 0, insets.right));
     BOOL rtl = surface.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     CGRect plates[2];
     CGPoint source[4];
-    CGFloat rowCenter = CGRectGetMidY(bar);
-    if (WCDIsBrandFlutterBar(route) && navView) {
+    CGFloat rowCenter;
+    if (WCDIsBrandFlutterBar(route)) {
+        if (CGRectIsEmpty(navView.bounds)) return;
         // Both biz pages draw a 44-point Flutter toolbar immediately below the status area.
         CGPoint middle = CGPointMake(CGRectGetMidX(navView.bounds),
                                      CGRectGetMinY(navView.bounds) + navView.safeAreaInsets.top + 22);
         rowCenter = [navView convertPoint:middle toView:reference].y;
+    } else {
+        // The shared bar's frame belongs to both pages during the backup handoff.
+        CGRect bar = backup ? CGRectZero : [navBar convertRect:navBar.bounds toView:reference];
+        if (owner.navigationController.navigationBarHidden || CGRectIsEmpty(bar) ||
+            CGRectGetMaxY(bar) <= CGRectGetMinY(reference.bounds)) {
+            CGFloat height = CGRectGetHeight(navBar.bounds);
+            if (height <= 0) height = [navBar sizeThatFits:navView.bounds.size].height;
+            CGRect restingBar = CGRectMake(CGRectGetMinX(navView.bounds), CGRectGetMinY(navView.bounds) + navView.safeAreaInsets.top,
+                                           CGRectGetWidth(navView.bounds), height);
+            bar = reference == navView ? restingBar : [navView convertRect:restingBar toView:reference];
+        }
+        if (CGRectIsEmpty(bar)) {
+            WCDRemoveFlutterGroups(owner);
+            return;
+        }
+        rowCenter = CGRectGetMidY(bar);
     }
-    unsigned count = CGRectIsEmpty(bar) ? 0 : WCDFlutterGlassLayout(route, available, rowCenter, rtl, plates, source);
+    unsigned count = WCDFlutterGlassLayout(route, available, rowCenter, rtl, plates, source);
     if (!count) {
         WCDRemoveFlutterGroups(owner);
         return;
@@ -1414,7 +1435,13 @@ static void WCDUpdateFlutterGlass(UIViewController *owner, id helper) {
 static void WCDPrepareFlutterGlass(UIViewController *owner) {
     if (objc_getAssociatedObject(owner, &WCDFlutterUpdatingKey)) return;
     objc_setAssociatedObject(owner, &WCDFlutterUpdatingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    WCDUpdateFlutterGlass(owner, WCDObjectProperty(owner, "actionBarHelper"));
+    id helper = WCDObjectProperty(owner, "actionBarHelper");
+    if (WCDIsBrandFlutterBar(WCDFlutterRoute(owner))) {
+        // Geometry inside the incoming page is final on its first frame. UIKit animates the page itself.
+        [UIView performWithoutAnimation:^{ WCDUpdateFlutterGlass(owner, helper); }];
+    } else {
+        WCDUpdateFlutterGlass(owner, helper);
+    }
     objc_setAssociatedObject(owner, &WCDFlutterUpdatingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
@@ -1448,7 +1475,7 @@ static void WCDHookFlutterLayout(UIViewController *owner, SEL selector) {
 static void WCDHookFlutterWillAppear(UIViewController *owner, SEL selector, BOOL animated) {
     WCDFlutterBarRoute route = WCDFlutterRoute(owner);
     if (route) objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (route == WCDFlutterBarBackup || route == WCDFlutterBarMigration) {
+    if (route == WCDFlutterBarBackup || route == WCDFlutterBarMigration || WCDIsBrandFlutterBar(route)) {
         objc_setAssociatedObject(owner, &WCDChatLogEnteringKey, animated ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillAppear)(owner, selector, animated);
@@ -1565,14 +1592,16 @@ static void WCDRestoreFlutterBarItems(id helper, UIViewController *owner) {
     objc_setAssociatedObject(helper, &WCDFlutterOwnsBarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (objc_getAssociatedObject(owner, &WCDFlutterUpdatingKey)) return;
     WCDFlutterBarRoute route = WCDFlutterRoute(owner);
-    if ((route == WCDFlutterBarBackup || route == WCDFlutterBarMigration) && WCDFlutterToolbarIsMounted(owner) &&
+    if ((route == WCDFlutterBarBackup || route == WCDFlutterBarMigration || WCDIsBrandFlutterBar(route)) && WCDFlutterToolbarIsMounted(owner) &&
         (objc_getAssociatedObject(owner, &WCDChatLogEnteringKey) || objc_getAssociatedObject(owner, &WCDFlutterLeavingKey))) {
         WCDDetachFlutterBarItems(helper, owner, NO);
         return;
     }
     if (WCDCanOwnFlutterToolbar(owner, helper)) {
         if (!WCDFlutterToolbarIsMounted(owner)) WCDPrepareFlutterGlass(owner);
-        if (WCDFlutterToolbarIsMounted(owner)) {
+        if (WCDFlutterToolbarIsMounted(owner) ||
+            (WCDIsBrandFlutterBar(route) && objc_getAssociatedObject(owner, &WCDChatLogEnteringKey))) {
+            // The destination can get showNav before its first nonempty bounds. Keep UIKit's automatic back item out of that frame.
             WCDDetachFlutterBarItems(helper, owner, NO);
             return;
         }
@@ -1805,9 +1834,7 @@ static BOOL WCDSearchButtonHasTitle(UIButton *button) {
         button.configuration.title.length || button.configuration.attributedTitle.length;
 }
 
-static void WCDAlignRegisteredSearchBack(UIView *participant) {
-    WCDSearchBackAlignment *alignment = objc_getAssociatedObject(participant, &WCDSearchBackAlignmentKey);
-    if (!alignment) return;
+static void WCDLayoutSearchBack(WCDSearchBackAlignment *alignment, UIView *participant) {
     UIButton *button = alignment.button;
     UIView *plate = alignment.plate, *scope = alignment.scope;
     if (!scope || ![button isDescendantOfView:participant] ||
@@ -1816,7 +1843,7 @@ static void WCDAlignRegisteredSearchBack(UIView *participant) {
     UIView *inlineItem = alignment.inlineBackItem;
     UIView *field = alignment.searchField;
     BOOL externalPlate = scope == plate && [button isDescendantOfView:plate];
-    if (field && field.window && field.window == button.window && !CGRectIsEmpty(field.bounds) &&
+    if (field && ((field.window && field.window == button.window) || [field isDescendantOfView:scope]) && !CGRectIsEmpty(field.bounds) &&
         (plate.superview == button || externalPlate)) {
         // The field and button may be in different stacks. Work in field coordinates, then convert to the hit target's parent.
         CGFloat side = MIN(WCDSearchBackDiameter, CGRectGetHeight(field.bounds));
@@ -1853,7 +1880,17 @@ static void WCDAlignRegisteredSearchBack(UIView *participant) {
     if (!CGPointEqualToPoint(glyph.center, target)) glyph.center = target;
 }
 
-static WCDSearchBackAlignment *WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate, UIButton *knownButton) {
+static void WCDAlignRegisteredSearchBack(UIView *participant) {
+    WCDSearchBackAlignment *alignment = objc_getAssociatedObject(participant, &WCDSearchBackAlignmentKey);
+    if (!alignment) return;
+    if (alignment.searchField && UIView.inheritedAnimationDuration > 0) {
+        [UIView performWithoutAnimation:^{ WCDLayoutSearchBack(alignment, participant); }];
+    } else {
+        WCDLayoutSearchBack(alignment, participant);
+    }
+}
+
+static WCDSearchBackAlignment *WCDStyleSearchBack(UIView *item, UIView *scope, UIView *nativePlate, UIButton *knownButton, UIView *field) {
     if (!WCDViewIsVisibleIn(item, scope)) return nil;
     UIView *plate = nativePlate ?: WCDMountSearchBackGlass(item, scope);
     if (!plate) return nil;
@@ -1880,7 +1917,7 @@ static WCDSearchBackAlignment *WCDStyleSearchBack(UIView *item, UIView *scope, U
         alignment.button = button;
         objc_setAssociatedObject(button, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (alignment.plate != plate) alignment.searchField = nil;
+    if (field || alignment.plate != plate) alignment.searchField = field;
     alignment.plate = plate;
     alignment.scope = scope;
     UIView *wrapper = button.superview;
@@ -1933,35 +1970,44 @@ static SEL WCDSearchItemAction(UIBarButtonItem *item) {
     return item.action;
 }
 
-static WCDSearchBackAlignment *WCDStylePublicSearchButton(UIButton *button, UIView *field, UIView *scope) {
-    if (!WCDViewIsVisibleIn(button, scope) || !WCDViewIsVisibleIn(field, scope) || CGRectIsEmpty(field.bounds)) return nil;
+static UIView *WCDPreparePublicSearchPlate(UIButton *button, UIButton *previousButton) {
     if (@available(iOS 26.0, *)) {
         UIVisualEffectView *plate = objc_getAssociatedObject(button, &WCDPublicBackPlateKey);
-        BOOL created = plate == nil;
-        if (created) {
-            // A first layout can precede assignment of the H5 delegate. Retire our generic attachment on that slot.
-            UIView *slot = button.superview;
-            UIView *previous = objc_getAssociatedObject(slot, &WCDSearchNavGlassKey);
-            if (previous && previous.superview == slot && previous != button) {
-                [previous removeFromSuperview];
-                objc_setAssociatedObject(slot, &WCDSearchNavGlassKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            }
+        if (plate) return plate;
+        UIView *slot = button.superview;
+        UIView *previous = objc_getAssociatedObject(slot, &WCDSearchNavGlassKey);
+        if (previous && previous.superview == slot && previous != button) {
+            [previous removeFromSuperview];
+            objc_setAssociatedObject(slot, &WCDSearchNavGlassKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        plate = objc_getAssociatedObject(previousButton, &WCDPublicBackPlateKey);
+        BOOL reused = plate && plate.superview == previousButton;
+        if (reused) {
+            WCDSearchBackAlignment *old = objc_getAssociatedObject(previousButton, &WCDSearchBackAlignmentKey);
+            old.plate = nil;
+            old.searchField = nil;
+            objc_setAssociatedObject(previousButton, &WCDPublicBackPlateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        } else {
             plate = [[UIVisualEffectView alloc] initWithEffect:[UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular]];
             plate.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
             plate.userInteractionEnabled = NO;
             plate.accessibilityElementsHidden = YES;
-            plate.frame = CGRectMake(0, 0, WCDSearchBackDiameter, WCDSearchBackDiameter);
-            // WCSearchBar reads customView.subviews.firstObject as the button when rebuilding its constraints.
-            [button insertSubview:plate atIndex:0];
-            objc_setAssociatedObject(button, &WCDPublicBackPlateKey, plate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        WCDSearchBackAlignment *alignment = WCDStyleSearchBack(button, scope, plate, button);
-        alignment.searchField = field;
-        WCDAlignRegisteredSearchBack(button);
-        if (created) WCDLog(@"navigation: public search back button=%@ field=%@", NSStringFromClass(button.class), NSStringFromClass(field.class));
-        return alignment;
+        [UIView performWithoutAnimation:^{
+            plate.frame = CGRectMake(0, 0, WCDSearchBackDiameter, WCDSearchBackDiameter);
+            [button insertSubview:plate atIndex:0];
+        }];
+        objc_setAssociatedObject(button, &WCDPublicBackPlateKey, plate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDLog(@"navigation: public search back prepared button=%@ reusedGlass=%d", NSStringFromClass(button.class), reused);
+        return plate;
     }
     return nil;
+}
+
+static WCDSearchBackAlignment *WCDStylePublicSearchButton(UIButton *button, UIView *field, UIView *scope) {
+    if (!WCDViewIsVisibleIn(button, scope) || !WCDViewIsVisibleIn(field, scope) || CGRectIsEmpty(field.bounds)) return nil;
+    UIView *plate = WCDPreparePublicSearchPlate(button, nil);
+    return plate ? WCDStyleSearchBack(button, scope, plate, button, field) : nil;
 }
 
 static void WCDStyleSearchBar(UIView *bar) {
@@ -1987,7 +2033,7 @@ static void WCDStyleSearchBar(UIView *bar) {
             }
         }
     }
-    if (!alignment) alignment = WCDStyleSearchBack(back, bar, nil, known);
+    if (!alignment) alignment = WCDStyleSearchBack(back, bar, nil, known, nil);
     UIView *stack = inlineItem.superview;
     BOOL inSearchRow = alignment && back == inlineItem && WCDViewIsVisibleIn(box, bar) &&
         [stack isKindOfClass:UIStackView.class] && [((UIStackView *)stack).arrangedSubviews containsObject:inlineItem];
@@ -2064,6 +2110,7 @@ static CGFloat WCDHookSearchLeftItemSpacing(id self, SEL selector) {
 
 static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) {
     UIButton *control = WCDInlineSearchBackControl(item);
+    BOOL publicBack = control && WCDIsPublicAccountSearch(WCDObjectProperty(item, "buttonTarget") ?: item.target);
     if (control) {
         UIView *slot = item.customView;
         // The stock search back item starts at 30 × 40. Size its control and
@@ -2081,7 +2128,12 @@ static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) 
         }
         [slot invalidateIntrinsicContentSize];
     }
+    if (publicBack) {
+        UIButton *previous = WCDInlineSearchBackControl(WCDObjectProperty(self, "leftBarButtonItem"));
+        WCDPreparePublicSearchPlate(control, previous);
+    }
     ((void (*)(id, SEL, UIBarButtonItem *))WCDOriginalSearchLeftItem)(self, selector, item);
+    if (publicBack) WCDStylePublicSearchButton(control, WCDViewProperty(self, "searchBoxContainer"), self);
     [self setNeedsLayout];
 }
 
@@ -2116,7 +2168,7 @@ static UIView *WCDHookSearchItemPlate(id self, SEL selector, UIBarButtonItem *it
     SEL action = WCDSearchItemAction(item);
     if (item == WCDObjectProperty(self, "duoBackNavItem") ||
         (action && WCDIsSearchBackAction(NSStringFromSelector(action))) || WCDHasSearchBackAction(button)) {
-        WCDSearchBackAlignment *alignment = WCDStyleSearchBack(button, plate, plate, button);
+        WCDSearchBackAlignment *alignment = WCDStyleSearchBack(button, plate, plate, button, nil);
         objc_setAssociatedObject(plate, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return plate;
@@ -2152,16 +2204,17 @@ static void WCDHookSearchScreenLayout(id self, SEL selector) {
     if (!plate || ![back isDescendantOfView:plate]) plate = WCDViewProperty(self, "duoCardNavBarBackGlassView");
     if (!plate || ![back isDescendantOfView:plate]) plate = nil;
     UIButton *known = back == icon && [icon isKindOfClass:UIButton.class] ? (UIButton *)icon : nil;
-    WCDStyleSearchBack(back, container, plate, known);
+    WCDStyleSearchBack(back, container, plate, known, nil);
 }
 
-static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
-    ((void (*)(id, SEL))WCDOriginalWebSearchPageLayout)(self, selector);
+static void WCDLayoutPublicSearchHeader(UIViewController *self, BOOL preparingTransition) {
     if (!WCDIsPublicAccountSearch(self)) return;
     UIView *bar = WCDViewProperty(self, "searchBar");
+    if (preparingTransition) [bar.superview layoutIfNeeded];
     UIView *field = WCDViewProperty(bar, "searchBoxContainer");
     UIWindow *window = bar.window;
-    if (!window || !WCDViewIsVisibleIn(field, window) || CGRectIsEmpty(field.bounds)) return;
+    UIView *scope = window ?: bar;
+    if (!WCDViewIsVisibleIn(field, scope) || CGRectIsEmpty(field.bounds)) return;
 
     // Card and rail buttons may be siblings of navBarContainerView. Only the top row follows the field.
     const char *plates[] = {"duoCardNavBarBackGlassView", "duoBackGlassView"};
@@ -2188,7 +2241,19 @@ static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
     }
     WCDSearchBackAlignment *registered = objc_getAssociatedObject(button, &WCDSearchBackAlignmentKey);
     if (registered.plate && registered.scope == registered.plate && [button isDescendantOfView:registered.plate]) return;
-    WCDStylePublicSearchButton(button, field, window);
+    WCDStylePublicSearchButton(button, field, scope);
+}
+
+static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebSearchPageLayout)(self, selector);
+    WCDLayoutPublicSearchHeader(self, NO);
+}
+
+static NSArray *WCDHookSearchAnimatableViews(UIViewController *self, SEL selector) {
+    NSArray *views = ((id (*)(id, SEL))WCDOriginalSearchAnimatableViews)(self, selector);
+    // Hero takes its initial header geometry after asking the destination for these views.
+    WCDLayoutPublicSearchHeader(self, YES);
+    return views;
 }
 
 static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
@@ -2249,7 +2314,7 @@ static void WCDHookLegacySearchBarLayout(id self, SEL selector) {
     }
 
     UIView *back = WCDFindSearchBackControl(self, 6, NO);
-    WCDStyleSearchBack(back, self, nil, nil);
+    WCDStyleSearchBack(back, self, nil, nil, nil);
 }
 
 static void WCDHookWebSearchBarLayout(id self, SEL selector) {
@@ -2798,6 +2863,9 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   (IMP)WCDHookSearchScreenLayout, &WCDOriginalSearchScreenLayout,
                                   @encode(void), 2, NULL);
     Class webSearch = NSClassFromString(@"WCWebSearchViewControllerNewH5");
+    installed += WCDInstallMethod(webSearch, sel_registerName("animatableViews"),
+                                  (IMP)WCDHookSearchAnimatableViews, &WCDOriginalSearchAnimatableViews,
+                                  @encode(id), 2, NULL);
     installed += WCDInstallMethod(webSearch, @selector(viewDidLayoutSubviews),
                                   (IMP)WCDHookWebSearchPageLayout, &WCDOriginalWebSearchPageLayout,
                                   @encode(void), 2, NULL);
