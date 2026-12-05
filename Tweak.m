@@ -90,7 +90,8 @@ static IMP WCDOriginalWebSearchContentLayout;
 static IMP WCDOriginalWebSearchExtendsUnderBar;
 static IMP WCDOriginalWebSearchGlassLayout;
 static IMP WCDOriginalWebSearchPageLayout, WCDOriginalInitVoiceInputButton;
-static IMP WCDOriginalSearchAnimatableViews;
+static IMP WCDOriginalSearchAnimatableViews, WCDOriginalSearchPushPresentation, WCDOriginalSearchWillAppear;
+static IMP WCDOriginalSearchBackPlacement;
 static IMP WCDOriginalSearchItemPlate;
 static BOOL WCDMatchesAccountSearch(id controller, BOOL includeService);
 static BOOL WCDIsServiceSearch(id controller);
@@ -1899,6 +1900,14 @@ static char WCDSearchBackInlineKey;
 static const CGFloat WCDSearchBackDiameter = 48.0;
 static const CGFloat WCDSearchBackSpacing = 5.0;
 
+static void WCDPrepareServiceBackGlyph(UIButton *button) {
+    // WeChat sets the template image's tint on the old wrapper, which the glass slot replaces.
+    button.tintColor = UIColor.labelColor;
+    if (![button imageForState:UIControlStateNormal]) {
+        [button setImage:[UIImage systemImageNamed:@"chevron.backward"] forState:UIControlStateNormal];
+    }
+}
+
 // WCSearchBar measures the item's customView. Keep WeChat's original button and its target
 // inside that slot, with the glass and its hit area sharing the same geometry.
 @interface WCDServiceSearchSlot : UIView
@@ -1919,6 +1928,8 @@ static const CGFloat WCDSearchBackSpacing = 5.0;
             _plate.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
             _plate.frame = self.bounds;
             [self addSubview:_plate];
+            [_plate layoutIfNeeded];
+            WCDPrepareServiceBackGlyph(button);
             [_plate.contentView addSubview:button];
             button.translatesAutoresizingMaskIntoConstraints = YES;
             button.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -2293,6 +2304,70 @@ static BOOL WCDIsServiceSearch(id owner) {
     return [context isKindOfClass:NSClassFromString(@"WebSearchContext")] && WCDServiceSearchContext(context);
 }
 
+@protocol WCDServiceSearchHeader
+@property(nonatomic, readonly) BOOL isHalfPage;
+@property(nonatomic, readonly) BOOL forbidNavBackButton;
+- (void)setLeftBarButtonStyleBack;
+- (void)setLeftBarButtonItemHidden:(BOOL)hidden;
+- (void)setLeftBarButtonItemInvisible:(BOOL)invisible;
+@end
+
+static BOOL WCDUsesServiceSearchHeader(UIViewController<WCDServiceSearchHeader> *owner) {
+    return !WCDIsBelowIOS26() && WCDIsServiceSearch(owner) && !owner.isHalfPage;
+}
+
+static BOOL WCDHookSearchPushPresentation(UIViewController<WCDServiceSearchHeader> *owner, SEL selector) {
+    // This WeChat presentation animates the live destination, including its left item.
+    if (WCDUsesServiceSearchHeader(owner)) return YES;
+    return ((BOOL (*)(id, SEL))WCDOriginalSearchPushPresentation)(owner, selector);
+}
+
+static BOOL WCDServiceSearchHasAlternateBack(UIViewController *owner) {
+    UIView *page = owner.viewIfLoaded;
+    UIView *rail = WCDViewProperty(owner, "duoBackGlassView");
+    UIView *card = WCDViewProperty(owner, "duoCardNavBarBackGlassView");
+    return (WCDViewIsVisibleIn(rail, page) && !CGRectIsEmpty(rail.bounds)) ||
+           (WCDViewIsVisibleIn(card, page) && !CGRectIsEmpty(card.bounds));
+}
+
+static void WCDHookSearchBackPlacement(UIViewController<WCDServiceSearchHeader> *owner, SEL selector, NSInteger placement) {
+    // The host recalculates placement again during layout, after viewWillAppear.
+    if (placement && WCDUsesServiceSearchHeader(owner)) {
+        UIView *bar = WCDViewProperty(owner, "searchBar");
+        id<WCDServiceSearchHeader> context = WCDObjectProperty(owner, "context");
+        if ([WCDViewProperty(bar, "leftBarButtonItem") isKindOfClass:WCDServiceSearchSlot.class] &&
+            !context.forbidNavBackButton && !WCDServiceSearchHasAlternateBack(owner)) placement = 0;
+    }
+    ((void (*)(id, SEL, NSInteger))WCDOriginalSearchBackPlacement)(owner, selector, placement);
+}
+
+static void WCDHookSearchWillAppear(UIViewController<WCDServiceSearchHeader> *owner, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalSearchWillAppear)(owner, selector, animated);
+    if (!WCDUsesServiceSearchHeader(owner)) return;
+    UIView<WCDServiceSearchHeader> *bar = (id)WCDViewProperty(owner, "searchBar");
+    id<WCDServiceSearchHeader> context = WCDObjectProperty(owner, "context");
+    if (!bar.superview || bar.hidden || context.forbidNavBackButton) return;
+
+    [UIView performWithoutAnimation:^{
+        [bar.superview layoutIfNeeded];
+        if (WCDServiceSearchHasAlternateBack(owner)) return;
+
+        UIBarButtonItem *item = WCDObjectProperty(bar, "leftBarButtonItem");
+        if (!item) {
+            [owner setLeftBarButtonStyleBack];
+            item = WCDObjectProperty(bar, "leftBarButtonItem");
+        }
+        WCDServiceSearchSlot *slot = (id)item.customView;
+        if (![slot isKindOfClass:WCDServiceSearchSlot.class]) return;
+        if (slot.hidden) [bar setLeftBarButtonItemHidden:NO];
+        if (slot.alpha < 0.01) [bar setLeftBarButtonItemInvisible:NO];
+        [bar layoutIfNeeded];
+        [slot alignWithField:WCDViewProperty(bar, "searchBoxContainer") inBar:bar];
+        [slot.plate layoutIfNeeded];
+        [WCDViewProperty(item, "m_btn") layoutIfNeeded];
+    }];
+}
+
 static BOOL WCDMatchesAccountSearch(id controller, BOOL includeService) {
     id<WCDBrandSearchContext> context = WCDObjectProperty(controller, "context");
     if (![(id)context isKindOfClass:NSClassFromString(@"WebSearchContext")]) return NO;
@@ -2319,6 +2394,7 @@ static UIView *WCDHookSearchItemPlate(id self, SEL selector, UIBarButtonItem *it
     SEL action = WCDSearchItemAction(item);
     if (item == WCDObjectProperty(self, "duoBackNavItem") ||
         (action && WCDIsSearchBackAction(NSStringFromSelector(action))) || WCDHasSearchBackAction(button)) {
+        if (WCDUsesServiceSearchHeader(self)) WCDPrepareServiceBackGlyph(button);
         WCDSearchBackAlignment *alignment = WCDStyleSearchBack(button, plate, plate, button, nil);
         objc_setAssociatedObject(plate, &WCDSearchBackAlignmentKey, alignment, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
@@ -3032,6 +3108,15 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   (IMP)WCDHookSearchScreenLayout, &WCDOriginalSearchScreenLayout,
                                   @encode(void), 2, NULL);
     Class webSearch = NSClassFromString(@"WCWebSearchViewControllerNewH5");
+    installed += WCDInstallMethod(webSearch, sel_registerName("updateLegacySearchBarBackForDuoPlacement:"),
+                                  (IMP)WCDHookSearchBackPlacement, &WCDOriginalSearchBackPlacement,
+                                  @encode(void), 3, @encode(NSInteger));
+    installed += WCDInstallMethod(webSearch, sel_registerName("shouldUsePushTransitionForFTSHome"),
+                                  (IMP)WCDHookSearchPushPresentation, &WCDOriginalSearchPushPresentation,
+                                  @encode(BOOL), 2, NULL);
+    installed += WCDInstallMethod(webSearch, @selector(viewWillAppear:),
+                                  (IMP)WCDHookSearchWillAppear, &WCDOriginalSearchWillAppear,
+                                  @encode(void), 3, @encode(BOOL));
     installed += WCDInstallMethod(webSearch, sel_registerName("initVoiceInputButton"),
                                   (IMP)WCDHookInitVoiceInputButton, &WCDOriginalInitVoiceInputButton,
                                   @encode(void), 2, NULL);
