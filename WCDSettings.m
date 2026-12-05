@@ -164,13 +164,20 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     WCDLog(@"settings: log export requested via system share");
     self.collectingDiagnosticSnapshot = YES;
     __weak WCDSettingsViewController *weakController = self;
-    WCDCollectNotificationDiagnostics(^{
+    WCDCollectDiagnosticExport(^(NSURL *exportURL, NSError *error) {
         WCDSettingsViewController *controller = weakController;
-        if (!controller) return;
         controller.collectingDiagnosticSnapshot = NO;
         if (!controller.viewIfLoaded.window || controller.navigationController.topViewController != controller ||
-            controller.presentedViewController || controller.isMovingFromParentViewController) return;
-        [controller presentDiagnosticExport];
+            controller.presentedViewController || controller.isMovingFromParentViewController) {
+            if (exportURL) [NSFileManager.defaultManager removeItemAtURL:exportURL error:NULL];
+            return;
+        }
+        if (!exportURL) {
+            WCDLog(@"settings: log export failed (code=%ld)", (long)error.code);
+            [controller showDiagnosticExportError:@"无法写入诊断日志，请重试。"];
+            return;
+        }
+        [controller presentDiagnosticExportAtURL:exportURL];
     });
 }
 
@@ -190,15 +197,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     }
 }
 
-- (void)presentDiagnosticExport {
-    NSError *error = nil;
-    NSURL *exportURL = WCDWriteDiagnosticExport(&error);
-    if (!exportURL) {
-        WCDLog(@"settings: log export failed (code=%ld)", (long)error.code);
-        [self showDiagnosticExportError:@"无法写入诊断日志，请重试。"];
-        return;
-    }
-
+- (void)presentDiagnosticExportAtURL:(NSURL *)exportURL {
     self.diagnosticExportURL = exportURL;
     WCDLogFileProvider *file = [[WCDLogFileProvider alloc] initWithPlaceholderItem:exportURL];
     UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[file]

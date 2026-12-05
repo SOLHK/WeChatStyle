@@ -724,7 +724,7 @@ static void WCDFindInputBarComponents(UIView *inputBar, UIView **outTextPill,
                                       UIView **outGrowText, UIView **outMic) {
     UIView *growText = nil;
     UIView *mic = nil;
-    WCDFindInputBarComponentsWalk(inputBar, 0, &growText, &mic);
+    WCDFindInputBarComponentsWalk(inputBar, 0, &growText, outMic ? &mic : NULL);
     if (outGrowText) *outGrowText = growText;
     if (outMic) *outMic = mic;
     if (outTextPill) {
@@ -758,23 +758,29 @@ static void WCDAdjustThirdPartyInputButtons(UIView *inputBar) {
     CGRect barBounds = inputBar.bounds;
     if (barBounds.size.width < 220.0 || barBounds.size.height < 36.0) return;
 
+    NSArray<UIView *> *siblings = inputBar.subviews;
+    NSMutableArray<UIButton *> *extraBtns = nil;
+    for (UIView *sub in siblings) {
+        if (WCDIsThirdPartyInputButton(sub, sub.frame.size)) {
+            if (!extraBtns) extraBtns = [NSMutableArray array];
+            [extraBtns addObject:(UIButton *)sub];
+        }
+    }
+    if (!extraBtns) return;
+
     UIView *textPill = nil;
     UIView *growTextView = nil;
     UIView *micView = nil;
     WCDFindInputBarComponents(inputBar, &textPill, &growTextView, &micView);
     if (!textPill) return;
-
     CGRect pillRectInBar = [textPill convertRect:textPill.bounds toView:inputBar];
     if (CGRectIsEmpty(pillRectInBar)) return;
 
-    NSMutableArray<UIButton *> *extraBtns = [NSMutableArray array];
-    for (UIView *sub in inputBar.subviews) {
-        if (WCDIsThirdPartyInputButton(sub, sub.frame.size)) {
-            [extraBtns addObject:(UIButton *)sub];
-        }
+    NSUInteger front = siblings.count - extraBtns.count;
+    BOOL reorder = NO;
+    for (NSUInteger i = 0; i < extraBtns.count; ++i) {
+        if (siblings[front + i] != extraBtns[i]) { reorder = YES; break; }
     }
-    if (extraBtns.count == 0) return;
-
     WCDAdjustingInputButtons = YES;
     @try {
         // Place injected buttons between dictation mic (left) and emoji icon (starts at pillW - 38).
@@ -795,11 +801,7 @@ static void WCDAdjustThirdPartyInputButtons(UIView *inputBar) {
                     }
                 }];
             }
-            if (extraBtns.count == 1) {
-                if (inputBar.subviews.lastObject != btn) [inputBar bringSubviewToFront:btn];
-            } else {
-                [inputBar bringSubviewToFront:btn];
-            }
+            if (reorder) [inputBar bringSubviewToFront:btn];
             cursorInPill = xInPill - 4.0;
         }
 
@@ -836,20 +838,28 @@ static void WCDAdjustThirdPartyInputButtons(UIView *inputBar) {
     }
 }
 
+// Keep host frame writes and the bar's final layout on the same slots, including fractional widths.
+static CGFloat WCDInputCursorBefore(UIView *bar, UIView *button, CGFloat cursor) {
+    for (UIView *sub in bar.subviews) {
+        if (sub == button) break;
+        if (WCDIsThirdPartyInputButton(sub, sub.frame.size)) cursor = floor(cursor - sub.frame.size.width) - 4.0;
+    }
+    return cursor;
+}
+
 static void WCDHookUIButtonSetFrame(id self, SEL selector, CGRect frame) {
     if (!WCDAdjustingInputButtons && WCDInputToolViewBarClass && [(id)self class] == UIButton.class) {
         UIView *btn = (UIView *)self;
         UIView *sv = btn.superview;
-        if (sv && [sv isKindOfClass:WCDInputToolViewBarClass] &&
-            frame.size.width >= 16.0 && frame.size.width <= 44.0 &&
-            frame.size.height >= 16.0 && frame.size.height <= 44.0) {
+        if (sv && [sv isKindOfClass:WCDInputToolViewBarClass] && WCDIsThirdPartyInputButton(btn, frame.size)) {
             UIView *textPill = nil;
             WCDFindInputBarComponents(sv, &textPill, NULL, NULL);
             if (textPill && sv.bounds.size.width >= 220.0 && sv.bounds.size.height >= 36.0) {
                 CGRect pillRectInBar = [textPill convertRect:textPill.bounds toView:sv];
                 if (!CGRectIsEmpty(pillRectInBar)) {
                     CGFloat pillW = CGRectGetWidth(textPill.bounds);
-                    CGFloat xInPill = floor(pillW - 38.0 - 4.0 - frame.size.width);
+                    CGFloat cursor = WCDInputCursorBefore(sv, btn, pillW - 38.0 - 4.0);
+                    CGFloat xInPill = floor(cursor - frame.size.width);
                     CGRect target = CGRectMake(pillRectInBar.origin.x + xInPill,
                                                floor((sv.bounds.size.height - frame.size.height) * 0.5),
                                                frame.size.width, frame.size.height);
@@ -888,22 +898,17 @@ static void WCDHookDictationSetFrame(id self, SEL selector, CGRect frame) {
         UIView *mic = (UIView *)self;
         UIView *inputBar = WCDContainingInputToolBar(mic);
         if (inputBar && !inputBar.hidden && inputBar.bounds.size.width >= 220.0) {
-            UIView *textPill = nil;
-            WCDFindInputBarComponents(inputBar, &textPill, NULL, NULL);
-            if (textPill && mic.superview == textPill) {
-                CGFloat cursorInPill = CGRectGetWidth(textPill.bounds) - 38.0 - 4.0;
-                BOOL hasExtra = NO;
-                for (UIView *sub in inputBar.subviews) {
-                    if (WCDIsThirdPartyInputButton(sub, sub.frame.size)) {
-                        hasExtra = YES;
-                        cursorInPill = floor(cursorInPill - sub.frame.size.width) - 4.0;
-                    }
-                }
-                if (hasExtra) {
-                    CGFloat targetMicX = floor(cursorInPill - frame.size.width);
-                    if (targetMicX > 60.0) {
-                        frame.origin.x = targetMicX;
-                    }
+            BOOL hasExtra = NO;
+            for (UIView *sub in inputBar.subviews) {
+                if (WCDIsThirdPartyInputButton(sub, sub.frame.size)) { hasExtra = YES; break; }
+            }
+            if (hasExtra) {
+                UIView *textPill = nil;
+                WCDFindInputBarComponents(inputBar, &textPill, NULL, NULL);
+                if (textPill && mic.superview == textPill) {
+                    CGFloat cursor = WCDInputCursorBefore(inputBar, nil, CGRectGetWidth(textPill.bounds) - 42.0);
+                    CGFloat targetMicX = floor(cursor - frame.size.width);
+                    if (targetMicX > 60.0) frame.origin.x = targetMicX;
                     [UIView performWithoutAnimation:^{
                         ((void (*)(id, SEL, CGRect))WCDOriginalDictationSetFrame)(self, selector, frame);
                     }];
@@ -2261,7 +2266,7 @@ static void WCDHookSearchLeftItem(id self, SEL selector, UIBarButtonItem *item) 
         }
     } else if (control) {
         UIView *slot = item.customView;
-        // The stock search back item starts at 30 × 40. Size its control and
+        // The stock search back item starts at 30 脳 40. Size its control and
         // its measured slot before WeChat inserts it and lays out the field.
         const CGSize size = CGSizeMake(WCDSearchBackDiameter, WCDSearchBackDiameter);
         CGRect frame = control.frame;
@@ -3325,6 +3330,7 @@ static unsigned WCDInstallLayoutHooks(void) {
 static void WCDInstallAllHooks(void) {
     static BOOL reportedInstallation;
     WCDInstallFrameRateObservers();
+    WCDInstallHangDiagnostics();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
     unsigned glassCount = WCDInstallLowIOSGlassHooks();
