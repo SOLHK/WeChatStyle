@@ -53,9 +53,6 @@ static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavi
                       UIViewController *from, UIViewController *to) {
     WCDPanTransition *drag = WCDSelectAnimator(nav, op, from, to);
     if (drag) return drag;
-    if (op == UINavigationControllerOperationPush && [WCDFollowedAccountsPush appliesFrom:from to:to]) {
-        return [WCDFollowedAccountsPush new];
-    }
     if (op == UINavigationControllerOperationPop && !objc_getAssociatedObject(nav, &WCDPanTransitionKey) &&
         WCDTakeBackupPopAnimation(from, to) && WCDCanDriveNavigation(nav)) {
         WCDPanTransition *slide = [[WCDPanTransition alloc] initWithNavigation:nav source:from destination:to];
@@ -66,7 +63,6 @@ static id WCDAnimator(id host, SEL selector, UINavigationController *nav, UINavi
 }
 
 static id WCDInteraction(id host, SEL selector, UINavigationController *nav, id animator) {
-    if ([animator isKindOfClass:WCDFollowedAccountsPush.class]) return nil;
     WCDPanTransition *drag = objc_getAssociatedObject(nav, &WCDPanTransitionKey);
     if (drag && animator == drag) return drag.driver;
     return ((id (*)(id, SEL, id, id))WCDOriginalInteraction)(host, selector, nav, animator);
