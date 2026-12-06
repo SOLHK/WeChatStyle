@@ -8,6 +8,7 @@
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
 #import "WCDSettings.h"
+#include <math.h>
 #include <stdlib.h>
 
 static const NSInteger WCDFauxGlassTag = 0x57434447; // 'WCDG'
@@ -72,6 +73,11 @@ static Class WCDInputToolViewClass;
 static Class WCDDictationIconClass;
 static IMP WCDOriginalInputToolBarLayout;
 static IMP WCDOriginalNativeGlassLayout;
+static IMP WCDOriginalUpdateGlassEffectTintColor;
+static IMP WCDOriginalEdgeEffectSetHeight;
+static IMP WCDOriginalEdgeEffectSetColor;
+static IMP WCDOriginalHardEdgeSetColor;
+static IMP WCDOriginalHardEdgeSetHidden;
 static IMP WCDOriginalInputToolBarAddSubview;
 static IMP WCDOriginalUIButtonSetFrame;
 static IMP WCDOriginalDictationSetFrame;
@@ -141,6 +147,7 @@ static IMP WCDOriginalTranslucent, WCDOriginalPageStatus;
 @property (nonatomic, strong) UIView *tintOverlay;
 @property (nonatomic, strong) CAShapeLayer *borderLayer;
 @property (nonatomic, assign) CGFloat glassCornerRadius;
+@property (nonatomic, assign) CGFloat appliedCornerRadius;
 @property (nonatomic, assign) BOOL usesNativeGlassEffect;
 - (void)updateGlassAppearance;
 @end
@@ -154,6 +161,7 @@ static IMP WCDOriginalTranslucent, WCDOriginalPageStatus;
         self.userInteractionEnabled = NO;
         self.backgroundColor = UIColor.clearColor;
         self.clipsToBounds = NO;
+        _appliedCornerRadius = -1.0;
 
         UIVisualEffect *effect = nil;
         if (!WCDIsBelowIOS26()) {
@@ -209,9 +217,14 @@ static IMP WCDOriginalTranslucent, WCDOriginalPageStatus;
         ? MIN(self.glassCornerRadius, MIN(bounds.size.width, bounds.size.height) * 0.5)
         : MIN(bounds.size.width, bounds.size.height) * 0.5;
 
-    _blurView.frame = bounds;
-    if (_blurView.layer.cornerRadius != radius) {
-        _blurView.layer.cornerRadius = radius;
+    if (!CGRectEqualToRect(_blurView.frame, bounds)) {
+        _blurView.frame = bounds;
+    }
+    if (_appliedCornerRadius != radius) {
+        _appliedCornerRadius = radius;
+        if (_blurView.layer.cornerRadius != radius) {
+            _blurView.layer.cornerRadius = radius;
+        }
         if (_usesNativeGlassEffect) {
             Class radiusClass = NSClassFromString(@"UICornerRadius");
             Class configurationClass = NSClassFromString(@"UICornerConfiguration");
@@ -2618,6 +2631,120 @@ static UIColor *WCDHookAddFriendNavigationColor(id self, SEL selector) {
         ((UIColor *(*)(id, SEL))WCDOriginalAddFriendNavigationColor)(self, selector);
 }
 
+#pragma mark - Liquid Glass Material Stability (iOS 26+)
+
+static BOOL WCDDoubleProperty(id object, const char *name, CGFloat *outValue) {
+    if (!object || !outValue) return NO;
+    SEL selector = sel_registerName(name);
+    Method method = class_getInstanceMethod(object_getClass(object), selector);
+    if (!WCDMethodMatches(method, @encode(CGFloat), 2, NULL)) return NO;
+    *outValue = ((CGFloat (*)(id, SEL))objc_msgSend)(object, selector);
+    return YES;
+}
+
+static BOOL WCDResolvedPairEqual(UIColor *a, UIColor *b, UITraitCollection *traits) {
+    if (!traits) return YES;
+    UIColor *ra = [a resolvedColorWithTraitCollection:traits];
+    UIColor *rb = [b resolvedColorWithTraitCollection:traits];
+    if (ra == rb) return YES;
+    if (!ra || !rb) return NO;
+    if ([ra isEqual:rb]) return YES;
+    CGColorRef ca = ra.CGColor;
+    CGColorRef cb = rb.CGColor;
+    return ca && cb && CGColorEqualToColor(ca, cb);
+}
+
+// WeChat's WCColorMgr allocates a fresh dynamic UIColor on every +[WCColor ...] lookup.
+// UIKit's UIDynamicProviderColor does not implement value equality, so comparing raw pointers
+// or -isEqual: forces UIGlassEffect teardown/rebuild on every layout pass.
+static BOOL WCDColorsEffectivelyEqual(UIColor *a, UIColor *b, UITraitCollection *traits) {
+    if (a == b) return YES;
+    if (!a || !b) return NO;
+    if (![a isKindOfClass:UIColor.class] || ![b isKindOfClass:UIColor.class]) return [a isEqual:b];
+    if ([a isEqual:b]) return YES;
+    if (![a respondsToSelector:@selector(resolvedColorWithTraitCollection:)] ||
+        ![b respondsToSelector:@selector(resolvedColorWithTraitCollection:)]) {
+        return NO;
+    }
+    static UITraitCollection *lightTraits;
+    static UITraitCollection *darkTraits;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lightTraits = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight];
+        darkTraits = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark];
+    });
+    if (traits && !WCDResolvedPairEqual(a, b, traits)) return NO;
+    return WCDResolvedPairEqual(a, b, lightTraits) && WCDResolvedPairEqual(a, b, darkTraits);
+}
+
+static void WCDHookUpdateGlassEffectTintColor(UIView *self, SEL selector, UIColor *color) {
+    if ([self isKindOfClass:UIVisualEffectView.class]) {
+        UIVisualEffect *effect = ((UIVisualEffectView *)self).effect;
+        Class glassEffectClass = NSClassFromString(@"UIGlassEffect");
+        if (glassEffectClass && [effect isKindOfClass:glassEffectClass]) {
+            SEL tintSel = sel_registerName("tintColor");
+            if (WCDMethodMatches(class_getInstanceMethod(object_getClass(effect), tintSel),
+                                 @encode(id), 2, NULL)) {
+                UIColor *currentTint = ((UIColor *(*)(id, SEL))objc_msgSend)(effect, tintSel);
+                if (WCDColorsEffectivelyEqual(currentTint, color, self.traitCollection)) {
+                    return;
+                }
+            }
+        }
+    }
+    ((void (*)(id, SEL, id))WCDOriginalUpdateGlassEffectTintColor)(self, selector, color);
+}
+
+static void WCDHookEdgeEffectSetHeight(UIView *self, SEL selector, CGFloat height) {
+    CGFloat sanitized = (isfinite(height) && height > 0.0) ? height : 0.0;
+    UIView *effectView = WCDViewProperty(self, "effectView");
+    CGFloat current = -1.0, childCurrent = -1.0;
+    if (effectView &&
+        WCDDoubleProperty(self, "edgeEffectHeight", &current) &&
+        current == sanitized &&
+        WCDDoubleProperty(effectView, "edgeEffectHeight", &childCurrent) &&
+        childCurrent == sanitized) {
+        return;
+    }
+    ((void (*)(id, SEL, CGFloat))WCDOriginalEdgeEffectSetHeight)(self, selector, height);
+}
+
+static void WCDHookEdgeEffectSetColor(UIView *self, SEL selector, UIColor *color) {
+    UIView *effectView = WCDViewProperty(self, "effectView");
+    SEL colorSel = sel_registerName("effectColor");
+    if (effectView &&
+        WCDMethodMatches(class_getInstanceMethod(object_getClass(effectView), colorSel),
+                         @encode(id), 2, NULL)) {
+        UIColor *current = WCDObjectProperty(self, "effectColor");
+        UIColor *childCurrent = ((UIColor *(*)(id, SEL))objc_msgSend)(effectView, colorSel);
+        UITraitCollection *traits = self.traitCollection;
+        if (WCDColorsEffectivelyEqual(current, color, traits) &&
+            WCDColorsEffectivelyEqual(childCurrent, color, traits)) {
+            return;
+        }
+    }
+    ((void (*)(id, SEL, id))WCDOriginalEdgeEffectSetColor)(self, selector, color);
+}
+
+static void WCDHookHardEdgeSetColor(UIView *self, SEL selector, UIColor *color) {
+    UIColor *current = WCDObjectProperty(self, "effectColor");
+    if (WCDColorsEffectivelyEqual(current, color, self.traitCollection)) {
+        return;
+    }
+    ((void (*)(id, SEL, id))WCDOriginalHardEdgeSetColor)(self, selector, color);
+}
+
+static void WCDHookHardEdgeSetHidden(UIView *self, SEL selector, BOOL hidden) {
+    BOOL wantCaptureHidden = hidden || self.alpha <= 0.0;
+    id captureObj = WCDObjectProperty(self, "captureLayer");
+    if (self.hidden == hidden &&
+        [captureObj isKindOfClass:CALayer.class] &&
+        ((CALayer *)captureObj).hidden == wantCaptureHidden) {
+        return;
+    }
+    ((void (*)(id, SEL, BOOL))WCDOriginalHardEdgeSetHidden)(self, selector, hidden);
+}
+
 #pragma mark - Table Cell Forwarding Shim
 
 @interface WCDNilTextShim : NSObject
@@ -3234,6 +3361,27 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
         installed += WCDInstallMethod(NSClassFromString(@"WCGlassEffectView"), @selector(layoutSubviews),
                                       (IMP)WCDHookNativeGlassLayout, &WCDOriginalNativeGlassLayout,
                                       @encode(void), 2, NULL);
+        installed += WCDInstallMethod(UIView.class, sel_registerName("updateGlassEffectTintColor:"),
+                                      (IMP)WCDHookUpdateGlassEffectTintColor, &WCDOriginalUpdateGlassEffectTintColor,
+                                      @encode(void), 3, @encode(id));
+        Class edgeEffect = NSClassFromString(@"MMNavigationBarEdgeEffectView");
+        if (edgeEffect) {
+            installed += WCDInstallMethod(edgeEffect, sel_registerName("setEdgeEffectHeight:"),
+                                          (IMP)WCDHookEdgeEffectSetHeight, &WCDOriginalEdgeEffectSetHeight,
+                                          @encode(void), 3, @encode(CGFloat));
+            installed += WCDInstallMethod(edgeEffect, sel_registerName("setEffectColor:"),
+                                          (IMP)WCDHookEdgeEffectSetColor, &WCDOriginalEdgeEffectSetColor,
+                                          @encode(void), 3, @encode(id));
+        }
+        Class hardEdge = NSClassFromString(@"MMNavigationBarHardEdgeEffectView");
+        if (hardEdge) {
+            installed += WCDInstallMethod(hardEdge, sel_registerName("setEffectColor:"),
+                                          (IMP)WCDHookHardEdgeSetColor, &WCDOriginalHardEdgeSetColor,
+                                          @encode(void), 3, @encode(id));
+            installed += WCDInstallMethod(hardEdge, @selector(setHidden:),
+                                          (IMP)WCDHookHardEdgeSetHidden, &WCDOriginalHardEdgeSetHidden,
+                                          @encode(void), 3, @encode(BOOL));
+        }
         return installed;
     }
 
