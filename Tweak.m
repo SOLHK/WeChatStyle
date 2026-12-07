@@ -114,6 +114,7 @@ static Class WCDFullScreenVideoControlClass;
 static IMP WCDOriginalSearchBackdropProgress;
 static IMP WCDOriginalAddFriendNavigationColor;
 static IMP WCDOriginalAddFriendListColor;
+static IMP WCDOriginalAssetPickerBottomInset;
 
 
 static IMP WCDOriginalContactsImportCellLayout;
@@ -2521,8 +2522,21 @@ static NSArray *WCDHookSearchAnimatableViews(UIViewController *self, SEL selecto
 
 static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
     UINavigationController *nav = controller.navigationController;
-    return [nav isKindOfClass:NSClassFromString(@"WAUINavigationController")] &&
-           nav.topViewController == controller;
+    if ([nav isKindOfClass:NSClassFromString(@"WAUINavigationController")] &&
+        nav.topViewController == controller) {
+        return YES;
+    }
+    id context = WCDObjectProperty(controller, "context");
+    if (![context isKindOfClass:NSClassFromString(@"WebSearchContext")]) return NO;
+    SEL bizTypeSel = sel_registerName("bizType");
+    if (!WCDMethodMatches(class_getInstanceMethod(object_getClass(context), bizTypeSel),
+                          @encode(NSUInteger), 2, NULL)) {
+        return NO;
+    }
+    // WeApp searches started from the main pull-down desktop (scene 42) or Discover -> Mini Programs (scene 201)
+    // run inside MainFrameNavigationController rather than WAUINavigationController, with bizType 0x40040 / 0x40.
+    NSUInteger bizType = ((NSUInteger (*)(id, SEL))objc_msgSend)(context, bizTypeSel);
+    return bizType == 0x40040 || bizType == 0x40;
 }
 
 static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector) {
@@ -2533,7 +2547,8 @@ static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector
 
 static BOOL WCDHookWebSearchGlassLayout(UIViewController *self, SEL selector) {
     // This policy owns result scrolling/insets. The search field and buttons style their glass separately.
-    if (WCDMatchesAccountSearch(self, NO) && WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
+    if ((WCDIsMiniProgramSearch(self) || WCDMatchesAccountSearch(self, NO)) &&
+        WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
     return ((BOOL (*)(id, SEL))WCDOriginalWebSearchGlassLayout)(self, selector);
 }
 
@@ -2629,6 +2644,87 @@ static UIColor *WCDHookAddFriendListColor(id self, SEL selector) {
 static UIColor *WCDHookAddFriendNavigationColor(id self, SEL selector) {
     return WCDAddFriendDarkBackground(self) ?:
         ((UIColor *(*)(id, SEL))WCDOriginalAddFriendNavigationColor)(self, selector);
+}
+
+static BOOL WCDBoolProperty(id object, const char *name, BOOL fallback) {
+    if (!object) return fallback;
+    SEL selector = sel_registerName(name);
+    Method method = class_getInstanceMethod(object_getClass(object), selector);
+    if (!WCDMethodMatches(method, @encode(BOOL), 2, NULL)) return fallback;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static CGFloat WCDHookAssetPickerBottomInset(UIViewController *self, SEL selector) {
+    CGFloat inset = ((CGFloat (*)(id, SEL))WCDOriginalAssetPickerBottomInset)(self, selector);
+    if (!WCDBoolProperty(self, "usesLiquidGlassBottomBar", NO)) return inset;
+
+    UIView *host = self.viewIfLoaded;
+    UIView *table = WCDViewProperty(self, "tableView");
+    UIView *parent = table.superview;
+    if (!host || !parent) return inset;
+
+    UIView *accessTip = WCDViewProperty(self, "accessLimitTipView");
+    UIView *legalTip = WCDViewProperty(self, "finderTemplateLegalTipView");
+    BOOL hasAccessTip = WCDViewIsVisibleIn(accessTip, host);
+    BOOL hasLegalTip = WCDViewIsVisibleIn(legalTip, host);
+    if (!hasAccessTip && !hasLegalTip) return inset;
+
+    CGRect tableFrame = table.frame;
+    CGFloat tableMinY = CGRectGetMinY(tableFrame);
+    CGFloat tableMaxY = CGRectGetMaxY(tableFrame);
+    CGFloat tableHeight = CGRectGetHeight(tableFrame);
+    if (tableHeight <= 0) return inset;
+
+    UIView *floatView = nil;
+    Ivar floatIvar = class_getInstanceVariable(object_getClass(self), "_bottomBarFloatView");
+    const char *floatEncoding = floatIvar ? ivar_getTypeEncoding(floatIvar) : NULL;
+    if (floatEncoding && floatEncoding[0] == '@') {
+        id rawFloat = object_getIvar(self, floatIvar);
+        if ([rawFloat isKindOfClass:UIView.class]) floatView = rawFloat;
+    }
+    BOOL hasFloat = floatView && !floatView.hidden && WCDViewIsVisibleIn(floatView, host);
+
+    BOOL combineHidden = WCDBoolProperty(self, "isCombineSendHidden", YES);
+    UIView *combineView = combineHidden ? nil : WCDViewProperty(self, "combineSendView");
+    BOOL hasCombine = combineView && WCDViewIsVisibleIn(combineView, host);
+
+    UIView *overlays[4] = {
+        hasAccessTip ? accessTip : nil,
+        hasLegalTip ? legalTip : nil,
+        hasFloat ? floatView : nil,
+        hasCombine ? combineView : nil,
+    };
+    CGFloat topY = tableMaxY;
+    BOOL foundOverlay = NO;
+    for (NSUInteger i = 0; i < 4; i++) {
+        UIView *overlay = overlays[i];
+        if (!overlay || CGRectIsEmpty(overlay.bounds)) continue;
+        CGRect rect = [overlay convertRect:overlay.bounds toView:parent];
+        CGFloat minY = CGRectGetMinY(rect);
+        if (!CGRectIsEmpty(rect) && minY > tableMinY && minY < topY) {
+            topY = minY;
+            foundOverlay = YES;
+        }
+    }
+    if (!foundOverlay) return inset;
+
+    // updateTableViewContentInset adds floatView and combineSendView heights on top of getTableViewContentInset.
+    CGFloat extraAddedByUpdate = 0;
+    if (floatView && !floatView.hidden) extraAddedByUpdate += CGRectGetHeight(floatView.frame);
+    if (!combineHidden && combineView) extraAddedByUpdate += CGRectGetHeight(combineView.frame);
+
+    CGFloat additionalBottom = 0;
+    SEL additionalSel = sel_registerName("additionalTableViewInsets");
+    if (WCDMethodMatches(class_getInstanceMethod(object_getClass(self), additionalSel),
+                         @encode(UIEdgeInsets), 2, NULL)) {
+        additionalBottom = ((UIEdgeInsets (*)(id, SEL))objc_msgSend)(self, additionalSel).bottom;
+    }
+
+    // liquidGlassTableBottomContentInset assumes tip banners sit at the glass pill zone,
+    // while layoutBottomBarSupplementaryViews anchors them to bottomBar.top when the float bar is absent/hidden.
+    CGFloat required = (tableMaxY - topY) - additionalBottom - extraAddedByUpdate;
+    if (required > inset && required < tableHeight * 0.75) inset = required;
+    return inset;
 }
 
 #pragma mark - Liquid Glass Material Stability (iOS 26+)
@@ -3315,6 +3411,11 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                       (IMP)WCDHookSidebarPush, &WCDOriginalSidebarPush,
                                       @encode(void), 3, @encode(id));
     }
+
+    installed += WCDInstallMethod(NSClassFromString(@"MMAssetPickerController"),
+                                  sel_registerName("liquidGlassTableBottomContentInset"),
+                                  (IMP)WCDHookAssetPickerBottomInset, &WCDOriginalAssetPickerBottomInset,
+                                  @encode(CGFloat), 2, NULL);
 
     if (!WCDIsBelowIOS26()) {
         Class videoBar = NSClassFromString(@"WCC2CPlayerProgressBar");

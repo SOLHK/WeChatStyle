@@ -40,6 +40,7 @@ static void WCDRefreshContentPop(UIViewController *controller);
 @property (nonatomic, weak) UIView *previewView;
 @property (nonatomic, strong) UIView *previousSnapshot;
 @property (nonatomic, weak) UITableView *immediateTouchTable;
+@property (nonatomic, weak) UIScrollView *touchedScrollView;
 @property (nonatomic, strong) UIViewPropertyAnimator *previewAnimator;
 @property (nonatomic) CGAffineTransform previewOrigin;
 @property (nonatomic) CGFloat fallbackReleaseWidth;
@@ -432,6 +433,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     self.hostPanTarget = nil;
     self.hostPanAction = NULL;
     self.page = nil;
+    self.touchedScrollView = nil;
     self.nativeSource = nil;
     self.fallbackReleaseWidth = 0;
     self.enabledByPlugin = NO;
@@ -560,6 +562,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     if (leadingDistance < 24.0 && !self.webSearch && !self.backup) return NO;
     if (leadingDistance < 24.0 && self.backup && [objc_getAssociatedObject(page, &WCDBackupHostBackKey) isEqual:@NO]) return NO;
 
+    UIScrollView *verticalScroll = nil;
     for (UIView *view = touch.view; view; view = view.superview) {
         UIResponder *responder = view.nextResponder;
         if ([responder isKindOfClass:UIViewController.class]) {
@@ -576,18 +579,30 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
             [view isKindOfClass:UISegmentedControl.class] || [view isKindOfClass:UIPageControl.class] ||
             [view isKindOfClass:UITextField.class] ||
             ([view isKindOfClass:UITextView.class] && ((UITextView *)view).isFirstResponder)) return NO;
-        if ([view isKindOfClass:UIScrollView.class] && WCDScrollCanGoBack((UIScrollView *)view)) return NO;
+        if ([view isKindOfClass:UIScrollView.class]) {
+            UIScrollView *scroll = (UIScrollView *)view;
+            if (WCDScrollCanGoBack(scroll)) return NO;
+            if (!verticalScroll && !WCDHasHorizontalScroll(scroll)) verticalScroll = scroll;
+        }
         if (view == contentView) break;
     }
     // Keep a slow drag reachable near the trailing side without changing its visual progress.
     CGFloat availableTravel = CGRectGetWidth(bounds) - leadingDistance;
     self.fallbackReleaseWidth = self.expandedContentPage ? MAX(28.0, availableTravel * 1.5) : 0;
+    self.touchedScrollView = verticalScroll;
     self.nativeBegan = NO;
     return YES;
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gesture;
+    if (pan.numberOfTouches == 0) return NO;
+    UIScrollView *scroll = self.touchedScrollView;
+    if (scroll && scroll.dragging) {
+        UIPanGestureRecognizer *scrollPan = scroll.panGestureRecognizer;
+        if ((scrollPan.state == UIGestureRecognizerStateBegan || scrollPan.state == UIGestureRecognizerStateChanged) &&
+            fabs([scrollPan translationInView:scroll].y) >= 8.0) return NO;
+    }
     CGPoint motion = [pan translationInView:pan.view];
     if (CGPointEqualToPoint(motion, CGPointZero)) motion = [pan velocityInView:pan.view];
     if (self.nativeBegan || ![self canReturnFrom:self.page] ||
@@ -745,7 +760,8 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 - (void)fallbackChanged:(UIPanGestureRecognizer *)pan {
-    if (pan != self.fallback || self.nativeBegan) return;
+    if (pan != self.fallback) return;
+    if (self.nativeBegan && !self.drag && !self.previewView) return;
     UINavigationController *nav = self.navigation;
     // Window coordinates stay fixed while UIKit moves the source view or sheet.
     UIView *coordinates = pan.view.window;
@@ -768,7 +784,9 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     }
     if (pan.state == UIGestureRecognizerStateBegan) {
         self.backupReturnOnRelease = NO;
-        if (![self canReturnFrom:self.page]) return;
+        // A delayed pan unblocked on touchesEnded arrives with no remaining touches and
+        // may never deliver Ended, which would wedge UINavigationController mid-transition.
+        if (pan.numberOfTouches == 0 || !coordinates || ![self canReturnFrom:self.page]) return;
         BOOL canDrive = !self.hostDismissAction && !self.modal && WCDCanDriveNavigation(nav);
         if (self.backup && (!canDrive || !WCDChatLogParent(self.page, nav) || !WCDBackupRootConfirmed(self.page))) {
             self.backupReturnOnRelease = YES;
@@ -776,7 +794,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
             return;
         }
         if (canDrive) {
-            WCDPanTransition *drag = [[WCDPanTransition alloc] initWithNavigation:nav source:self.page];
+            WCDPanTransition *drag = [[WCDPanTransition alloc] initWithNavigation:nav source:self.page gesture:pan];
             if (!drag) return;
             self.drag = drag;
             __weak WCDContentPopState *weakState = self;
@@ -788,13 +806,14 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
             [self beginPreview];
         }
     }
-    if (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) {
+    BOOL active = (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) &&
+        pan.numberOfTouches > 0 && pan.view.window != nil;
+    if (active) {
         if (self.drag) [self.drag track:progress];
         else if (self.previewView) self.previewView.transform = CGAffineTransformTranslate(self.previewOrigin, progress * width * sign, 0);
         return;
     }
-    if (pan.state != UIGestureRecognizerStateEnded && pan.state != UIGestureRecognizerStateCancelled &&
-        pan.state != UIGestureRecognizerStateFailed) return;
+    if (!self.drag && !self.previewView && !self.backupReturnOnRelease) return;
     BOOL finish = pan.state == UIGestureRecognizerStateEnded &&
         WCDPanShouldFinish(distance, [pan velocityInView:coordinates].x * sign, releaseWidth);
     BOOL requestBackup = self.backupReturnOnRelease;

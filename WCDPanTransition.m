@@ -16,15 +16,21 @@ static const NSTimeInterval WCDPopDuration = 0.32;
 @interface WCDPanTransition ()
 @property (nonatomic, strong) WCDPanDriver *driver;
 @property (nonatomic, weak) UINavigationController *navigation;
+@property (nonatomic, weak) UIGestureRecognizer *gesture;
 @property (nonatomic, strong) UIViewController *source;
 @property (nonatomic, strong) UIViewController *destination;
 @property (nonatomic, copy) void (^completion)(void);
+@property (nonatomic, copy) void (^forceFinish)(void);
+@property (nonatomic, strong) NSTimer *watchdog;
 @property (nonatomic) CGFloat direction;
 @property (nonatomic) CGFloat progress;
+@property (nonatomic) BOOL hasGesture;
 @property (nonatomic) BOOL selected;
 @property (nonatomic) BOOL started;
+@property (nonatomic) BOOL startingTurn;
 @property (nonatomic) BOOL resolved;
 @property (nonatomic) BOOL finishing;
+@property (nonatomic) BOOL driverEnded;
 - (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source destination:(UIViewController *)destination;
 - (void)complete;
 - (void)driverDidStart;
@@ -145,15 +151,95 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 }
 
 - (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source {
+    return [self initWithNavigation:navigation source:source gesture:nil];
+}
+
+- (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source gesture:(UIGestureRecognizer *)gesture {
     NSArray *stack = navigation.viewControllers;
     if (stack.count < 2 || stack.lastObject != source) return nil;
     self = [self initWithNavigation:navigation source:source destination:stack[stack.count - 2]];
     if (self) {
+        _gesture = gesture;
+        _hasGesture = gesture != nil;
         _driver = [WCDPanDriver new];
         _driver.wcdTransition = self;
         _driver.completionCurve = UIViewAnimationCurveEaseOut;
     }
     return self;
+}
+
+- (void)dealloc {
+    [_watchdog invalidate];
+}
+
+- (void)disarmWatchdog {
+    [self.watchdog invalidate];
+    self.watchdog = nil;
+}
+
+- (BOOL)gestureStillActive {
+    if (!self.hasGesture) return YES;
+    UIGestureRecognizer *gesture = self.gesture;
+    if (!gesture || !gesture.view.window) return NO;
+    UIGestureRecognizerState state = gesture.state;
+    return (state == UIGestureRecognizerStateBegan || state == UIGestureRecognizerStateChanged) &&
+        gesture.numberOfTouches > 0;
+}
+
+- (void)armGestureWatchdog {
+    [self disarmWatchdog];
+    if (!self.hasGesture || !self.driver || self.resolved) return;
+    __weak WCDPanTransition *weakSelf = self;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:0.05 repeats:YES block:^(NSTimer *fired) {
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.resolved) {
+            [fired invalidate];
+            return;
+        }
+        if (![strongSelf gestureStillActive]) {
+            UIGestureRecognizer *gesture = strongSelf.gesture;
+            WCDLog(@"contentPop tracking recovered orphaned drag state=%ld touches=%lu page=%@",
+                   (long)(gesture ? gesture.state : -1), (unsigned long)gesture.numberOfTouches,
+                   NSStringFromClass(strongSelf.source.class));
+            [strongSelf endFinishing:NO];
+        }
+    }];
+    self.watchdog = timer;
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+}
+
+- (void)armCompletionGuard {
+    [self disarmWatchdog];
+    if (!self.driver || !self.forceFinish) return;
+    __weak WCDPanTransition *weakSelf = self;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:1.2 repeats:NO block:^(NSTimer *fired) {
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf) {
+            [fired invalidate];
+            return;
+        }
+        strongSelf.watchdog = nil;
+        void (^finish)(void) = strongSelf.forceFinish;
+        if (finish) finish();
+    }];
+    self.watchdog = timer;
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+}
+
+- (void)applyResolution {
+    if (!self.started || !self.resolved || self.driverEnded) return;
+    self.driverEnded = YES;
+    [self disarmWatchdog];
+    if (self.finishing) {
+        [self.driver finishInteractiveTransition];
+    } else {
+        // Avoid UIKit's zero-progress reverse-animation stall when cancelling at progress == 0.
+        if (self.progress < 0.001) {
+            [self.driver updateInteractiveTransition:0.001];
+        }
+        [self.driver cancelInteractiveTransition];
+    }
+    [self armCompletionGuard];
 }
 
 - (void)beginWithCompletion:(void (^)(void))completion {
@@ -179,13 +265,27 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 
 - (void)driverDidStart {
     self.started = YES;
+    self.startingTurn = YES;
     [self.driver updateInteractiveTransition:self.progress];
     WCDLog(@"contentPop tracking began page=%@ destination=%@", NSStringFromClass(self.source.class),
            NSStringFromClass(self.destination.class));
-    if (self.resolved) {
-        if (self.finishing) [self.driver finishInteractiveTransition];
-        else [self.driver cancelInteractiveTransition];
+    if (!self.resolved && ![self gestureStillActive]) {
+        UIGestureRecognizer *gesture = self.gesture;
+        WCDLog(@"contentPop tracking recovered orphaned drag on start state=%ld touches=%lu page=%@",
+               (long)(gesture ? gesture.state : -1), (unsigned long)gesture.numberOfTouches,
+               NSStringFromClass(self.source.class));
+        self.finishing = NO;
+        self.resolved = YES;
     }
+    if (!self.resolved) [self armGestureWatchdog];
+    // Never finish or cancel synchronously inside startInteractiveTransition:.
+    __weak WCDPanTransition *weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        strongSelf.startingTurn = NO;
+        if (strongSelf.resolved) [strongSelf applyResolution];
+    });
 }
 
 - (void)track:(CGFloat)progress {
@@ -198,9 +298,9 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     if (self.resolved) return;
     self.finishing = finish;
     self.resolved = YES;
-    if (!self.started) return;
-    if (finish) [self.driver finishInteractiveTransition];
-    else [self.driver cancelInteractiveTransition];
+    [self disarmWatchdog];
+    if (!self.started || self.startingTurn) return;
+    [self applyResolution];
 }
 
 - (NSTimeInterval)transitionDuration:(id<UIViewControllerContextTransitioning>)context {
@@ -258,13 +358,11 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     CGAffineTransform movingTransform = snapshot ? snapshot.transform : fromTransform;
     CGFloat travel = CGRectGetWidth(container.bounds) * self.direction;
     to.transform = CGAffineTransformTranslate(toTransform, -0.28 * travel, 0);
-    [UIView animateWithDuration:[self transitionDuration:context] delay:0
-                        options:(self.driver ? UIViewAnimationOptionCurveLinear : UIViewAnimationOptionCurveEaseOut) | UIViewAnimationOptionAllowUserInteraction
-                     animations:^{
-        movingView.transform = CGAffineTransformTranslate(movingTransform, travel, 0);
-        to.transform = toTransform;
-    } completion:^(__unused BOOL finished) {
-        BOOL cancelled = context.transitionWasCancelled;
+    __block BOOL cleanedUp = NO;
+    void (^finishTransition)(WCDPanTransition *, BOOL) = ^(WCDPanTransition *transition, BOOL cancelled) {
+        if (cleanedUp) return;
+        cleanedUp = YES;
+        transition.forceFinish = nil;
         if (cancelled && inserted) [to removeFromSuperview];
         if (cancelled) {
             if (snapshot) from.hidden = fromWasHidden;
@@ -278,7 +376,32 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
         if (snapshot && !cancelled) from.hidden = fromWasHidden;
         if (clipLiveMoments) from.clipsToBounds = fromClippedToBounds;
         if (cancelled && positioned) to.frame = originalFrame;
-        [self complete];
+        [transition complete];
+    };
+    if (self.driver) {
+        __weak WCDPanTransition *weakSelf = self;
+        self.forceFinish = ^{
+            WCDPanTransition *strongSelf = weakSelf;
+            if (!strongSelf || cleanedUp) return;
+            CALayer *layer = container.layer;
+            if (layer.speed == 0) {
+                layer.speed = 1.0;
+                layer.timeOffset = 0.0;
+                layer.beginTime = 0.0;
+            }
+            BOOL cancelled = context.transitionWasCancelled || !strongSelf.finishing;
+            WCDLog(@"contentPop tracking forced completion cancelled=%d page=%@", cancelled,
+                   NSStringFromClass(strongSelf.source.class));
+            finishTransition(strongSelf, cancelled);
+        };
+    }
+    [UIView animateWithDuration:[self transitionDuration:context] delay:0
+                        options:(self.driver ? UIViewAnimationOptionCurveLinear : UIViewAnimationOptionCurveEaseOut) | UIViewAnimationOptionAllowUserInteraction
+                     animations:^{
+        movingView.transform = CGAffineTransformTranslate(movingTransform, travel, 0);
+        to.transform = toTransform;
+    } completion:^(__unused BOOL finished) {
+        finishTransition(self, context.transitionWasCancelled);
     }];
 }
 
@@ -289,6 +412,8 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 }
 
 - (void)complete {
+    [self disarmWatchdog];
+    self.forceFinish = nil;
     void (^callback)(void) = self.completion;
     self.completion = nil;
     UINavigationController *nav = self.navigation;
