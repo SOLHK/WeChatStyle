@@ -128,9 +128,13 @@ static IMP WCDOriginalWebViewViewWillAppear;
 static IMP WCDOriginalWebViewDidLayoutSubviews;
 static CGFloat WCDWebViewCachedPortraitBarBottom;
 static CGFloat WCDWebViewCachedLandscapeBarBottom;
+static Class WCDWebViewControllerClass;
 static char WCDWebViewLoggedKey;
 static char WCDWebViewRelayoutTargetKey;
+static char WCDWebViewRelayoutCountKey;
 static __thread BOOL WCDAdjustingWebViewLayout;
+static __thread BOOL WCDMeasuringWebViewTopInset;
+static void WCDPrepareTransparentWebViewNavigationBar(UIViewController *webVC, UINavigationController *nav);
 
 
 static IMP WCDOriginalContactsImportCellLayout;
@@ -1743,6 +1747,14 @@ static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, B
     if (WCDFlutterRoute(owner)) {
         objc_setAssociatedObject(owner, &WCDFlutterLeavingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    // BrandTL / BSTimeline keep navigationBarHidden = YES and call setNavigationBarHidden:NO
+    // inside viewWillDisappear: before MMWebViewController.viewWillAppear: calls removeNavigationBarBkg.
+    // Pre-clear the bar background, blur, and liquid-glass button pills without animation before unhiding.
+    UINavigationController *nav = owner.navigationController;
+    UIViewController *top = nav.topViewController;
+    if (top && top != owner && WCDWebViewControllerClass && [top isKindOfClass:WCDWebViewControllerClass]) {
+        WCDPrepareTransparentWebViewNavigationBar(top, nav);
+    }
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillDisappear)(owner, selector, animated);
 }
 
@@ -2149,6 +2161,15 @@ static void WCDPrepareServiceBackGlyph(UIButton *button) {
 - (void)alignWithField:(UIView *)field inBar:(UIView *)bar;
 @end
 
+static inline BOOL WCDPointsNearlyEqual(CGPoint a, CGPoint b) {
+    return fabs(a.x - b.x) < 0.01 && fabs(a.y - b.y) < 0.01;
+}
+
+static inline BOOL WCDRectsNearlyEqual(CGRect a, CGRect b) {
+    return fabs(a.origin.x - b.origin.x) < 0.01 && fabs(a.origin.y - b.origin.y) < 0.01 &&
+        fabs(a.size.width - b.size.width) < 0.01 && fabs(a.size.height - b.size.height) < 0.01;
+}
+
 @implementation WCDServiceSearchSlot
 - (instancetype)initWithBackButton:(UIButton *)button {
     CGFloat side = WCDSearchBackDiameter;
@@ -2182,7 +2203,7 @@ static void WCDPrepareServiceBackGlyph(UIButton *button) {
     CGFloat inset = WCDSearchBackSpacing + WCDSearchBackDiameter * 0.5;
     CGFloat x = rtl ? CGRectGetMaxX(field.bounds) + inset : CGRectGetMinX(field.bounds) - inset;
     CGPoint center = [self convertPoint:CGPointMake(x, CGRectGetMidY(field.bounds)) fromView:field];
-    if (!CGPointEqualToPoint(_plate.center, center)) _plate.center = center;
+    if (!WCDPointsNearlyEqual(_plate.center, center)) _plate.center = center;
 }
 - (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
     return [_plate pointInside:[_plate convertPoint:point fromView:self] withEvent:event];
@@ -2221,18 +2242,18 @@ static void WCDLayoutSearchBack(WCDSearchBackAlignment *alignment, UIView *parti
                         : CGRectGetMinX(field.bounds) - WCDSearchBackSpacing - side / 2;
         UIView *target = externalPlate ? plate : button;
         CGPoint center = [target.superview convertPoint:CGPointMake(x, CGRectGetMidY(field.bounds)) fromView:field];
-        if (!CGPointEqualToPoint(target.center, center)) target.center = center;
+        if (!WCDPointsNearlyEqual(target.center, center)) target.center = center;
         if (!externalPlate) {
             CGRect bounds = button.bounds;
             CGRect circle = CGRectMake(CGRectGetMidX(bounds) - side / 2, CGRectGetMidY(bounds) - side / 2, side, side);
-            if (!CGRectEqualToRect(plate.frame, circle)) plate.frame = circle;
+            if (!WCDRectsNearlyEqual(plate.frame, circle)) plate.frame = circle;
         }
     }
     // The card and the external rail can reparent the stock back item after the bar lays out.
     if (externalPlate && button != plate) {
         CGPoint middle = CGPointMake(CGRectGetMidX(plate.bounds), CGRectGetMidY(plate.bounds));
         CGPoint center = [button.superview convertPoint:middle fromView:plate];
-        if (!CGPointEqualToPoint(button.center, center)) button.center = center;
+        if (!WCDPointsNearlyEqual(button.center, center)) button.center = center;
     }
     if (!field && inlineItem && (plate.superview == inlineItem ||
                                 (plate.superview == button && [button isDescendantOfView:inlineItem]))) {
@@ -2240,13 +2261,13 @@ static void WCDLayoutSearchBack(WCDSearchBackAlignment *alignment, UIView *parti
         CGFloat diameter = MIN(WCDSearchBackDiameter, MIN(CGRectGetWidth(bounds), CGRectGetHeight(bounds)));
         CGRect circle = CGRectMake(CGRectGetMidX(bounds) - diameter / 2.0,
                                    CGRectGetMidY(bounds) - diameter / 2.0, diameter, diameter);
-        if (diameter > 0 && !CGRectEqualToRect(plate.frame, circle)) plate.frame = circle;
+        if (diameter > 0 && !WCDRectsNearlyEqual(plate.frame, circle)) plate.frame = circle;
     }
     UIImageView *glyph = button.imageView;
     if ((!glyph.image && !glyph.highlightedImage) || ![glyph isDescendantOfView:button] || CGRectIsEmpty(glyph.bounds)) return;
     CGPoint middle = CGPointMake(CGRectGetMidX(plate.bounds), CGRectGetMidY(plate.bounds));
     CGPoint target = [glyph.superview convertPoint:middle fromView:plate];
-    if (!CGPointEqualToPoint(glyph.center, target)) glyph.center = target;
+    if (!WCDPointsNearlyEqual(glyph.center, target)) glyph.center = target;
 }
 
 static void WCDAlignRegisteredSearchBack(UIView *participant) {
@@ -3153,8 +3174,56 @@ static CGFloat WCDWebViewTopBarFloor(UIViewController *controller, BOOL allowFal
     return (isfinite(fallback) && fallback > 0.0) ? fallback : 0.0;
 }
 
+static BOOL WCDHostSupportsVerticalBar(void) {
+    Class uiConfig = NSClassFromString(@"WCUIConfig");
+    SEL supportSel = sel_registerName("supportVerticalBar");
+    if (!WCDMethodMatches(class_getClassMethod(uiConfig, supportSel), @encode(BOOL), 2, NULL)) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(uiConfig, supportSel);
+}
+
+static void WCDPrepareTransparentWebViewNavigationBar(UIViewController *webVC, UINavigationController *nav) {
+    if (!NSThread.isMainThread || !webVC) return;
+    if (!WCDBoolProperty(webVC, "isWebviewExpandedToTop", NO)) return;
+    id presetUI = WCDObjectProperty(webVC, "presetUI");
+    if (!WCDBoolProperty(presetUI, "isWebViewFakeimmersiveUIStyle", NO)) return;
+    if (WCDBoolProperty(webVC, "shouldShowLiquidGlassNavigationBarEdgeEffect", YES)) return;
+
+    UIView *webView = WCDViewProperty(webVC, "webView");
+    UIScrollView *scrollView = (UIScrollView *)WCDViewProperty(webView, "scrollView");
+    BOOL atTop = ![scrollView isKindOfClass:UIScrollView.class] || scrollView.contentOffset.y <= 1.0;
+
+    [UIView performWithoutAnimation:^{
+        UINavigationBar *bar = nav.navigationBar;
+        if (bar) {
+            UIView *edgeEffect = WCDViewProperty(bar, "liquidGlassEdgeEffectView");
+            if (edgeEffect && !edgeEffect.hidden) edgeEffect.hidden = YES;
+            UIView *effectSubview = WCDViewProperty(bar, "effectSubview");
+            if (effectSubview && !effectSubview.hidden) effectSubview.hidden = YES;
+            SEL setBlurHidden = sel_registerName("setCustomBlurEffectHidden:");
+            if (WCDMethodMatches(class_getInstanceMethod(object_getClass(bar), setBlurHidden),
+                                 @encode(void), 3, @encode(BOOL))) {
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(bar, setBlurHidden, YES);
+            }
+            if (![bar backgroundImageForBarMetrics:UIBarMetricsDefault]) {
+                [bar setBackgroundImage:[UIImage new] forBarMetrics:UIBarMetricsDefault];
+                [bar setShadowImage:[UIImage new]];
+            }
+        }
+        // Apply WeChat's at-top Liquid Glass pill suppression before the push transition starts
+        // so navigation buttons do not flash glass capsules during push and snap off in viewDidAppear:.
+        if (atTop && !WCDHostSupportsVerticalBar()) {
+            UINavigationItem *item = webVC.navigationItem;
+            SEL hideGlass = sel_registerName("hideLiquidGlassEffect:");
+            if (item && WCDMethodMatches(class_getInstanceMethod(object_getClass(item), hideGlass),
+                                         @encode(void), 3, @encode(BOOL))) {
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(item, hideGlass, YES);
+            }
+        }
+    }];
+}
+
 static void WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(UIViewController *controller, BOOL allowFallbackWhenOffscreen) {
-    if (WCDAdjustingWebViewLayout) return;
+    if (!NSThread.isMainThread || WCDAdjustingWebViewLayout || WCDMeasuringWebViewTopInset) return;
     if (WCDWebViewShouldSkipTopInsetFloor(controller, !allowFallbackWhenOffscreen)) return;
     if (!WCDBoolProperty(controller, "isWebviewExpandedToTop", NO)) return;
     id presetUI = WCDObjectProperty(controller, "presetUI");
@@ -3181,56 +3250,81 @@ static void WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(UIViewController *contro
 
 static CGFloat WCDHookWebViewNormalTopInset(UIViewController *self, SEL selector) {
     CGFloat top = ((CGFloat (*)(id, SEL))WCDOriginalWebViewNormalTopInset)(self, selector);
-    if (WCDWebViewShouldSkipTopInsetFloor(self, NO)) return top;
-    // With isLiquidGlassRedesignEnabled = YES, _getNormalTopInset reads webView.realSafeAreaInsets.top
-    // instead of navigationBarHeightCurOri + statusBarHeight, which returns 0 during fast-load preload
-    // or only statusBarHeight when pushed from Flutter timelines before the navigation bar settles.
-    CGFloat floor = WCDWebViewTopBarFloor(self, YES);
-    if (isfinite(floor) && floor > 0.0 && (!isfinite(top) || top < floor - 0.5)) {
-        return floor;
+    if (!NSThread.isMainThread || WCDMeasuringWebViewTopInset) return top;
+    WCDMeasuringWebViewTopInset = YES;
+    @try {
+        if (WCDWebViewShouldSkipTopInsetFloor(self, NO)) return top;
+        // With isLiquidGlassRedesignEnabled = YES, _getNormalTopInset reads webView.realSafeAreaInsets.top
+        // instead of navigationBarHeightCurOri + statusBarHeight, which returns 0 during fast-load preload
+        // or only statusBarHeight when pushed from Flutter timelines before the navigation bar settles.
+        CGFloat floor = WCDWebViewTopBarFloor(self, YES);
+        if (isfinite(floor) && floor > 0.0 && (!isfinite(top) || top < floor - 0.5)) {
+            return floor;
+        }
+        return top;
+    } @finally {
+        WCDMeasuringWebViewTopInset = NO;
     }
-    return top;
 }
 
 static UIEdgeInsets WCDHookWebViewSafeAreaInsets(UIViewController *self, SEL selector) {
     UIEdgeInsets insets = ((UIEdgeInsets (*)(id, SEL))WCDOriginalWebViewSafeAreaInsets)(self, selector);
-    if (WCDWebViewShouldSkipTopInsetFloor(self, NO)) return insets;
-    // Floor safeAreaInsets.top for fake-immersive / layoutUnderNav pages, and for idle MP preload
-    // templates before loadPreloadPageDataWithParam: updates presetUI, so initial JS layout matches
-    // the settled navigation bar bottom with no post-open downward jump.
-    BOOL expanded = WCDBoolProperty(self, "isWebviewExpandedToTop", NO);
-    BOOL idlePreload = !expanded &&
-        WCDBoolProperty(self, "isLoadModePreload", NO) &&
-        !WCDBoolProperty(self, "hasStartLoadPageData", NO);
-    if (!expanded && !idlePreload) return insets;
-    CGFloat floor = WCDWebViewTopBarFloor(self, YES);
-    if (isfinite(floor) && floor > 0.0 && (!isfinite(insets.top) || insets.top < floor - 0.5)) {
-        insets.top = floor;
+    if (!NSThread.isMainThread || WCDMeasuringWebViewTopInset) return insets;
+    WCDMeasuringWebViewTopInset = YES;
+    @try {
+        if (WCDWebViewShouldSkipTopInsetFloor(self, NO)) return insets;
+        // Floor safeAreaInsets.top for fake-immersive / layoutUnderNav pages, and for idle MP preload
+        // templates before loadPreloadPageDataWithParam: updates presetUI, so initial JS layout matches
+        // the settled navigation bar bottom with no post-open downward jump.
+        BOOL expanded = WCDBoolProperty(self, "isWebviewExpandedToTop", NO);
+        BOOL idlePreload = !expanded &&
+            WCDBoolProperty(self, "isLoadModePreload", NO) &&
+            !WCDBoolProperty(self, "hasStartLoadPageData", NO);
+        if (!expanded && !idlePreload) return insets;
+        CGFloat floor = WCDWebViewTopBarFloor(self, YES);
+        if (isfinite(floor) && floor > 0.0 && (!isfinite(insets.top) || insets.top < floor - 0.5)) {
+            insets.top = floor;
+        }
+        return insets;
+    } @finally {
+        WCDMeasuringWebViewTopInset = NO;
     }
-    return insets;
 }
 
 static CGFloat WCDHookWebViewContentViewY(UIViewController *self, SEL selector) {
     CGFloat top = ((CGFloat (*)(id, SEL))WCDOriginalWebViewContentViewY)(self, selector);
-    if (!WCDBoolProperty(self, "duoLiquidGlassRelayouting", NO)) return top;
-    if (WCDBoolProperty(self, "isWebviewExpandedToTop", NO)) return top;
-    if (WCDWebViewShouldSkipTopInsetFloor(self, YES)) return top;
-    CGFloat floor = WCDWebViewTopBarFloor(self, NO);
-    if (isfinite(floor) && floor > 0.0 && (!isfinite(top) || top < floor - 0.5)) {
-        return floor;
+    if (!NSThread.isMainThread || WCDMeasuringWebViewTopInset) return top;
+    WCDMeasuringWebViewTopInset = YES;
+    @try {
+        if (!WCDBoolProperty(self, "duoLiquidGlassRelayouting", NO)) return top;
+        if (WCDBoolProperty(self, "isWebviewExpandedToTop", NO)) return top;
+        if (WCDWebViewShouldSkipTopInsetFloor(self, YES)) return top;
+        CGFloat floor = WCDWebViewTopBarFloor(self, NO);
+        if (isfinite(floor) && floor > 0.0 && (!isfinite(top) || top < floor - 0.5)) {
+            return floor;
+        }
+        return top;
+    } @finally {
+        WCDMeasuringWebViewTopInset = NO;
     }
-    return top;
 }
 
 static void WCDHookWebViewOnPresetUIChanged(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebViewOnPresetUIChanged)(self, selector);
+    if (!NSThread.isMainThread) return;
     // Called inside loadPreloadPageDataWithParam:addExtraInfo: right after presetUI enables
     // fake-immersive mode and before loadPreloadPageData injects article data into JS.
+    WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
     WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(self, YES);
 }
 
 static void WCDHookWebViewViewWillAppear(UIViewController *self, SEL selector, BOOL animated) {
+    if (NSThread.isMainThread) {
+        WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
+    }
     ((void (*)(id, SEL, BOOL))WCDOriginalWebViewViewWillAppear)(self, selector, animated);
+    if (!NSThread.isMainThread) return;
+    WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
     if (WCDBoolProperty(self, "isLoadModePreload", NO)) {
         WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(self, YES);
     }
@@ -3238,7 +3332,7 @@ static void WCDHookWebViewViewWillAppear(UIViewController *self, SEL selector, B
 
 static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebViewDidLayoutSubviews)(self, selector);
-    if (WCDAdjustingWebViewLayout) return;
+    if (!NSThread.isMainThread || WCDAdjustingWebViewLayout || WCDMeasuringWebViewTopInset) return;
     if (WCDWebViewShouldSkipTopInsetFloor(self, YES)) return;
     UINavigationController *nav = self.navigationController;
     if (nav.transitionCoordinator || self.transitionCoordinator) return;
@@ -3282,11 +3376,14 @@ static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector
             (active && scrollView && scrollView.contentInset.top < expected - 0.5);
         if (needsRelayout) {
             NSNumber *lastTarget = objc_getAssociatedObject(self, &WCDWebViewRelayoutTargetKey);
-            if (!lastTarget || fabs(lastTarget.doubleValue - expected) > 0.5) {
+            NSUInteger relayoutCount = [objc_getAssociatedObject(self, &WCDWebViewRelayoutCountKey) unsignedIntegerValue];
+            if (relayoutCount < 3 && (!lastTarget || fabs(lastTarget.doubleValue - expected) > 1.0)) {
                 SEL relayoutSel = sel_registerName("relayoutWebContent");
                 if (WCDMethodMatches(class_getInstanceMethod(object_getClass(self), relayoutSel),
                                      @encode(void), 2, NULL)) {
                     objc_setAssociatedObject(self, &WCDWebViewRelayoutTargetKey, @(expected),
+                                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    objc_setAssociatedObject(self, &WCDWebViewRelayoutCountKey, @(relayoutCount + 1),
                                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
                     WCDAdjustingWebViewLayout = YES;
                     @try {
@@ -4006,6 +4103,7 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(void), 2, NULL);
 
     Class webViewVC = NSClassFromString(@"MMWebViewController");
+    WCDWebViewControllerClass = webViewVC;
     if (webViewVC) {
         installed += WCDInstallMethod(webViewVC, sel_registerName("_getNormalTopInset"),
                                       (IMP)WCDHookWebViewNormalTopInset, &WCDOriginalWebViewNormalTopInset,
@@ -4192,6 +4290,8 @@ static unsigned WCDInstallLayoutHooks(void) {
 
 static void WCDInstallAllHooks(void) {
     static BOOL reportedInstallation;
+    static BOOL installedAfterLaunch;
+    if (installedAfterLaunch) return;
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
@@ -4205,6 +4305,10 @@ static void WCDInstallAllHooks(void) {
         WCDLog(@"Hook installation: visual=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u",
                visualCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount);
         reportedInstallation = YES;
+    }
+    if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+        installedAfterLaunch = YES;
     }
     if (visualCount || softEdgeCount || glassCount || layoutCount) {
         NSLog(@"[WCDuoStyle] installed hooks: visual=%u softEdge=%u lowIOSGlass=%u layout=%u",

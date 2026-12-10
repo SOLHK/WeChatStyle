@@ -31,6 +31,7 @@ static const NSTimeInterval WCDPopDuration = 0.32;
 @property (nonatomic) BOOL resolved;
 @property (nonatomic) BOOL finishing;
 @property (nonatomic) BOOL driverEnded;
+@property (nonatomic) BOOL observingLifecycle;
 - (instancetype)initWithNavigation:(UINavigationController *)navigation source:(UIViewController *)source destination:(UIViewController *)destination;
 - (void)complete;
 - (void)driverDidStart;
@@ -170,11 +171,80 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 
 - (void)dealloc {
     [_watchdog invalidate];
+    if (_observingLifecycle) {
+        [NSNotificationCenter.defaultCenter removeObserver:self];
+    }
+}
+
+- (void)startObservingLifecycle {
+    if (self.observingLifecycle || !self.driver) return;
+    self.observingLifecycle = YES;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(applicationWillResignActive:)
+                   name:UIApplicationWillResignActiveNotification object:nil];
+    [center addObserver:self selector:@selector(applicationWillResignActive:)
+                   name:UISceneWillDeactivateNotification object:nil];
+    [center addObserver:self selector:@selector(applicationDidBecomeActive:)
+                   name:UIApplicationDidBecomeActiveNotification object:nil];
+}
+
+- (void)stopObservingLifecycle {
+    if (!self.observingLifecycle) return;
+    self.observingLifecycle = NO;
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)applicationWillResignActive:(NSNotification *)notification {
+    if (!self.driver) return;
+    if (!self.resolved) {
+        WCDLog(@"contentPop tracking cancelled on resign-active page=%@",
+               NSStringFromClass(self.source.class));
+        [self endFinishing:NO];
+    } else if (self.driverEnded && self.forceFinish && !self.watchdog) {
+        [self armCompletionGuard];
+    }
+}
+
+- (void)applicationDidBecomeActive:(NSNotification *)notification {
+    if (!self.driver || !self.forceFinish) return;
+    // If CoreAnimation dropped a paused interactive transition across suspend/resume,
+    // finish cleanly instead of leaving UINavigationController wedged.
+    __weak WCDPanTransition *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf || !strongSelf.forceFinish) return;
+        if (!strongSelf.resolved) [strongSelf endFinishing:NO];
+        void (^finish)(void) = strongSelf.forceFinish;
+        if (finish) finish();
+    });
 }
 
 - (void)disarmWatchdog {
     [self.watchdog invalidate];
     self.watchdog = nil;
+}
+
+- (void)armStartGuard {
+    [self disarmWatchdog];
+    if (!self.driver || self.started) return;
+    __weak WCDPanTransition *weakSelf = self;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:0.6 repeats:NO block:^(NSTimer *fired) {
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.started) {
+            [fired invalidate];
+            return;
+        }
+        strongSelf.watchdog = nil;
+        UINavigationController *nav = strongSelf.navigation;
+        if (!nav.transitionCoordinator && !strongSelf.source.transitionCoordinator) {
+            WCDLog(@"contentPop tracking recovered unstarted transition page=%@",
+                   NSStringFromClass(strongSelf.source.class));
+            [strongSelf endFinishing:NO];
+            [strongSelf complete];
+        }
+    }];
+    self.watchdog = timer;
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
 }
 
 - (BOOL)gestureStillActive {
@@ -245,6 +315,7 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 - (void)beginWithCompletion:(void (^)(void))completion {
     UINavigationController *nav = self.navigation;
     self.completion = completion;
+    [self startObservingLifecycle];
     objc_setAssociatedObject(nav, &WCDPanTransitionKey, self, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     UIViewController *removed = [nav popViewControllerAnimated:YES];
     if (removed != self.source) {
@@ -254,12 +325,18 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
     }
     // A host override can complete the pop itself, without requesting an animator.
     // UIKit may also defer starting its animation until the end of the run-loop turn.
+    __weak WCDPanTransition *weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (self.selected || !self.completion) return;
-        id<UIViewControllerTransitionCoordinator> coordinator = nav.transitionCoordinator ?: self.source.transitionCoordinator;
+        WCDPanTransition *strongSelf = weakSelf;
+        if (!strongSelf || !strongSelf.completion) return;
+        if (strongSelf.selected) {
+            if (!strongSelf.started) [strongSelf armStartGuard];
+            return;
+        }
+        id<UIViewControllerTransitionCoordinator> coordinator = nav.transitionCoordinator ?: strongSelf.source.transitionCoordinator;
         if (![coordinator animateAlongsideTransition:nil completion:^(__unused id<UIViewControllerTransitionCoordinatorContext> context) {
-            [self complete];
-        }]) [self complete];
+            [strongSelf complete];
+        }]) [strongSelf complete];
     });
 }
 
@@ -389,11 +466,16 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
                 layer.timeOffset = 0.0;
                 layer.beginTime = 0.0;
             }
+            [movingView.layer removeAllAnimations];
+            [to.layer removeAllAnimations];
             BOOL cancelled = context.transitionWasCancelled || !strongSelf.finishing;
             WCDLog(@"contentPop tracking forced completion cancelled=%d page=%@", cancelled,
                    NSStringFromClass(strongSelf.source.class));
             finishTransition(strongSelf, cancelled);
         };
+        // If applyResolution already ran before animateTransition: created forceFinish,
+        // arm the completion guard now so a stalled UIKit cancel/finish cannot wedge nav.
+        if (self.driverEnded) [self armCompletionGuard];
     }
     [UIView animateWithDuration:[self transitionDuration:context] delay:0
                         options:(self.driver ? UIViewAnimationOptionCurveLinear : UIViewAnimationOptionCurveEaseOut) | UIViewAnimationOptionAllowUserInteraction
@@ -413,6 +495,7 @@ BOOL WCDCanDriveNavigation(UINavigationController *nav) {
 
 - (void)complete {
     [self disarmWatchdog];
+    [self stopObservingLifecycle];
     self.forceFinish = nil;
     void (^callback)(void) = self.completion;
     self.completion = nil;

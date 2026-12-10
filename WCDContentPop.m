@@ -406,6 +406,25 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
 @implementation WCDContentPopState
 
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center addObserver:self selector:@selector(applicationWillResignActive:)
+                       name:UIApplicationWillResignActiveNotification object:nil];
+        [center addObserver:self selector:@selector(applicationWillResignActive:)
+                       name:UISceneWillDeactivateNotification object:nil];
+    }
+    return self;
+}
+
+- (void)applicationWillResignActive:(NSNotification *)notification {
+    if (self.previewAnimator || self.previewView) {
+        [self clearPreview];
+    }
+    self.backupReturnOnRelease = NO;
+}
+
 - (void)clearPreview {
     if (self.previewAnimator.state == UIViewAnimatingStateActive) [self.previewAnimator stopAnimation:YES];
     self.previewAnimator = nil;
@@ -416,6 +435,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 }
 
 - (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
     [_contentRecognizer removeTarget:self action:@selector(contentChanged:)];
     [_fallback.view removeGestureRecognizer:_fallback];
 }
@@ -904,7 +924,11 @@ static void WCDContentPopNavigationDidLayout(UINavigationController *navigation,
     if (!top || state.drag || state.page == top ||
         (!state && navigation.viewControllers.count < 2 && !WCDCanDismissModal(navigation) && !WCDHostDismissAction(navigation, top))) return;
     id<UIViewControllerTransitionCoordinator> transition = navigation.transitionCoordinator;
-    if (transition) {
+    if (!transition) {
+        if (objc_getAssociatedObject(navigation, &WCDPendingTransitionKey)) {
+            objc_setAssociatedObject(navigation, &WCDPendingTransitionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    } else {
         if (objc_getAssociatedObject(navigation, &WCDPendingTransitionKey) == transition) return;
         __weak UINavigationController *weakNavigation = navigation;
         objc_setAssociatedObject(navigation, &WCDPendingTransitionKey, transition, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
