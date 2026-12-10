@@ -8,7 +8,7 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-当前源码版本为 **WeChatStyle 1.6.7**。下方下载对应已发布的 **1.6.6**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.6.6)
+当前源码版本为 **WeChatStyle 1.6.9**。下方下载对应已发布的 **1.6.6**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.6.6)
 
 - [下载独立 dylib（WeChatStyle-1.6.6.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.6.6/WeChatStyle-1.6.6.dylib)
 - [下载完整安装包（WeChatStyle-1.6.6.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.6.6/WeChatStyle-1.6.6.zip)，内含 dylib 和下表所列的三种 `.deb`。
