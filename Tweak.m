@@ -59,6 +59,7 @@ static IMP WCDOriginalBarItemLayout;
 static IMP WCDOriginalBarItemDidMove;
 static IMP WCDOriginalBarItemIntrinsicSize;
 static IMP WCDOriginalBarItemSizeThatFits;
+static IMP WCDOriginalBarButtonItemSetPageScopeGlassHidden;
 
 static Class WCDRightTopMenuBtnClass;
 static IMP WCDOriginalRightTopMenuLayout;
@@ -126,6 +127,11 @@ static IMP WCDOriginalWebViewContentViewY;
 static IMP WCDOriginalWebViewOnPresetUIChanged;
 static IMP WCDOriginalWebViewViewWillAppear;
 static IMP WCDOriginalWebViewDidLayoutSubviews;
+static IMP WCDOriginalWebViewConfigLeftItem;
+static IMP WCDOriginalWebViewUpdateRightBar;
+static IMP WCDOriginalWebViewSetNavBarBgColor;
+static IMP WCDOriginalWebViewApplyDuoLiquidGlass;
+static IMP WCDOriginalWebPageUIComposeHostItems;
 static CGFloat WCDWebViewCachedPortraitBarBottom;
 static CGFloat WCDWebViewCachedLandscapeBarBottom;
 static Class WCDWebViewControllerClass;
@@ -134,6 +140,7 @@ static char WCDWebViewRelayoutTargetKey;
 static char WCDWebViewRelayoutCountKey;
 static __thread BOOL WCDAdjustingWebViewLayout;
 static __thread BOOL WCDMeasuringWebViewTopInset;
+static __thread BOOL WCDPreparingWebViewNavBar;
 static void WCDPrepareTransparentWebViewNavigationBar(UIViewController *webVC, UINavigationController *nav);
 
 
@@ -481,9 +488,43 @@ static UIView *WCDHookGlassEffectFactory(id self, SEL selector, UIView *contentV
     return result;
 }
 
+static BOOL WCDBarItemSuppressesGlass(UIView *view) {
+    if (WCDIsBelowIOS26() || !view) return NO;
+    SEL itemSel = sel_registerName("barButtonItem");
+    if (![view respondsToSelector:itemSel]) return NO;
+    id item = ((id (*)(id, SEL))objc_msgSend)(view, itemSel);
+    if (![item isKindOfClass:UIBarButtonItem.class]) return NO;
+    if (@available(iOS 26.0, *)) {
+        if (((UIBarButtonItem *)item).hidesSharedBackground) return YES;
+    }
+    SEL pageHidden = sel_registerName("pageScopeNavigationLiquidGlassHidden");
+    if (WCDMethodMatches(class_getInstanceMethod(object_getClass(item), pageHidden), @encode(BOOL), 2, NULL) &&
+        ((BOOL (*)(id, SEL))objc_msgSend)(item, pageHidden)) {
+        return YES;
+    }
+    SEL itemHidden = sel_registerName("navigationLiquidGlassItemScopeHidden");
+    if (WCDMethodMatches(class_getInstanceMethod(object_getClass(item), itemHidden), @encode(BOOL), 2, NULL) &&
+        ((BOOL (*)(id, SEL))objc_msgSend)(item, itemHidden)) {
+        return YES;
+    }
+    return NO;
+}
+
+static void WCDHookBarButtonItemSetPageScopeGlassHidden(UIBarButtonItem *self, SEL selector, BOOL hidden) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalBarButtonItemSetPageScopeGlassHidden)(self, selector, hidden);
+    if (hidden && NSThread.isMainThread) {
+        UIView *customView = self.customView;
+        if (customView) {
+            WCDFauxGlassView *oldGlass = WCDOwnedGlass(customView);
+            if (oldGlass) [oldGlass removeFromSuperview];
+        }
+    }
+}
+
 static BOOL WCDIsInsideNavigationButtonBar(UIView *view) {
     NSString *selfCls = NSStringFromClass(view.class);
     if ([selfCls containsString:@"TitleView"]) return NO;
+    if (WCDBarItemSuppressesGlass(view)) return NO;
     BOOL inButtonBar = NO;
     BOOL inNavBar = NO;
     UIView *cur = view.superview;
@@ -1752,10 +1793,15 @@ static void WCDHookFlutterWillDisappear(UIViewController *owner, SEL selector, B
     // Pre-clear the bar background, blur, and liquid-glass button pills without animation before unhiding.
     UINavigationController *nav = owner.navigationController;
     UIViewController *top = nav.topViewController;
-    if (top && top != owner && WCDWebViewControllerClass && [top isKindOfClass:WCDWebViewControllerClass]) {
+    BOOL pushingWebView = (top && top != owner && WCDWebViewControllerClass &&
+                           [top isKindOfClass:WCDWebViewControllerClass]);
+    if (pushingWebView) {
         WCDPrepareTransparentWebViewNavigationBar(top, nav);
     }
     ((void (*)(id, SEL, BOOL))WCDOriginalFlutterWillDisappear)(owner, selector, animated);
+    if (pushingWebView) {
+        WCDPrepareTransparentWebViewNavigationBar(top, nav);
+    }
 }
 
 static void WCDHookFlutterDidDisappear(UIViewController *owner, SEL selector, BOOL animated) {
@@ -3181,45 +3227,124 @@ static BOOL WCDHostSupportsVerticalBar(void) {
     return ((BOOL (*)(id, SEL))objc_msgSend)(uiConfig, supportSel);
 }
 
-static void WCDPrepareTransparentWebViewNavigationBar(UIViewController *webVC, UINavigationController *nav) {
-    if (!NSThread.isMainThread || !webVC) return;
-    if (!WCDBoolProperty(webVC, "isWebviewExpandedToTop", NO)) return;
+static BOOL WCDWebViewIsTransparentExpanded(UIViewController *webVC) {
+    if (!webVC) return NO;
+    if (!WCDBoolProperty(webVC, "isWebviewExpandedToTop", NO)) return NO;
+    if (WCDBoolProperty(webVC, "shouldShowLiquidGlassNavigationBarEdgeEffect", YES)) return NO;
     id presetUI = WCDObjectProperty(webVC, "presetUI");
-    if (!WCDBoolProperty(presetUI, "isWebViewFakeimmersiveUIStyle", NO)) return;
-    if (WCDBoolProperty(webVC, "shouldShowLiquidGlassNavigationBarEdgeEffect", YES)) return;
+    if (WCDBoolProperty(presetUI, "isWebViewFakeimmersiveUIStyle", NO)) return YES;
+    UIColor *navColor = WCDObjectProperty(webVC, "navigationBarBackgroundColor");
+    if ([navColor isKindOfClass:UIColor.class]) {
+        return CGColorGetAlpha(navColor.CGColor) <= 0.01;
+    }
+    return NO;
+}
+
+static void WCDStripFauxGlassFromBarItem(UIBarButtonItem *barItem) {
+    UIView *customView = barItem.customView;
+    if (!customView) return;
+    WCDFauxGlassView *oldGlass = WCDOwnedGlass(customView);
+    if (oldGlass) [oldGlass removeFromSuperview];
+}
+
+static void WCDStripFauxGlassFromNavigationItem(UINavigationItem *item) {
+    if (!item) return;
+    WCDStripFauxGlassFromBarItem(item.leftBarButtonItem);
+    for (UIBarButtonItem *b in item.leftBarButtonItems) WCDStripFauxGlassFromBarItem(b);
+    WCDStripFauxGlassFromBarItem(item.rightBarButtonItem);
+    for (UIBarButtonItem *b in item.rightBarButtonItems) WCDStripFauxGlassFromBarItem(b);
+}
+
+static void WCDHideWebViewScrollTopEdgeEffectIfNeeded(UIViewController *webVC) {
+    if (@available(iOS 26.0, *)) {
+        if (!NSThread.isMainThread || !WCDWebViewIsTransparentExpanded(webVC)) return;
+        UIView *webView = WCDViewProperty(webVC, "webView");
+        UIScrollView *scrollView = (UIScrollView *)WCDViewProperty(webView, "scrollView");
+        if (![scrollView isKindOfClass:UIScrollView.class]) return;
+        UIScrollEdgeEffect *topEdge = scrollView.topEdgeEffect;
+        if (topEdge && !topEdge.hidden) {
+            [UIView performWithoutAnimation:^{
+                topEdge.hidden = YES;
+            }];
+        }
+    }
+}
+
+static void WCDPrepareTransparentWebViewNavigationBar(UIViewController *webVC, UINavigationController *nav) {
+    if (!NSThread.isMainThread || !webVC || WCDPreparingWebViewNavBar) return;
+    if (!WCDWebViewIsTransparentExpanded(webVC)) return;
 
     UIView *webView = WCDViewProperty(webVC, "webView");
     UIScrollView *scrollView = (UIScrollView *)WCDViewProperty(webView, "scrollView");
-    BOOL atTop = ![scrollView isKindOfClass:UIScrollView.class] || scrollView.contentOffset.y <= 1.0;
+    BOOL atTop = ![scrollView isKindOfClass:UIScrollView.class] ||
+        (scrollView.contentOffset.y + scrollView.contentInset.top <= 1.0);
 
-    [UIView performWithoutAnimation:^{
-        UINavigationBar *bar = nav.navigationBar;
-        if (bar) {
-            UIView *edgeEffect = WCDViewProperty(bar, "liquidGlassEdgeEffectView");
-            if (edgeEffect && !edgeEffect.hidden) edgeEffect.hidden = YES;
-            UIView *effectSubview = WCDViewProperty(bar, "effectSubview");
-            if (effectSubview && !effectSubview.hidden) effectSubview.hidden = YES;
-            SEL setBlurHidden = sel_registerName("setCustomBlurEffectHidden:");
-            if (WCDMethodMatches(class_getInstanceMethod(object_getClass(bar), setBlurHidden),
-                                 @encode(void), 3, @encode(BOOL))) {
-                ((void (*)(id, SEL, BOOL))objc_msgSend)(bar, setBlurHidden, YES);
-            }
-            if (![bar backgroundImageForBarMetrics:UIBarMetricsDefault]) {
-                [bar setBackgroundImage:[UIImage new] forBarMetrics:UIBarMetricsDefault];
-                [bar setShadowImage:[UIImage new]];
-            }
-        }
-        // Apply WeChat's at-top Liquid Glass pill suppression before the push transition starts
-        // so navigation buttons do not flash glass capsules during push and snap off in viewDidAppear:.
-        if (atTop && !WCDHostSupportsVerticalBar()) {
+    WCDPreparingWebViewNavBar = YES;
+    @try {
+        [UIView performWithoutAnimation:^{
             UINavigationItem *item = webVC.navigationItem;
-            SEL hideGlass = sel_registerName("hideLiquidGlassEffect:");
-            if (item && WCDMethodMatches(class_getInstanceMethod(object_getClass(item), hideGlass),
-                                         @encode(void), 3, @encode(BOOL))) {
-                ((void (*)(id, SEL, BOOL))objc_msgSend)(item, hideGlass, YES);
+            if (!WCDIsBelowIOS26() && item) {
+                objc_setAssociatedObject(item, &WCDNativeNavigationItemKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
-        }
-    }];
+            if (@available(iOS 26.0, *)) {
+                if ([scrollView isKindOfClass:UIScrollView.class]) {
+                    UIScrollEdgeEffect *topEdge = scrollView.topEdgeEffect;
+                    if (topEdge && !topEdge.hidden) topEdge.hidden = YES;
+                }
+            }
+            UINavigationBar *bar = nav.navigationBar;
+            if (bar) {
+                UIView *edgeEffect = WCDViewProperty(bar, "liquidGlassEdgeEffectView");
+                if (edgeEffect) {
+                    [edgeEffect.layer removeAllAnimations];
+                    if (!edgeEffect.hidden) edgeEffect.hidden = YES;
+                    UIView *inner = WCDViewProperty(edgeEffect, "effectView");
+                    if (inner) {
+                        [inner.layer removeAllAnimations];
+                        if (!inner.hidden) inner.hidden = YES;
+                        id cap = WCDObjectProperty(inner, "captureLayer");
+                        if ([cap isKindOfClass:CALayer.class] && !((CALayer *)cap).hidden) {
+                            ((CALayer *)cap).hidden = YES;
+                        }
+                    }
+                }
+                UIView *effectSubview = WCDViewProperty(bar, "effectSubview");
+                if (effectSubview) {
+                    [effectSubview.layer removeAllAnimations];
+                    if (!effectSubview.hidden) effectSubview.hidden = YES;
+                }
+                SEL setBlurHidden = sel_registerName("setCustomBlurEffectHidden:");
+                if (WCDMethodMatches(class_getInstanceMethod(object_getClass(bar), setBlurHidden),
+                                     @encode(void), 3, @encode(BOOL))) {
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(bar, setBlurHidden, YES);
+                }
+                UIImage *bgImage = [bar backgroundImageForBarMetrics:UIBarMetricsDefault];
+                if (!bgImage || !CGSizeEqualToSize(bgImage.size, CGSizeZero)) {
+                    [bar setBackgroundImage:[UIImage new] forBarMetrics:UIBarMetricsDefault];
+                    [bar setShadowImage:[UIImage new]];
+                }
+            }
+            if (!WCDBoolProperty(webVC, "showNavigationBarSepLine", YES)) {
+                SEL setSepHidden = sel_registerName("setNavBarBottomLineHidden:");
+                if (WCDMethodMatches(class_getInstanceMethod(object_getClass(webVC), setSepHidden),
+                                     @encode(void), 3, @encode(BOOL))) {
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(webVC, setSepHidden, YES);
+                }
+            }
+            // Apply WeChat's at-top Liquid Glass pill suppression before bar layout runs
+            // so navigation buttons never flash glass capsules during push or JS nav-bar updates.
+            if (atTop && !WCDHostSupportsVerticalBar() && item) {
+                SEL hideGlass = sel_registerName("hideLiquidGlassEffect:");
+                if (WCDMethodMatches(class_getInstanceMethod(object_getClass(item), hideGlass),
+                                     @encode(void), 3, @encode(BOOL))) {
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(item, hideGlass, YES);
+                }
+                WCDStripFauxGlassFromNavigationItem(item);
+            }
+        }];
+    } @finally {
+        WCDPreparingWebViewNavBar = NO;
+    }
 }
 
 static void WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(UIViewController *controller, BOOL allowFallbackWhenOffscreen) {
@@ -3330,9 +3455,62 @@ static void WCDHookWebViewViewWillAppear(UIViewController *self, SEL selector, B
     }
 }
 
+static void WCDHookWebViewConfigLeftItem(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebViewConfigLeftItem)(self, selector);
+    if (NSThread.isMainThread) {
+        WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
+    }
+}
+
+static void WCDHookWebViewUpdateRightBar(UIViewController *self, SEL selector, id contextId) {
+    ((void (*)(id, SEL, id))WCDOriginalWebViewUpdateRightBar)(self, selector, contextId);
+    if (NSThread.isMainThread) {
+        WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
+    }
+}
+
+static void WCDHookWebViewSetNavBarBgColor(UIViewController *self, SEL selector, id color) {
+    ((void (*)(id, SEL, id))WCDOriginalWebViewSetNavBarBgColor)(self, selector, color);
+    if (NSThread.isMainThread) {
+        WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
+    }
+}
+
+static void WCDHookWebViewApplyDuoLiquidGlass(UIViewController *self, SEL selector, CGFloat normalTopInset) {
+    BOOL transparentExpanded = NSThread.isMainThread && WCDWebViewIsTransparentExpanded(self);
+    if (transparentExpanded) {
+        // Preloaded WebViews hide topEdgeEffect while idle (edgeEffect=1); prevent the transition
+        // to fake-immersive mode (edgeEffect=0) from restoring topEdgeEffect to visible in viewDidAppear:.
+        SEL setDidHide = sel_registerName("setDuoLiquidGlassDidHideTopEdgeEffect:");
+        if (WCDBoolProperty(self, "duoLiquidGlassDidHideTopEdgeEffect", NO) &&
+            WCDMethodMatches(class_getInstanceMethod(object_getClass(self), setDidHide),
+                             @encode(void), 3, @encode(BOOL))) {
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(self, setDidHide, NO);
+        }
+        WCDHideWebViewScrollTopEdgeEffectIfNeeded(self);
+    }
+    ((void (*)(id, SEL, CGFloat))WCDOriginalWebViewApplyDuoLiquidGlass)(self, selector, normalTopInset);
+    if (transparentExpanded) {
+        WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
+    }
+}
+
+static void WCDHookWebPageUIComposeHostItems(id self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebPageUIComposeHostItems)(self, selector);
+    if (!NSThread.isMainThread) return;
+    id owner = WCDObjectProperty(self, "owner");
+    if (WCDWebViewControllerClass && [owner isKindOfClass:WCDWebViewControllerClass]) {
+        WCDPrepareTransparentWebViewNavigationBar((UIViewController *)owner,
+                                                  ((UIViewController *)owner).navigationController);
+    }
+}
+
 static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebViewDidLayoutSubviews)(self, selector);
     if (!NSThread.isMainThread || WCDAdjustingWebViewLayout || WCDMeasuringWebViewTopInset) return;
+    if (WCDWebViewIsTransparentExpanded(self)) {
+        WCDHideWebViewScrollTopEdgeEffectIfNeeded(self);
+    }
     if (WCDWebViewShouldSkipTopInsetFloor(self, YES)) return;
     UINavigationController *nav = self.navigationController;
     if (nav.transitionCoordinator || self.transitionCoordinator) return;
@@ -3354,12 +3532,21 @@ static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector
         CGFloat curTop = 0.0;
         WCDDoubleProperty(self, "_getNormalTopInset", &normalTop);
         WCDDoubleProperty(self, "curTopInset", &curTop);
-        WCDLog(@"webView topInset expanded=%d fakeImmersive=%d edgeEffect=%d preload=%d webY=%.1f insetTop=%.1f safeTop=%.1f normal=%.1f cur=%.1f floor=%.1f",
+        BOOL topEdgeHid = YES;
+        BOOL leftNoBg = NO;
+        if (@available(iOS 26.0, *)) {
+            if (scrollView) topEdgeHid = scrollView.topEdgeEffect.hidden;
+            UIBarButtonItem *leftItem = self.navigationItem.leftBarButtonItems.firstObject ?: self.navigationItem.leftBarButtonItem;
+            if (leftItem) leftNoBg = leftItem.hidesSharedBackground;
+        }
+        UIView *navEdge = WCDViewProperty(nav.navigationBar, "liquidGlassEdgeEffectView");
+        BOOL navEdgeHid = !navEdge || navEdge.hidden;
+        WCDLog(@"webView topInset expanded=%d fakeImmersive=%d edgeEffect=%d preload=%d webY=%.1f insetTop=%.1f safeTop=%.1f normal=%.1f cur=%.1f floor=%.1f topEdgeHid=%d navEdgeHid=%d leftNoBg=%d",
                expanded, fakeImmersive, edgeEffect, WCDBoolProperty(self, "isLoadModePreload", NO),
                webView ? CGRectGetMinY(webView.frame) : -1.0,
                scrollView ? scrollView.contentInset.top : -1.0,
                webView ? webView.safeAreaInsets.top : -1.0,
-               normalTop, curTop, expected);
+               normalTop, curTop, expected, topEdgeHid, navEdgeHid, leftNoBg);
     }
 
     if (expanded && fakeImmersive) {
@@ -4123,9 +4310,34 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
         installed += WCDInstallMethod(webViewVC, @selector(viewDidLayoutSubviews),
                                       (IMP)WCDHookWebViewDidLayoutSubviews, &WCDOriginalWebViewDidLayoutSubviews,
                                       @encode(void), 2, NULL);
+        installed += WCDInstallMethod(webViewVC, sel_registerName("configNavigationBarLeftItem"),
+                                      (IMP)WCDHookWebViewConfigLeftItem, &WCDOriginalWebViewConfigLeftItem,
+                                      @encode(void), 2, NULL);
+        installed += WCDInstallMethod(webViewVC, sel_registerName("updateRightBarButtonWithContextId:"),
+                                      (IMP)WCDHookWebViewUpdateRightBar, &WCDOriginalWebViewUpdateRightBar,
+                                      @encode(void), 3, @encode(id));
+        installed += WCDInstallMethod(webViewVC, sel_registerName("__setNavBarBgColor:"),
+                                      (IMP)WCDHookWebViewSetNavBarBgColor, &WCDOriginalWebViewSetNavBarBgColor,
+                                      @encode(void), 3, @encode(id));
+        installed += WCDInstallMethod(webViewVC, sel_registerName("applyDuoLiquidGlassWebViewLayoutWithNormalTopInset:"),
+                                      (IMP)WCDHookWebViewApplyDuoLiquidGlass, &WCDOriginalWebViewApplyDuoLiquidGlass,
+                                      @encode(void), 3, @encode(CGFloat));
+    }
+    Class webPageUI = NSClassFromString(@"WCWebPageUI");
+    if (webPageUI) {
+        installed += WCDInstallMethod(webPageUI, sel_registerName("composeCurrentHostItems"),
+                                      (IMP)WCDHookWebPageUIComposeHostItems, &WCDOriginalWebPageUIComposeHostItems,
+                                      @encode(void), 2, NULL);
     }
 
     if (!WCDIsBelowIOS26()) {
+        Class barBtnItem = NSClassFromString(@"MMBarButtonItem");
+        if (barBtnItem) {
+            installed += WCDInstallMethod(barBtnItem, sel_registerName("setPageScopeNavigationLiquidGlassHidden:"),
+                                          (IMP)WCDHookBarButtonItemSetPageScopeGlassHidden,
+                                          &WCDOriginalBarButtonItemSetPageScopeGlassHidden,
+                                          @encode(void), 3, @encode(BOOL));
+        }
         installed += WCDInstallMethod(NSClassFromString(@"WCListViewController"), sel_registerName("initBarItem"),
                                       (IMP)WCDHookMomentsBarItems, &WCDOriginalMomentsBarItems, @encode(void), 2, NULL);
         installed += WCDInstallMethod(NSClassFromString(@"WCListView"), sel_registerName("yearFlowViewTopForCurrentLayout"),
