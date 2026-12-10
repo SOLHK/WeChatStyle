@@ -117,10 +117,17 @@ static IMP WCDOriginalSearchBackdropProgress;
 static IMP WCDOriginalAddFriendNavigationColor;
 static IMP WCDOriginalAddFriendListColor;
 static IMP WCDOriginalAssetPickerBottomInset;
+static IMP WCDOriginalAssetPickerAccessLimitTip;
+static IMP WCDOriginalSystemImagePickerAccessLimitTip;
+static IMP WCDOriginalAlbumDropAccessLimitTips;
 static IMP WCDOriginalWebViewNormalTopInset;
 static IMP WCDOriginalWebViewSafeAreaInsets;
 static IMP WCDOriginalWebViewContentViewY;
+static IMP WCDOriginalWebViewOnPresetUIChanged;
+static IMP WCDOriginalWebViewViewWillAppear;
 static IMP WCDOriginalWebViewDidLayoutSubviews;
+static CGFloat WCDWebViewCachedPortraitBarBottom;
+static CGFloat WCDWebViewCachedLandscapeBarBottom;
 static char WCDWebViewLoggedKey;
 static char WCDWebViewRelayoutTargetKey;
 static __thread BOOL WCDAdjustingWebViewLayout;
@@ -2934,6 +2941,30 @@ static CGFloat WCDHookAssetPickerBottomInset(UIViewController *self, SEL selecto
     return inset;
 }
 
+static BOOL WCDIsHostPhotoAccessLimited(id controller) {
+    Class provider = NSClassFromString(@"MMAlbumDataProvider");
+    SEL limitedSel = sel_registerName("isPhotoAccessLimited");
+    if (WCDMethodMatches(class_getClassMethod(provider, limitedSel), @encode(BOOL), 2, NULL)) {
+        return ((BOOL (*)(id, SEL))objc_msgSend)(provider, limitedSel);
+    }
+    return WCDBoolProperty(controller, "isAccessLimited", NO);
+}
+
+static void WCDHookAssetPickerAccessLimitTip(id self, SEL selector) {
+    if (!WCDPhotoLimitTipEnabled() && WCDIsHostPhotoAccessLimited(self)) return;
+    ((void (*)(id, SEL))WCDOriginalAssetPickerAccessLimitTip)(self, selector);
+}
+
+static void WCDHookSystemImagePickerAccessLimitTip(id self, SEL selector) {
+    if (!WCDPhotoLimitTipEnabled() && WCDIsHostPhotoAccessLimited(self)) return;
+    ((void (*)(id, SEL))WCDOriginalSystemImagePickerAccessLimitTip)(self, selector);
+}
+
+static void WCDHookAlbumDropAccessLimitTips(id self, SEL selector) {
+    if (!WCDPhotoLimitTipEnabled() && WCDIsHostPhotoAccessLimited(self)) return;
+    ((void (*)(id, SEL))WCDOriginalAlbumDropAccessLimitTips)(self, selector);
+}
+
 static BOOL WCDDoubleProperty(id object, const char *name, CGFloat *outValue);
 
 #pragma mark - WebView Top Inset
@@ -2973,26 +3004,105 @@ static BOOL WCDWebViewShouldSkipTopInsetFloor(UIViewController *controller, BOOL
     return NO;
 }
 
-static CGFloat WCDWebViewStatusBarHeight(UIViewController *controller) {
+static UIWindow *WCDWebViewMainWindow(UIViewController *controller) {
+    UIWindow *window = controller.viewIfLoaded.window;
+    if (window) return window;
+    Class uiUtil = NSClassFromString(@"UiUtil");
+    SEL mainWindowSel = sel_registerName("mainWindow");
+    if (WCDMethodMatches(class_getClassMethod(uiUtil, mainWindowSel), @encode(id), 2, NULL)) {
+        id candidate = ((id (*)(id, SEL))objc_msgSend)(uiUtil, mainWindowSel);
+        if ([candidate isKindOfClass:UIWindow.class]) return candidate;
+    }
+    UIWindow *fallback = nil;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class]) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        if (windowScene.activationState != UISceneActivationStateForegroundActive) continue;
+        for (UIWindow *candidate in windowScene.windows) {
+            if (candidate.hidden || candidate.alpha <= 0.01 || candidate.windowLevel != UIWindowLevelNormal) continue;
+            if (candidate.isKeyWindow) return candidate;
+            if (!fallback) fallback = candidate;
+        }
+    }
+    return fallback;
+}
+
+static UINavigationBar *WCDWebViewActiveNavigationBarInController(UIViewController *vc, NSUInteger depth) {
+    if (!vc || depth == 0) return nil;
+    UIViewController *presented = vc.presentedViewController;
+    if (presented && !presented.isBeingDismissed &&
+        presented.modalPresentationStyle == UIModalPresentationFullScreen) {
+        UINavigationBar *bar = WCDWebViewActiveNavigationBarInController(presented, depth - 1);
+        if (bar) return bar;
+    }
+    if ([vc isKindOfClass:UITabBarController.class]) {
+        return WCDWebViewActiveNavigationBarInController(((UITabBarController *)vc).selectedViewController, depth - 1);
+    }
+    if ([vc isKindOfClass:UISplitViewController.class]) {
+        for (UIViewController *child in ((UISplitViewController *)vc).viewControllers) {
+            UINavigationBar *bar = WCDWebViewActiveNavigationBarInController(child, depth - 1);
+            if (bar) return bar;
+        }
+        return nil;
+    }
+    if ([vc isKindOfClass:UINavigationController.class]) {
+        UINavigationController *nav = (UINavigationController *)vc;
+        UINavigationBar *bar = nav.navigationBar;
+        if (!nav.navigationBarHidden && bar && !bar.hidden && bar.alpha > 0.01 &&
+            !CGRectIsEmpty(bar.bounds)) {
+            return bar;
+        }
+        return WCDWebViewActiveNavigationBarInController(nav.topViewController, depth - 1);
+    }
+    for (UIViewController *child in vc.childViewControllers) {
+        UINavigationBar *bar = WCDWebViewActiveNavigationBarInController(child, depth - 1);
+        if (bar) return bar;
+    }
+    return nil;
+}
+
+static CGFloat WCDWebViewVisibleNavBarBottomInWindow(UIWindow *window, CGFloat statusFloor) {
+    if (!window || CGRectIsEmpty(window.bounds)) return 0.0;
+    UINavigationBar *bar = WCDWebViewActiveNavigationBarInController(window.rootViewController, 8);
+    if (!bar || !WCDViewIsVisibleIn(bar, window) || CGRectIsEmpty(bar.bounds)) return 0.0;
+    CGRect barInWindow = [bar convertRect:bar.bounds toView:window];
+    UIView *content = WCDViewProperty(bar, "navigationContentView");
+    if (content && WCDViewIsVisibleIn(content, bar) && !CGRectIsEmpty(content.bounds)) {
+        barInWindow = CGRectUnion(barInWindow, [content convertRect:content.bounds toView:window]);
+    }
+    CGFloat minY = CGRectGetMinY(barInWindow);
+    CGFloat maxY = CGRectGetMaxY(barInWindow);
+    if (!isfinite(minY) || !isfinite(maxY) || minY > statusFloor + 16.0) return 0.0;
+    if (maxY > statusFloor + 20.0 && maxY < CGRectGetHeight(window.bounds) * 0.5) {
+        return maxY;
+    }
+    return 0.0;
+}
+
+static CGFloat WCDWebViewStatusBarHeight(UIWindow *window) {
     Class uiUtil = NSClassFromString(@"UiUtil");
     SEL statusSel = sel_registerName("statusBarHeight");
     CGFloat statusH = 0.0;
     if (WCDMethodMatches(class_getClassMethod(uiUtil, statusSel), @encode(CGFloat), 2, NULL)) {
         statusH = ((CGFloat (*)(id, SEL))objc_msgSend)(uiUtil, statusSel);
     }
-    if (!isfinite(statusH) || statusH <= 0.0) {
-        UIWindow *window = controller.viewIfLoaded.window;
-        if (window) {
-            CGFloat barH = window.windowScene.statusBarManager.statusBarFrame.size.height;
-            CGFloat safeTop = window.safeAreaInsets.top;
-            statusH = WCDStatusFloor(0.0, safeTop, barH);
-        }
+    if (!isfinite(statusH) || statusH < 0.0) statusH = 0.0;
+    if (window) {
+        CGFloat barH = window.windowScene.statusBarManager.statusBarFrame.size.height;
+        CGFloat safeTop = window.safeAreaInsets.top;
+        // On iOS 27+, UiUtil.statusBarHeight returns statusBarFrame.height (e.g. 54pt) even when
+        // the navigation bar starts at window.safeAreaInsets.top (e.g. 62pt).
+        CGFloat windowFloor = WCDStatusFloor(statusH, safeTop, barH);
+        if (isfinite(windowFloor) && windowFloor > statusH) statusH = windowFloor;
     }
     return (isfinite(statusH) && statusH > 0.0) ? statusH : 0.0;
 }
 
 static CGFloat WCDWebViewTopBarFloor(UIViewController *controller, BOOL allowFallbackWhenOffscreen) {
-    CGFloat statusH = WCDWebViewStatusBarHeight(controller);
+    UIView *view = controller.viewIfLoaded;
+    UIWindow *window = view.window;
+    UIWindow *mainWindow = window ?: WCDWebViewMainWindow(controller);
+    CGFloat statusH = WCDWebViewStatusBarHeight(mainWindow);
     Class uiUtil = NSClassFromString(@"UiUtil");
     SEL navSel = sel_registerName("navigationBarHeightCurOri");
     CGFloat navH = 0.0;
@@ -3002,29 +3112,71 @@ static CGFloat WCDWebViewTopBarFloor(UIViewController *controller, BOOL allowFal
     if (!isfinite(navH) || navH <= 0.0) navH = 44.0;
     CGFloat fallback = statusH + navH;
 
-    UIView *view = controller.viewIfLoaded;
-    UIWindow *window = view.window;
     UINavigationController *nav = controller.navigationController;
     UINavigationBar *bar = nav.navigationBar;
     if (view && window && nav && bar && !nav.navigationBarHidden &&
         WCDViewIsVisibleIn(bar, window) && !CGRectIsEmpty(bar.bounds) && !CGRectIsEmpty(view.bounds)) {
-        CGRect barRect = [bar convertRect:bar.bounds toView:view];
+        CGRect barInWindow = [bar convertRect:bar.bounds toView:window];
         UIView *content = WCDViewProperty(bar, "navigationContentView");
         if (content && WCDViewIsVisibleIn(content, bar) && !CGRectIsEmpty(content.bounds)) {
-            barRect = CGRectUnion(barRect, [content convertRect:content.bounds toView:view]);
+            barInWindow = CGRectUnion(barInWindow, [content convertRect:content.bounds toView:window]);
         }
-        if (CGRectIsEmpty(CGRectIntersection(barRect, view.bounds))) {
+        CGRect viewInWindow = [view convertRect:view.bounds toView:window];
+        BOOL settledTop = (nav.topViewController == controller &&
+                           !nav.transitionCoordinator && !controller.transitionCoordinator);
+        // Only reject disjoint bars once settled; during horizontal push transitions, viewInWindow
+        // starts off to the right of barInWindow while sharing the exact same vertical top edge.
+        if (settledTop && CGRectIsEmpty(CGRectIntersection(barInWindow, viewInWindow))) {
             return 0.0;
         }
-        CGFloat actualBottom = CGRectGetMaxY(barRect) - CGRectGetMinY(view.bounds);
+        CGFloat actualBottom = CGRectGetMaxY(barInWindow) - CGRectGetMinY(viewInWindow);
         if (isfinite(actualBottom) && actualBottom > statusH + 20.0 &&
             actualBottom < CGRectGetHeight(view.bounds) * 0.5) {
-            BOOL settledTop = (nav.topViewController == controller &&
-                               !nav.transitionCoordinator && !controller.transitionCoordinator);
-            return settledTop ? actualBottom : MAX(actualBottom, fallback);
+            if (settledTop) {
+                BOOL landscape = CGRectGetWidth(window.bounds) > CGRectGetHeight(window.bounds);
+                if (landscape) WCDWebViewCachedLandscapeBarBottom = actualBottom;
+                else WCDWebViewCachedPortraitBarBottom = actualBottom;
+                return actualBottom;
+            }
+            return MAX(actualBottom, fallback);
         }
     }
-    return (allowFallbackWhenOffscreen && isfinite(fallback) && fallback > 0.0) ? fallback : 0.0;
+    if (!allowFallbackWhenOffscreen) return 0.0;
+
+    if (mainWindow) {
+        CGFloat liveBottom = WCDWebViewVisibleNavBarBottomInWindow(mainWindow, statusH);
+        if (liveBottom > 0.0) return liveBottom;
+        BOOL landscape = CGRectGetWidth(mainWindow.bounds) > CGRectGetHeight(mainWindow.bounds);
+        CGFloat cached = landscape ? WCDWebViewCachedLandscapeBarBottom : WCDWebViewCachedPortraitBarBottom;
+        if (isfinite(cached) && cached > statusH + 20.0) return cached;
+    }
+    return (isfinite(fallback) && fallback > 0.0) ? fallback : 0.0;
+}
+
+static void WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(UIViewController *controller, BOOL allowFallbackWhenOffscreen) {
+    if (WCDAdjustingWebViewLayout) return;
+    if (WCDWebViewShouldSkipTopInsetFloor(controller, !allowFallbackWhenOffscreen)) return;
+    if (!WCDBoolProperty(controller, "isWebviewExpandedToTop", NO)) return;
+    id presetUI = WCDObjectProperty(controller, "presetUI");
+    if (!WCDBoolProperty(presetUI, "isWebViewFakeimmersiveUIStyle", NO)) return;
+    if (WCDBoolProperty(controller, "canShowHangTipsBar", NO)) return;
+
+    CGFloat expected = WCDWebViewTopBarFloor(controller, allowFallbackWhenOffscreen);
+    if (!isfinite(expected) || expected <= 0.0) return;
+
+    CGFloat curTop = 0.0;
+    SEL notifySel = sel_registerName("_notifyFakeImmersiveUIStyleTopInsetChanged:");
+    if (WCDDoubleProperty(controller, "curTopInset", &curTop) &&
+        (!isfinite(curTop) || curTop < expected - 0.5) &&
+        WCDMethodMatches(class_getInstanceMethod(object_getClass(controller), notifySel),
+                         @encode(void), 3, @encode(CGFloat))) {
+        WCDAdjustingWebViewLayout = YES;
+        @try {
+            ((void (*)(id, SEL, CGFloat))objc_msgSend)(controller, notifySel, expected);
+        } @finally {
+            WCDAdjustingWebViewLayout = NO;
+        }
+    }
 }
 
 static CGFloat WCDHookWebViewNormalTopInset(UIViewController *self, SEL selector) {
@@ -3043,9 +3195,14 @@ static CGFloat WCDHookWebViewNormalTopInset(UIViewController *self, SEL selector
 static UIEdgeInsets WCDHookWebViewSafeAreaInsets(UIViewController *self, SEL selector) {
     UIEdgeInsets insets = ((UIEdgeInsets (*)(id, SEL))WCDOriginalWebViewSafeAreaInsets)(self, selector);
     if (WCDWebViewShouldSkipTopInsetFloor(self, NO)) return insets;
-    // Only floor safeAreaInsets.top when the webView itself extends underneath the navigation bar
-    // (fake-immersive / layoutUnderNav MP pages) so JS receives the full bar clearance.
-    if (!WCDBoolProperty(self, "isWebviewExpandedToTop", NO)) return insets;
+    // Floor safeAreaInsets.top for fake-immersive / layoutUnderNav pages, and for idle MP preload
+    // templates before loadPreloadPageDataWithParam: updates presetUI, so initial JS layout matches
+    // the settled navigation bar bottom with no post-open downward jump.
+    BOOL expanded = WCDBoolProperty(self, "isWebviewExpandedToTop", NO);
+    BOOL idlePreload = !expanded &&
+        WCDBoolProperty(self, "isLoadModePreload", NO) &&
+        !WCDBoolProperty(self, "hasStartLoadPageData", NO);
+    if (!expanded && !idlePreload) return insets;
     CGFloat floor = WCDWebViewTopBarFloor(self, YES);
     if (isfinite(floor) && floor > 0.0 && (!isfinite(insets.top) || insets.top < floor - 0.5)) {
         insets.top = floor;
@@ -3063,6 +3220,20 @@ static CGFloat WCDHookWebViewContentViewY(UIViewController *self, SEL selector) 
         return floor;
     }
     return top;
+}
+
+static void WCDHookWebViewOnPresetUIChanged(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebViewOnPresetUIChanged)(self, selector);
+    // Called inside loadPreloadPageDataWithParam:addExtraInfo: right after presetUI enables
+    // fake-immersive mode and before loadPreloadPageData injects article data into JS.
+    WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(self, YES);
+}
+
+static void WCDHookWebViewViewWillAppear(UIViewController *self, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalWebViewViewWillAppear)(self, selector, animated);
+    if (WCDBoolProperty(self, "isLoadModePreload", NO)) {
+        WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(self, YES);
+    }
 }
 
 static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector) {
@@ -3086,30 +3257,19 @@ static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector
     if (!objc_getAssociatedObject(self, &WCDWebViewLoggedKey)) {
         objc_setAssociatedObject(self, &WCDWebViewLoggedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         CGFloat normalTop = 0.0;
+        CGFloat curTop = 0.0;
         WCDDoubleProperty(self, "_getNormalTopInset", &normalTop);
-        WCDLog(@"webView topInset expanded=%d fakeImmersive=%d edgeEffect=%d webY=%.1f insetTop=%.1f safeTop=%.1f normal=%.1f floor=%.1f",
-               expanded, fakeImmersive, edgeEffect,
+        WCDDoubleProperty(self, "curTopInset", &curTop);
+        WCDLog(@"webView topInset expanded=%d fakeImmersive=%d edgeEffect=%d preload=%d webY=%.1f insetTop=%.1f safeTop=%.1f normal=%.1f cur=%.1f floor=%.1f",
+               expanded, fakeImmersive, edgeEffect, WCDBoolProperty(self, "isLoadModePreload", NO),
                webView ? CGRectGetMinY(webView.frame) : -1.0,
                scrollView ? scrollView.contentInset.top : -1.0,
                webView ? webView.safeAreaInsets.top : -1.0,
-               normalTop, expected);
+               normalTop, curTop, expected);
     }
 
     if (expanded && fakeImmersive) {
-        if (WCDBoolProperty(self, "canShowHangTipsBar", NO)) return;
-        CGFloat curTop = 0.0;
-        SEL notifySel = sel_registerName("_notifyFakeImmersiveUIStyleTopInsetChanged:");
-        if (WCDDoubleProperty(self, "curTopInset", &curTop) &&
-            (!isfinite(curTop) || curTop < expected - 0.5) &&
-            WCDMethodMatches(class_getInstanceMethod(object_getClass(self), notifySel),
-                             @encode(void), 3, @encode(CGFloat))) {
-            WCDAdjustingWebViewLayout = YES;
-            @try {
-                ((void (*)(id, SEL, CGFloat))objc_msgSend)(self, notifySel, expected);
-            } @finally {
-                WCDAdjustingWebViewLayout = NO;
-            }
-        }
+        WCDWebViewSyncFakeImmersiveTopInsetIfNeeded(self, NO);
         return;
     }
 
@@ -3827,10 +3987,23 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                       @encode(void), 3, @encode(id));
     }
 
-    installed += WCDInstallMethod(NSClassFromString(@"MMAssetPickerController"),
+    Class assetPicker = NSClassFromString(@"MMAssetPickerController");
+    installed += WCDInstallMethod(assetPicker,
                                   sel_registerName("liquidGlassTableBottomContentInset"),
                                   (IMP)WCDHookAssetPickerBottomInset, &WCDOriginalAssetPickerBottomInset,
                                   @encode(CGFloat), 2, NULL);
+    installed += WCDInstallMethod(assetPicker,
+                                  sel_registerName("initBottomAccessLimitTipView"),
+                                  (IMP)WCDHookAssetPickerAccessLimitTip, &WCDOriginalAssetPickerAccessLimitTip,
+                                  @encode(void), 2, NULL);
+    installed += WCDInstallMethod(NSClassFromString(@"SystemImagePickViewController"),
+                                  sel_registerName("initBottomAccessLimitTipView"),
+                                  (IMP)WCDHookSystemImagePickerAccessLimitTip, &WCDOriginalSystemImagePickerAccessLimitTip,
+                                  @encode(void), 2, NULL);
+    installed += WCDInstallMethod(NSClassFromString(@"MMAlbumDropPickerController"),
+                                  sel_registerName("initAccessLimitTips"),
+                                  (IMP)WCDHookAlbumDropAccessLimitTips, &WCDOriginalAlbumDropAccessLimitTips,
+                                  @encode(void), 2, NULL);
 
     Class webViewVC = NSClassFromString(@"MMWebViewController");
     if (webViewVC) {
@@ -3843,6 +4016,12 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
         installed += WCDInstallMethod(webViewVC, sel_registerName("getContentViewY"),
                                       (IMP)WCDHookWebViewContentViewY, &WCDOriginalWebViewContentViewY,
                                       @encode(CGFloat), 2, NULL);
+        installed += WCDInstallMethod(webViewVC, sel_registerName("onPresetUIChanged"),
+                                      (IMP)WCDHookWebViewOnPresetUIChanged, &WCDOriginalWebViewOnPresetUIChanged,
+                                      @encode(void), 2, NULL);
+        installed += WCDInstallMethod(webViewVC, @selector(viewWillAppear:),
+                                      (IMP)WCDHookWebViewViewWillAppear, &WCDOriginalWebViewViewWillAppear,
+                                      @encode(void), 3, @encode(BOOL));
         installed += WCDInstallMethod(webViewVC, @selector(viewDidLayoutSubviews),
                                       (IMP)WCDHookWebViewDidLayoutSubviews, &WCDOriginalWebViewDidLayoutSubviews,
                                       @encode(void), 2, NULL);

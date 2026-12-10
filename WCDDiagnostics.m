@@ -1,5 +1,6 @@
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
+#import "WCDSettings.h"
 #import <UserNotifications/UserNotifications.h>
 #import <MetricKit/MetricKit.h>
 #include <stdarg.h>
@@ -7,7 +8,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.6.9";
+    return @"1.6.10";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -184,6 +185,7 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
     NSProcessInfo *process = NSProcessInfo.processInfo;
     WCDLog(@"refreshRate export setting=%d lowPower=%d thermal=%ld", WCDHighRefreshEnabled(),
            process.lowPowerModeEnabled, (long)process.thermalState);
+    WCDLog(@"photoLimitTip export setting=%d", WCDPhotoLimitTipEnabled());
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {

@@ -6,6 +6,19 @@
 #import "WCDSettings.h"
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
+static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
+
+BOOL WCDPhotoLimitTipEnabled(void) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    return ![defaults objectForKey:WCDPhotoLimitTipPreference] ||
+        [defaults boolForKey:WCDPhotoLimitTipPreference];
+}
+
+void WCDSetPhotoLimitTipEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDPhotoLimitTipPreference];
+    WCDLog(@"settings: photoLimitTip=%d", enabled);
+}
+
 static BOOL WCDNeedsWeChatShareHandoff(UIActivityType type) {
     if (!type) return NO;
     NSURL *extensionURL = [NSBundle.mainBundle.builtInPlugInsURL URLByAppendingPathComponent:@"WeChatShareExtensionNew.appex"];
@@ -82,7 +95,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return 2;
+    return section == 0 ? 3 : 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -91,31 +104,44 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
     UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
     NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
-    return [NSString stringWithFormat:@"%@\n%@", gesture, rate];
+    NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
+    return [NSString stringWithFormat:@"%@\n%@\n%@", gesture, rate, photoTip];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
-        BOOL highRefresh = indexPath.row == 1;
-        NSString *identifier = highRefresh ? @"HighRefresh120" : @"ContentPop";
+        NSString *identifier = @"ContentPop";
+        NSString *title = @"内容区滑动返回";
+        SEL action = @selector(contentPopChanged:);
+        if (indexPath.row == 1) {
+            identifier = @"HighRefresh120";
+            title = @"强制 120 Hz";
+            action = @selector(highRefreshChanged:);
+        } else if (indexPath.row == 2) {
+            identifier = @"PhotoLimitTip";
+            title = @"相册部分访问提示";
+            action = @selector(photoLimitTipChanged:);
+        }
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
         if (!cell) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.textLabel.text = highRefresh ? @"强制 120 Hz" : @"内容区滑动返回";
+            cell.textLabel.text = title;
             cell.textLabel.numberOfLines = 0;
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             UISwitch *toggle = [[UISwitch alloc] init];
             toggle.accessibilityLabel = cell.textLabel.text;
-            [toggle addTarget:self action:highRefresh ? @selector(highRefreshChanged:) : @selector(contentPopChanged:)
-             forControlEvents:UIControlEventValueChanged];
+            [toggle addTarget:self action:action forControlEvents:UIControlEventValueChanged];
             cell.accessoryView = toggle;
         }
         UISwitch *toggle = (UISwitch *)cell.accessoryView;
-        if (highRefresh) {
+        if (indexPath.row == 1) {
             UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
             toggle.on = WCDHighRefreshEnabled();
             toggle.enabled = toggle.isOn || !WCDHighRefreshUnavailableReason(screen);
+        } else if (indexPath.row == 2) {
+            toggle.on = WCDPhotoLimitTipEnabled();
+            toggle.enabled = YES;
         } else {
             toggle.on = WCDContentPopEnabled();
             if (@available(iOS 26.0, *)) toggle.enabled = YES;
@@ -154,6 +180,10 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     WCDSetHighRefreshEnabled(toggle.isOn);
     UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
     toggle.enabled = toggle.isOn || !WCDHighRefreshUnavailableReason(screen);
+}
+
+- (void)photoLimitTipChanged:(UISwitch *)toggle {
+    WCDSetPhotoLimitTipEnabled(toggle.isOn);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
