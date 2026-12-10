@@ -86,6 +86,9 @@ static IMP WCDOriginalUIButtonSetFrame;
 static IMP WCDOriginalDictationSetFrame;
 static IMP WCDOriginalLayoutDictationIcon;
 static __thread BOOL WCDAdjustingInputButtons;
+static Class WCDChatTableClass;
+static IMP WCDOriginalChatSelectionDidLayout, WCDOriginalChatSelectionDidDisappear, WCDOriginalChatTableLayout;
+static char WCDChatSelectionLayoutKey;
 
 // Search bar layout
 static Class WCDSearchBarClass;
@@ -3698,6 +3701,341 @@ static void WCDHookHardEdgeSetHidden(UIView *self, SEL selector, BOOL hidden) {
     ((void (*)(id, SEL, BOOL))WCDOriginalHardEdgeSetHidden)(self, selector, hidden);
 }
 
+#pragma mark - Chat Multi-Select Layout
+
+typedef struct {
+    BOOL changed;
+    CGFloat original;
+    CGFloat applied;
+} WCDChatLayoutValue;
+
+@interface WCDChatSelectionLayout : NSObject {
+@public
+    WCDChatLayoutValue tableHeight, containerHeight, contentBottom, indicatorBottom;
+}
+@property (nonatomic, weak) UIViewController *owner;
+@property (nonatomic, weak) UITableView *table;
+@property (nonatomic, weak) UIView *container;
+@property (nonatomic, strong) CALayer *tableMask;
+@property (nonatomic, strong) CALayer *containerMask;
+@property (nonatomic, weak) id hiddenEdgeEffect;
+@property (nonatomic, strong) NSHashTable<UIView *> *hiddenEdgeViews;
+@property (nonatomic) BOOL active;
+@property (nonatomic) BOOL updating;
+@end
+
+@implementation WCDChatSelectionLayout
+@end
+
+static UIView *WCDChatView(id object, const char *name) {
+    UIView *view = WCDViewProperty(object, name);
+    if (view) return view;
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar || ivar_getTypeEncoding(ivar)[0] != '@') return nil;
+    id value = object_getIvar(object, ivar);
+    return [value isKindOfClass:UIView.class] ? value : nil;
+}
+
+static UITableView *WCDChatMessageTable(UIViewController *owner, UIView *root) {
+    const char *names[] = {"tableView", "getTableView", "m_tableView", "_tableView"};
+    for (NSUInteger index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
+        UIView *view = WCDChatView(owner, names[index]);
+        if ([view isKindOfClass:UITableView.class] && [view isDescendantOfView:root]) return (UITableView *)view;
+    }
+
+    UITableView *candidate = nil;
+    for (UIView *child in root.subviews) {
+        NSArray<UIView *> *views = [child isKindOfClass:UITableView.class] ? @[child] : child.subviews;
+        for (UIView *view in views) {
+            if (![view isKindOfClass:WCDChatTableClass] || !WCDViewIsVisibleIn(view, root)) continue;
+            if (!candidate || CGRectGetHeight(view.bounds) > CGRectGetHeight(candidate.bounds)) candidate = (UITableView *)view;
+        }
+    }
+    return candidate;
+}
+
+static NSNumber *WCDChatMultiSelectFlag(UIViewController *owner) {
+    const char *getters[] = {"isInMultiSelectMode", "isMultiSelectMode", "isMultiSelect", "GetIsMultiSelect", "bIsMultiSelect"};
+    for (NSUInteger index = 0; index < sizeof(getters) / sizeof(getters[0]); index++) {
+        SEL getter = sel_registerName(getters[index]);
+        Method method = class_getInstanceMethod(object_getClass(owner), getter);
+        if (WCDMethodMatches(method, @encode(BOOL), 2, NULL)) {
+            return @(((BOOL (*)(id, SEL))objc_msgSend)(owner, getter));
+        }
+    }
+
+    const char *names[] = {"m_bIsMultiSelect", "_isMultiSelect", "_bIsMultiSelect", "m_isMultiSelect"};
+    for (NSUInteger index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
+        Ivar ivar = class_getInstanceVariable(object_getClass(owner), names[index]);
+        if (!ivar || !strchr("BcC", ivar_getTypeEncoding(ivar)[0])) continue;
+        const uint8_t *bytes = (__bridge const void *)owner;
+        return @(bytes[ivar_getOffset(ivar)] != 0);
+    }
+    return nil;
+}
+
+static BOOL WCDChatIsBottomStrip(UIView *view, UIView *root) {
+    if (!WCDViewIsVisibleIn(view, root)) return NO;
+    CGRect rect = [view convertRect:view.bounds toView:root];
+    return CGRectGetWidth(rect) >= CGRectGetWidth(root.bounds) - 16.0 &&
+        CGRectGetHeight(rect) >= 36.0 && CGRectGetHeight(rect) <= 125.0 &&
+        CGRectGetMaxY(rect) >= CGRectGetMaxY(root.bounds) - root.safeAreaInsets.bottom - 12.0 &&
+        CGRectGetMinY(rect) < CGRectGetMaxY(root.bounds) - 4.0;
+}
+
+static NSUInteger WCDChatToolbarControlCount(UIView *view, NSUInteger depth) {
+    if (view.hidden || view.alpha < 0.01) return 0;
+    if ([view isKindOfClass:UIControl.class]) return 1;
+    if (!depth) return 0;
+    NSUInteger count = 0;
+    for (UIView *child in view.subviews) {
+        count += WCDChatToolbarControlCount(child, depth - 1);
+        if (count >= 2) break;
+    }
+    return count;
+}
+
+static UIView *WCDChatFindBottomStrip(UIView *scope, UIView *root, UITableView *table, NSUInteger depth) {
+    if (!depth || scope.hidden || scope.alpha < 0.01 || [scope isKindOfClass:UIScrollView.class] ||
+        [scope isKindOfClass:WCDInputToolViewBarClass]) return nil;
+    if (![table isDescendantOfView:scope] && WCDChatIsBottomStrip(scope, root) &&
+        WCDChatToolbarControlCount(scope, 3) >= 2) return scope;
+    for (UIView *child in scope.subviews.reverseObjectEnumerator) {
+        UIView *strip = WCDChatFindBottomStrip(child, root, table, depth - 1);
+        if (strip) return strip;
+    }
+    return nil;
+}
+
+static UIView *WCDChatSelectionStrip(UIViewController *owner, UIView *root, UITableView *table, NSNumber *flag) {
+    if (flag && !flag.boolValue) return nil;
+    const char *names[] = {"m_multiSelectView", "m_multiSelectToolView", "m_multiSelectActionView", "m_multiSelectBottomView",
+        "m_selectToolView", "m_oSelectToolView", "m_msgMultiSelectView", "multiSelectView", "multiSelectToolView",
+        "multiSelectBottomView", "selectToolView"};
+    UIView *input = WCDChatView(owner, "m_inputToolView") ?: WCDChatView(owner, "inputToolView");
+    for (NSUInteger index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
+        UIView *view = WCDChatView(owner, names[index]) ?: WCDChatView(input, names[index]);
+        if (!WCDViewIsVisibleIn(view, root)) continue;
+        UIView *strip = WCDChatIsBottomStrip(view, root) && ![table isDescendantOfView:view]
+            ? view : WCDChatFindBottomStrip(view, root, table, 3);
+        if (strip) return strip;
+    }
+    if (!flag.boolValue && !table.isEditing) return nil;
+    return WCDChatFindBottomStrip(root, root, table, 4);
+}
+
+// Restore only values still owned by the tweak. UIKit can re-layout the chat while editing.
+static CGFloat WCDChatAdjustValue(WCDChatLayoutValue *value, CGFloat current, CGFloat target) {
+    if (fabs(current - target) <= 0.5) return current;
+    if (!value->changed || fabs(current - value->applied) > 0.5) value->original = current;
+    value->changed = YES;
+    value->applied = target;
+    return target;
+}
+
+static CGFloat WCDChatRestoreValue(WCDChatLayoutValue *value, CGFloat current) {
+    if (value->changed && fabs(current - value->applied) <= 0.5) current = value->original;
+    value->changed = NO;
+    return current;
+}
+
+static void WCDChatRestoreSelectionLayout(WCDChatSelectionLayout *state) {
+    if (!state.active) return;
+    state.active = NO;
+    UITableView *table = state.table;
+    UIView *container = state.container;
+    if (@available(iOS 26.0, *)) {
+        UIScrollEdgeEffect *effect = state.hiddenEdgeEffect;
+        effect.hidden = NO;
+        state.hiddenEdgeEffect = nil;
+    }
+    for (UIView *view in state.hiddenEdgeViews) view.hidden = NO;
+    [state.hiddenEdgeViews removeAllObjects];
+    if (state.tableMask && !table.layer.mask) table.layer.mask = state.tableMask;
+    if (state.containerMask && !container.layer.mask) container.layer.mask = state.containerMask;
+    state.tableMask = nil;
+    state.containerMask = nil;
+
+    if (container) {
+        CGRect frame = container.frame;
+        frame.size.height = WCDChatRestoreValue(&state->containerHeight, frame.size.height);
+        if (!CGRectEqualToRect(container.frame, frame)) container.frame = frame;
+    }
+    state->containerHeight.changed = NO;
+    if (table) {
+        CGRect frame = table.frame;
+        frame.size.height = WCDChatRestoreValue(&state->tableHeight, frame.size.height);
+        if (!CGRectEqualToRect(table.frame, frame)) table.frame = frame;
+        UIEdgeInsets inset = table.contentInset;
+        inset.bottom = WCDChatRestoreValue(&state->contentBottom, inset.bottom);
+        if (!UIEdgeInsetsEqualToEdgeInsets(table.contentInset, inset)) table.contentInset = inset;
+        inset = table.verticalScrollIndicatorInsets;
+        inset.bottom = WCDChatRestoreValue(&state->indicatorBottom, inset.bottom);
+        if (!UIEdgeInsetsEqualToEdgeInsets(table.verticalScrollIndicatorInsets, inset)) table.verticalScrollIndicatorInsets = inset;
+    }
+}
+
+static void WCDChatSuppressBottomEffects(WCDChatSelectionLayout *state, UITableView *table,
+                                         UIView *container, UIView *root, UIView *strip) {
+    if (@available(iOS 26.0, *)) {
+        UIScrollEdgeEffect *effect = table.bottomEdgeEffect;
+        UIScrollEdgeEffect *previous = state.hiddenEdgeEffect;
+        if (previous != effect) {
+            previous.hidden = NO;
+            state.hiddenEdgeEffect = nil;
+        }
+        if (effect && !effect.hidden) {
+            state.hiddenEdgeEffect = effect;
+            effect.hidden = YES;
+        }
+    }
+    if ([table.layer.mask isKindOfClass:CAGradientLayer.class]) {
+        state.tableMask = table.layer.mask;
+        table.layer.mask = nil;
+    }
+    if ([container.layer.mask isKindOfClass:CAGradientLayer.class]) {
+        state.containerMask = container.layer.mask;
+        container.layer.mask = nil;
+    }
+    if (!strip) return;
+    CGFloat stripTop = CGRectGetMinY([strip convertRect:strip.bounds toView:root]);
+    for (UIView *scope in @[table, table.superview]) {
+        for (UIView *view in scope.subviews) {
+            if (view.hidden || view == strip || [strip isDescendantOfView:view] ||
+                [view isKindOfClass:UIScrollView.class] || [view isKindOfClass:UITableViewCell.class]) continue;
+            NSString *name = NSStringFromClass(view.class);
+            if (![name containsString:@"EdgeEffect"] && ![name containsString:@"ScrollPocket"] &&
+                ![name hasSuffix:@"BottomMask"] && ![name hasSuffix:@"BottomGradient"]) continue;
+            CGRect rect = [view convertRect:view.bounds toView:root];
+            if (CGRectIsEmpty(rect) || CGRectGetMinY(rect) >= stripTop || CGRectGetMaxY(rect) < stripTop - 36.0) continue;
+            if (!state.hiddenEdgeViews) state.hiddenEdgeViews = [NSHashTable weakObjectsHashTable];
+            [state.hiddenEdgeViews addObject:view];
+            view.hidden = YES;
+        }
+    }
+}
+
+static void WCDChatFitListToStrip(WCDChatSelectionLayout *state, UITableView *table,
+                                  UIView *container, UIView *root, UIView *strip) {
+    if (!strip) return;
+    CGFloat stripTop = CGRectGetMinY([strip convertRect:strip.bounds toView:root]);
+    CGPoint boundary = CGPointMake(0, stripTop);
+    if (container) {
+        CGRect frame = container.frame;
+        CGFloat height = [root convertPoint:boundary toView:container.superview].y - CGRectGetMinY(frame);
+        CGFloat gap = height - CGRectGetHeight(frame);
+        if (gap > 0.5 && gap <= 140.0) {
+            frame.size.height = WCDChatAdjustValue(&state->containerHeight, frame.size.height, height);
+            container.frame = frame;
+        }
+    }
+
+    CGFloat limit = [root convertPoint:boundary toView:table.superview].y;
+    if (container.clipsToBounds) limit = MIN(limit, CGRectGetMaxY(container.bounds));
+    CGRect frame = table.frame;
+    CGFloat gap = limit - CGRectGetMaxY(frame);
+    if (gap > 0.5 && gap <= 140.0) {
+        frame.size.height = WCDChatAdjustValue(&state->tableHeight, frame.size.height, frame.size.height + gap);
+        table.frame = frame;
+    }
+
+    CGFloat overlap = MAX(0.0, CGRectGetMaxY(table.frame) - limit);
+    UIEdgeInsets inset = table.contentInset;
+    CGFloat systemBottom = table.adjustedContentInset.bottom - inset.bottom;
+    CGFloat target = MAX(0.0, overlap - systemBottom);
+    if (overlap > 0.5 || inset.bottom > 12.0 || state->contentBottom.changed) {
+        CGFloat bottom = WCDChatAdjustValue(&state->contentBottom, inset.bottom, target);
+        if (inset.bottom != bottom) {
+            inset.bottom = bottom;
+            table.contentInset = inset;
+        }
+    }
+    inset = table.verticalScrollIndicatorInsets;
+    if (overlap > 0.5 || inset.bottom > 12.0 || state->indicatorBottom.changed) {
+        CGFloat bottom = WCDChatAdjustValue(&state->indicatorBottom, inset.bottom, target);
+        if (inset.bottom != bottom) {
+            inset.bottom = bottom;
+            table.verticalScrollIndicatorInsets = inset;
+        }
+    }
+}
+
+static void WCDSyncChatSelectionLayout(WCDChatSelectionLayout *state, UIView *root) {
+    if (!state || state.updating) return;
+    state.updating = YES;
+    UIViewController *owner = state.owner;
+    UITableView *table = state.table;
+    if (!owner || !root || !table.superview || ![table isDescendantOfView:root]) {
+        [UIView performWithoutAnimation:^{ WCDChatRestoreSelectionLayout(state); }];
+    } else {
+        NSNumber *flag = WCDChatMultiSelectFlag(owner);
+        UIView *strip = WCDChatSelectionStrip(owner, root, table, flag);
+        UIView *container = table.superview;
+        if (container == root || [container isKindOfClass:UIScrollView.class] ||
+            fabs(CGRectGetWidth(container.bounds) - CGRectGetWidth(root.bounds)) > 2.0 ||
+            (strip && [strip isDescendantOfView:container])) container = nil;
+        [UIView performWithoutAnimation:^{
+            if ((!flag.boolValue && !strip) || (state.active && state.container != container)) {
+                WCDChatRestoreSelectionLayout(state);
+            }
+            if (flag.boolValue || strip) {
+                state.active = YES;
+                state.container = container;
+                WCDChatSuppressBottomEffects(state, table, container, root, strip);
+                WCDChatFitListToStrip(state, table, container, root, strip);
+            }
+        }];
+    }
+    state.updating = NO;
+}
+
+static void WCDHookChatSelectionDidLayout(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalChatSelectionDidLayout)(self, selector);
+    UIView *root = self.viewIfLoaded;
+    if (!root || CGRectIsEmpty(root.bounds)) return;
+    WCDChatSelectionLayout *state = objc_getAssociatedObject(self, &WCDChatSelectionLayoutKey);
+    if (state.updating) return;
+    UITableView *table = WCDChatMessageTable(self, root);
+    if (state && state.table != table) {
+        UITableView *previous = state.table;
+        WCDSyncChatSelectionLayout(state, nil);
+        if (previous && objc_getAssociatedObject(previous, &WCDChatSelectionLayoutKey) == state) {
+            objc_setAssociatedObject(previous, &WCDChatSelectionLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        state = nil;
+    }
+    if (!table) {
+        objc_setAssociatedObject(self, &WCDChatSelectionLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (!state) {
+        state = [WCDChatSelectionLayout new];
+        state.owner = self;
+        state.table = table;
+        objc_setAssociatedObject(self, &WCDChatSelectionLayoutKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(table, &WCDChatSelectionLayoutKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    WCDSyncChatSelectionLayout(state, root);
+}
+
+static void WCDHookChatSelectionDidDisappear(UIViewController *self, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalChatSelectionDidDisappear)(self, selector, animated);
+    WCDChatSelectionLayout *state = objc_getAssociatedObject(self, &WCDChatSelectionLayoutKey);
+    UITableView *table = state.table;
+    if (table && objc_getAssociatedObject(table, &WCDChatSelectionLayoutKey) == state) {
+        objc_setAssociatedObject(table, &WCDChatSelectionLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    objc_setAssociatedObject(self, &WCDChatSelectionLayoutKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    WCDSyncChatSelectionLayout(state, nil);
+}
+
+static void WCDHookChatTableLayout(UITableView *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalChatTableLayout)(self, selector);
+    WCDChatSelectionLayout *state = objc_getAssociatedObject(self, &WCDChatSelectionLayoutKey);
+    WCDSyncChatSelectionLayout(state, state.owner.viewIfLoaded);
+}
+
+
 #pragma mark - Table Cell Forwarding Shim
 
 @interface WCDNilTextShim : NSObject
@@ -4327,6 +4665,20 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     if (webPageUI) {
         installed += WCDInstallMethod(webPageUI, sel_registerName("composeCurrentHostItems"),
                                       (IMP)WCDHookWebPageUIComposeHostItems, &WCDOriginalWebPageUIComposeHostItems,
+                                      @encode(void), 2, NULL);
+    }
+
+    Class chatContent = NSClassFromString(@"BaseMsgContentViewController");
+    WCDChatTableClass = NSClassFromString(@"MMTableView");
+    installed += WCDInstallMethod(chatContent, @selector(viewDidLayoutSubviews),
+                                  (IMP)WCDHookChatSelectionDidLayout, &WCDOriginalChatSelectionDidLayout,
+                                  @encode(void), 2, NULL);
+    installed += WCDInstallMethod(chatContent, @selector(viewDidDisappear:),
+                                  (IMP)WCDHookChatSelectionDidDisappear, &WCDOriginalChatSelectionDidDisappear,
+                                  @encode(void), 3, @encode(BOOL));
+    if (WCDOriginalChatSelectionDidLayout) {
+        installed += WCDInstallMethod(WCDChatTableClass, @selector(layoutSubviews),
+                                      (IMP)WCDHookChatTableLayout, &WCDOriginalChatTableLayout,
                                       @encode(void), 2, NULL);
     }
 

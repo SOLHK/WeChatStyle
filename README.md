@@ -8,7 +8,9 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-当前版本为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
+当前源码版本为 **WeChatStyle 1.7.3**，修复聊天消息多选时列表底部被裁切以及退出多选后的布局恢复。
+
+GitHub 已发布的安装包为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
 
 - [下载独立 dylib（WeChatStyle-1.7.2.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.dylib)
 - [下载完整安装包（WeChatStyle-1.7.2.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.zip)，内含 dylib 和下表所列的三种 `.deb`。
