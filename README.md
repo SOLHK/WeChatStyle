@@ -4,14 +4,14 @@ WeChatStyle 是适用于 iOS 微信的越狱插件。iOS 26 及以上使用系�
 
 在「我 → 设置 → WeChatStyle」点「导出日志」会直接打开系统分享面板。点绿色「微信」图标可选聊天并确认发送，也可以选择其他 App 或「存储到文件」。日志包含本次运行的插件事件、系统通知预览设置及扩展状态，通知部分只记录计数。
 
-iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系人资料、朋友圈、折叠的聊天、群聊列表、通讯录标签、全局搜索、「发现 → 小程序」、小店与卡包和小微 AI 等页面，可以从内容区向右拖，松手完成返回或向回拖取消。设置中的「强制 120 Hz」默认关闭，开启后会在支持的微信前台窗口请求 120 Hz。低电量模式、温度和系统限制都会影响实际刷新率。
+iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系人资料、朋友圈、折叠的聊天、群聊列表、通讯录标签、全局搜索、「发现 → 小程序」、小店与卡包和小微 AI 等页面，可以从内容区向右拖，松手完成返回或向回拖取消。设置中的「强制 120 Hz」默认关闭，开启后会在支持的微信前台窗口请求 120 Hz；低电量模式、温度和系统限制都会影响实际刷新率。「相册部分访问提示」默认开启，关闭后选图页和相册列表不再显示「仅访问部分照片」横幅。
 
 ## 安装
 
-当前源码版本为 **WeChatStyle 1.7.2**。下方下载对应已发布的 **1.6.6**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.6.6)
+当前版本为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
 
-- [下载独立 dylib（WeChatStyle-1.6.6.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.6.6/WeChatStyle-1.6.6.dylib)
-- [下载完整安装包（WeChatStyle-1.6.6.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.6.6/WeChatStyle-1.6.6.zip)，内含 dylib 和下表所列的三种 `.deb`。
+- [下载独立 dylib（WeChatStyle-1.7.2.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.dylib)
+- [下载完整安装包（WeChatStyle-1.7.2.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.zip)，内含 dylib 和下表所列的三种 `.deb`。
 
 选择与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信，也可按下文构建。已安装的用户可以直接升级。
 
