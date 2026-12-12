@@ -8,7 +8,7 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-当前源码版本为 **WeChatStyle 1.7.3**，修复聊天消息多选时列表底部被裁切以及退出多选后的布局恢复。
+当前源码版本为 **WeChatStyle 1.7.4**，修复微信支付网页底部按钮被裁切、首页搜索结果被搜索栏遮挡的问题。
 
 GitHub 已发布的安装包为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
 

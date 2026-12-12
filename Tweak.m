@@ -133,6 +133,7 @@ static IMP WCDOriginalWebViewDidLayoutSubviews;
 static IMP WCDOriginalWebViewConfigLeftItem;
 static IMP WCDOriginalWebViewUpdateRightBar;
 static IMP WCDOriginalWebViewSetNavBarBgColor;
+static IMP WCDOriginalWebViewNavigationEdge;
 static IMP WCDOriginalWebViewApplyDuoLiquidGlass;
 static IMP WCDOriginalWebPageUIComposeHostItems;
 static CGFloat WCDWebViewCachedPortraitBarBottom;
@@ -2823,22 +2824,31 @@ static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
     return bizType == 0x40040 || bizType == 0x40;
 }
 
+static BOOL WCDSearchResultsBelowBar(UIViewController *controller) {
+    if (WCDIsMiniProgramSearch(controller) || WCDMatchesAccountSearch(controller, NO)) return YES;
+    // Home search pushes the H5 results directly above FTSHome in its own navigation stack.
+    NSArray<UIViewController *> *stack = controller.navigationController.viewControllers;
+    return stack.count == 2 && stack.lastObject == controller &&
+           [stack.firstObject isKindOfClass:NSClassFromString(@"FTSHomeViewController")] &&
+           !WCDBoolProperty(controller, "isHalfPage", NO) && !WCDIsServiceSearch(controller);
+}
+
 static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector) {
-    if ((WCDIsMiniProgramSearch(self) || WCDMatchesAccountSearch(self, NO)) &&
+    if (WCDSearchResultsBelowBar(self) &&
         WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
     return ((BOOL (*)(id, SEL))WCDOriginalWebSearchExtendsUnderBar)(self, selector);
 }
 
 static BOOL WCDHookWebSearchGlassLayout(UIViewController *self, SEL selector) {
     // This policy owns result scrolling/insets. The search field and buttons style their glass separately.
-    if ((WCDIsMiniProgramSearch(self) || WCDMatchesAccountSearch(self, NO)) &&
+    if (WCDSearchResultsBelowBar(self) &&
         WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
     return ((BOOL (*)(id, SEL))WCDOriginalWebSearchGlassLayout)(self, selector);
 }
 
 static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebSearchContentLayout)(self, selector);
-    if (!WCDIsMiniProgramSearch(self) && !WCDMatchesAccountSearch(self, NO)) return;
+    if (!WCDSearchResultsBelowBar(self)) return;
 
     // The H5 controller can lay out its result container without consulting the base inset policy.
     UIView *bar = WCDViewProperty(self, "searchBar");
@@ -3477,6 +3487,24 @@ static void WCDHookWebViewSetNavBarBgColor(UIViewController *self, SEL selector,
     if (NSThread.isMainThread) {
         WCDPrepareTransparentWebViewNavigationBar(self, self.navigationController);
     }
+}
+
+static BOOL WCDHookWebViewNavigationEdge(UIViewController *self, SEL selector) {
+    if (!((BOOL (*)(id, SEL))WCDOriginalWebViewNavigationEdge)(self, selector)) return NO;
+
+    // Cashier pages pin the pay button to the web viewport. Keep WeChat's frame below
+    // the bar instead of expanding it to full height and shifting only the scroll content.
+    id current = WCDObjectProperty(self, "getCurrentUrl");
+    NSURL *url = [current isKindOfClass:NSString.class] ? [NSURL URLWithString:current] : nil;
+    if (!url.host.length) {
+        id initial = WCDObjectProperty(self, "getInitUrl");
+        if ([initial isKindOfClass:NSURL.class]) url = initial;
+        else if ([initial isKindOfClass:NSString.class]) url = [NSURL URLWithString:initial];
+    }
+    NSString *host = url.host.lowercaseString;
+    return !([host isEqualToString:@"wx.tenpay.com"] || [host isEqualToString:@"pay.weixin.qq.com"] ||
+             [host isEqualToString:@"payapp.weixin.qq.com"] || [host isEqualToString:@"pay.wechatpay.cn"] ||
+             [host isEqualToString:@"payapp.wechatpay.cn"] || [host isEqualToString:@"wxpapp.wechatpay.cn"]);
 }
 
 static void WCDHookWebViewApplyDuoLiquidGlass(UIViewController *self, SEL selector, CGFloat normalTopInset) {
@@ -4657,6 +4685,9 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
         installed += WCDInstallMethod(webViewVC, sel_registerName("__setNavBarBgColor:"),
                                       (IMP)WCDHookWebViewSetNavBarBgColor, &WCDOriginalWebViewSetNavBarBgColor,
                                       @encode(void), 3, @encode(id));
+        installed += WCDInstallMethod(webViewVC, sel_registerName("shouldShowLiquidGlassNavigationBarEdgeEffect"),
+                                      (IMP)WCDHookWebViewNavigationEdge, &WCDOriginalWebViewNavigationEdge,
+                                      @encode(BOOL), 2, NULL);
         installed += WCDInstallMethod(webViewVC, sel_registerName("applyDuoLiquidGlassWebViewLayoutWithNormalTopInset:"),
                                       (IMP)WCDHookWebViewApplyDuoLiquidGlass, &WCDOriginalWebViewApplyDuoLiquidGlass,
                                       @encode(void), 3, @encode(CGFloat));
