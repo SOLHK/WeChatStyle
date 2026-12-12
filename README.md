@@ -13,7 +13,7 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 **WeChatStyle 1.7.8** 提供 arm64 / arm64e 双架构独立插件。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.8)
 
 - [下载 WeChatStyle-1.7.8.dylib](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.8/WeChatStyle-1.7.8.dylib)
-- [下载 1.7.3 越狱安装包](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.3/WeChatStyle-1.7.3.zip)，内含三种环境的 \`.deb\` 和 1.7.3 dylib。
+- [下载 1.7.3 越狱安装包](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.3/WeChatStyle-1.7.3.zip)，内含三种环境的 `.deb` 和 1.7.3 dylib。
 
 可按下表选择历史安装包，也可按下文构建。
 
