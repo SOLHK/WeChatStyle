@@ -2792,10 +2792,76 @@ static void WCDHookInitVoiceInputButton(UIViewController *self, SEL selector) {
     WCDRoundServiceVoiceButton(self);
 }
 
+static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
+    NSArray<UIViewController *> *stack = controller.navigationController.viewControllers;
+    // FTSHome pushes the result first. A subsequent full-screen H5 presentation
+    // can have a single navigation entry, including a container hosting this page.
+    BOOL pushed = stack.lastObject == controller &&
+                  [stack.firstObject isKindOfClass:NSClassFromString(@"FTSHomeViewController")];
+    if (!pushed && stack.count != 1) return NO;
+    if (WCDBoolProperty(controller, "isHalfPage", NO) ||
+        WCDBoolProperty(controller, "isEmbeddedInHalfScreenContainer", NO) ||
+        WCDBoolProperty(controller, "isEmbeddedInCircleToSearch", NO) ||
+        WCDIsServiceSearch(controller)) return NO;
+    return pushed || (!WCDMatchesAccountSearch(controller, NO) &&
+                      [WCDViewProperty(controller, "currentResultView") isKindOfClass:NSClassFromString(@"WKWebSearchView")]);
+}
+
+static IMP WCDOriginalH5SearchDidAppear, WCDOriginalSearchDidLoadWeb;
+
+// The H5 result can be hosted outside contentView. Measure the rendered view
+// and the visible field in one coordinate system after WeChat finishes layout.
+static void WCDAlignHomeResult(UIViewController *owner, const char *phase) {
+    NSArray<UIViewController *> *stack = owner.navigationController.viewControllers;
+    BOOL home = WCDIsHomeSearchResult(owner);
+    UIView *bar = WCDViewProperty(owner, "searchBar");
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    UIView *web = WCDViewProperty(owner, "currentResultView");
+    UIWindow *window = web.window;
+    UIView *header = window && WCDViewIsVisibleIn(field, window) ? field : bar;
+    BOOL visible = window && WCDViewIsVisibleIn(header, window);
+    CGRect box = visible ? [header convertRect:header.bounds toView:window] : CGRectZero;
+    CGRect before = window ? [web convertRect:web.bounds toView:window] : CGRectZero;
+    UIScrollView *scroll = (id)WCDViewProperty(web, "scrollView");
+    if (![scroll isKindOfClass:UIScrollView.class]) scroll = nil;
+    CGFloat inset = scroll.adjustedContentInset.top;
+    if (home && visible &&
+        !CGRectIsEmpty(box) && CGRectIntersectsRect(before, box) &&
+        ![header isDescendantOfView:web] && CGAffineTransformIsIdentity(web.transform)) {
+        CGRect local = [header convertRect:header.bounds toView:web.superview];
+        CGRect frame = web.frame;
+        CGFloat gap = CGRectGetMaxY(local) - CGRectGetMinY(frame) - MAX(0, inset);
+        if (gap > 0.5 && gap < CGRectGetHeight(frame)) {
+            frame.origin.y += gap;
+            frame.size.height -= gap;
+            web.frame = frame;
+        }
+    }
+    if (phase) {
+        CGRect after = window ? [web convertRect:web.bounds toView:window] : CGRectZero;
+        WCDLog(@"searchLayout %s home=%d depth=%lu half=%d visible=%d bar=%@ field=%@ web=%@ parent=%@ headerBottom=%.1f webTop=%.1f->%.1f bottom=%.1f inset=%.1f offset=%.1f",
+               phase, home, (unsigned long)stack.count, WCDBoolProperty(owner, "isHalfPage", NO), visible,
+               NSStringFromClass(bar.class), NSStringFromClass(field.class), NSStringFromClass(web.class),
+               NSStringFromClass(web.superview.class), CGRectGetMaxY(box), CGRectGetMinY(before),
+               CGRectGetMinY(after), CGRectGetMaxY(after), inset, scroll.contentOffset.y);
+    }
+}
+
+static void WCDHookSearchDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalH5SearchDidAppear)(owner, selector, animated);
+    WCDAlignHomeResult(owner, "appear");
+}
+
+static void WCDHookSearchDidLoadWeb(UIViewController *owner, SEL selector, id sender) {
+    ((void (*)(id, SEL, id))WCDOriginalSearchDidLoadWeb)(owner, selector, sender);
+    WCDAlignHomeResult(owner, "loaded");
+}
+
 static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebSearchPageLayout)(self, selector);
     WCDRoundServiceVoiceButton(self);
     WCDLayoutPublicSearchHeader(self, NO);
+    WCDAlignHomeResult(self, NULL);
 }
 
 static NSArray *WCDHookSearchAnimatableViews(UIViewController *self, SEL selector) {
@@ -2825,12 +2891,7 @@ static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
 }
 
 static BOOL WCDSearchResultsBelowBar(UIViewController *controller) {
-    if (WCDIsMiniProgramSearch(controller) || WCDMatchesAccountSearch(controller, NO)) return YES;
-    // Home search pushes the H5 results directly above FTSHome in its own navigation stack.
-    NSArray<UIViewController *> *stack = controller.navigationController.viewControllers;
-    return stack.count == 2 && stack.lastObject == controller &&
-           [stack.firstObject isKindOfClass:NSClassFromString(@"FTSHomeViewController")] &&
-           !WCDBoolProperty(controller, "isHalfPage", NO) && !WCDIsServiceSearch(controller);
+    return WCDIsHomeSearchResult(controller) || WCDIsMiniProgramSearch(controller) || WCDMatchesAccountSearch(controller, NO);
 }
 
 static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector) {
@@ -2839,7 +2900,12 @@ static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector
     return ((BOOL (*)(id, SEL))WCDOriginalWebSearchExtendsUnderBar)(self, selector);
 }
 
+static __thread void *WCDHomeSearchLayoutOwner;
+
 static BOOL WCDHookWebSearchGlassLayout(UIViewController *self, SEL selector) {
+    // In 8.0.81 only the YES branch inside layoutSearchContentView restores the
+    // original parent and delegates to WCSearchViewController's below-bar layout.
+    if (WCDHomeSearchLayoutOwner == (__bridge void *)self) return YES;
     // This policy owns result scrolling/insets. The search field and buttons style their glass separately.
     if (WCDSearchResultsBelowBar(self) &&
         WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) return NO;
@@ -2847,7 +2913,18 @@ static BOOL WCDHookWebSearchGlassLayout(UIViewController *self, SEL selector) {
 }
 
 static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) {
-    ((void (*)(id, SEL))WCDOriginalWebSearchContentLayout)(self, selector);
+    void (*layout)(id, SEL) = (void (*)(id, SEL))WCDOriginalWebSearchContentLayout;
+    if (WCDIsHomeSearchResult(self) && WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) {
+        void *previous = WCDHomeSearchLayoutOwner;
+        WCDHomeSearchLayoutOwner = (__bridge void *)self;
+        @try {
+            layout(self, selector);
+        } @finally {
+            WCDHomeSearchLayoutOwner = previous;
+        }
+    } else {
+        layout(self, selector);
+    }
     if (!WCDSearchResultsBelowBar(self)) return;
 
     // The H5 controller can lay out its result container without consulting the base inset policy.
@@ -2933,6 +3010,32 @@ static void WCDHookAddFriendUpdateSearchBar(id self, SEL selector) {
 static UIColor *WCDHookAddFriendListColor(id self, SEL selector) {
     return WCDAddFriendDarkBackground(self) ?:
         ((UIColor *(*)(id, SEL))WCDOriginalAddFriendListColor)(self, selector);
+}
+
+static IMP WCDOriginalDeviceBarColor, WCDOriginalDeviceBarInit;
+
+static UIColor *WCDDeviceBarColor(UIViewController *owner, SEL selector) {
+    // The device sheet starts below the bar. Use the same WCColor as its root
+    // view so WeChat does not draw a second blurred edge across the gap.
+    if (WCDBoolProperty(owner, "isManage", NO)) {
+        UIColor *color = owner.viewIfLoaded.backgroundColor ?: WCDObjectProperty(NSClassFromString(@"WCColor"), "backgroundColor");
+        if (color) return color;
+    }
+    return ((UIColor *(*)(id, SEL))WCDOriginalDeviceBarColor)(owner, selector);
+}
+
+static void WCDDeviceBarInit(UIViewController *owner, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalDeviceBarInit)(owner, selector);
+    if (!WCDBoolProperty(owner, "isManage", NO)) return;
+    UINavigationItem *item = owner.navigationItem;
+    UINavigationBarAppearance *appearance = [item.standardAppearance copy] ?:
+        [owner.navigationController.navigationBar.standardAppearance copy] ?: [UINavigationBarAppearance new];
+    appearance.backgroundEffect = nil;
+    appearance.backgroundColor = owner.viewIfLoaded.backgroundColor;
+    appearance.shadowImage = nil;
+    appearance.shadowColor = UIColor.clearColor;
+    item.standardAppearance = appearance;
+    item.scrollEdgeAppearance = appearance;
 }
 
 static UIColor *WCDHookAddFriendNavigationColor(id self, SEL selector) {
@@ -4567,6 +4670,12 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     installed += WCDInstallMethod(webSearch, sel_registerName("shouldUsePushTransitionForFTSHome"),
                                   (IMP)WCDHookSearchPushPresentation, &WCDOriginalSearchPushPresentation,
                                   @encode(BOOL), 2, NULL);
+    installed += WCDInstallMethod(webSearch, @selector(viewDidAppear:),
+                                  (IMP)WCDHookSearchDidAppear, &WCDOriginalH5SearchDidAppear,
+                                  @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(webSearch, sel_registerName("onWebViewDidFinishLoad:"),
+                                  (IMP)WCDHookSearchDidLoadWeb, &WCDOriginalSearchDidLoadWeb,
+                                  @encode(void), 3, @encode(id));
     installed += WCDInstallMethod(webSearch, @selector(viewWillAppear:),
                                   (IMP)WCDHookSearchWillAppear, &WCDOriginalSearchWillAppear,
                                   @encode(void), 3, @encode(BOOL));
@@ -4608,6 +4717,11 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
     installed += WCDInstallMethod(addFriendVC, sel_registerName("redesignListBackgroundColor"),
                                   (IMP)WCDHookAddFriendListColor, &WCDOriginalAddFriendListColor,
                                   @encode(id), 2, NULL);
+    Class deviceManager = NSClassFromString(@"MultiDeviceManageViewController");
+    installed += WCDInstallMethod(deviceManager, sel_registerName("navigationBarBackgroundColor"),
+                                  (IMP)WCDDeviceBarColor, &WCDOriginalDeviceBarColor, @encode(id), 2, NULL);
+    installed += WCDInstallMethod(deviceManager, sel_registerName("initNavigationBar"),
+                                  (IMP)WCDDeviceBarInit, &WCDOriginalDeviceBarInit, @encode(void), 2, NULL);
     installed += WCDInstallMethod(addFriendVC, sel_registerName("navigationBarBackgroundColor"),
                                   (IMP)WCDHookAddFriendNavigationColor, &WCDOriginalAddFriendNavigationColor,
                                   @encode(id), 2, NULL);
@@ -4883,10 +4997,40 @@ static unsigned WCDInstallLayoutHooks(void) {
     return installed;
 }
 
+// 8.0.81 can synchronously spawn a Flutter engine while the scene is resuming.
+// Suppress only this manager's speculative preload inside its foreground callback.
+static IMP WCDOriginalBrandForeground, WCDOriginalBrandPreload;
+static __thread void *WCDForegroundBrandManager;
+
+static void WCDBrandForeground(id manager, SEL selector) {
+    void *previous = WCDForegroundBrandManager;
+    WCDForegroundBrandManager = (__bridge void *)manager;
+    @try {
+        ((void (*)(id, SEL))WCDOriginalBrandForeground)(manager, selector);
+    } @finally {
+        WCDForegroundBrandManager = previous;
+    }
+}
+
+static void WCDBrandPreload(id manager, SEL selector) {
+    if (WCDForegroundBrandManager == (__bridge void *)manager) {
+        WCDLog(@"foreground: skipped brand timeline Flutter preload");
+        return;
+    }
+    ((void (*)(id, SEL))WCDOriginalBrandPreload)(manager, selector);
+}
+
 static void WCDInstallAllHooks(void) {
     static BOOL reportedInstallation;
     static BOOL installedAfterLaunch;
     if (installedAfterLaunch) return;
+    Class brand = NSClassFromString(@"BSTimelineMsgMgr");
+    WCDInstallMethod(brand, sel_registerName("preloadFlutterInstanceIfNeed"),
+                     (IMP)WCDBrandPreload, &WCDOriginalBrandPreload, @encode(void), 2, NULL);
+    if (WCDOriginalBrandPreload) {
+        WCDInstallMethod(brand, sel_registerName("onServiceEnterForegroundInCategoryMainSession"),
+                         (IMP)WCDBrandForeground, &WCDOriginalBrandForeground, @encode(void), 2, NULL);
+    }
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
