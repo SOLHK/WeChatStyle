@@ -10,12 +10,12 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 当前源码版本为 **WeChatStyle 1.7.8**，修复「已登录设备」页面导航栏下方的异常横线，包含支付网页、首页搜索布局和回到前台时公众号预加载的调整。
 
-GitHub 已发布的安装包为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
+**WeChatStyle 1.7.8** 提供 arm64 / arm64e 双架构独立插件。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.8)
 
-- [下载独立 dylib（WeChatStyle-1.7.2.dylib）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.dylib)
-- [下载完整安装包（WeChatStyle-1.7.2.zip）](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.2/WeChatStyle-1.7.2.zip)，内含 dylib 和下表所列的三种 `.deb`。
+- [下载 WeChatStyle-1.7.8.dylib](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.8/WeChatStyle-1.7.8.dylib)
+- [下载 1.7.3 越狱安装包](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.3/WeChatStyle-1.7.3.zip)，内含三种环境的 \`.deb\` 和 1.7.3 dylib。
 
-选择与你的越狱环境对应的 `.deb`，用包管理器安装后重启微信，也可按下文构建。已安装的用户可以直接升级。
+可按下表选择历史安装包，也可按下文构建。
 
 | 环境 | 安装包后缀 |
 | --- | --- |
