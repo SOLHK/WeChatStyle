@@ -2808,6 +2808,29 @@ static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
 }
 
 static IMP WCDOriginalH5SearchDidAppear, WCDOriginalSearchDidLoadWeb;
+static IMP WCDOriginalSearchTopMargin, WCDOriginalSearchUseHostInset;
+
+// Article links open an expandable card. The H5 child remains embedded even
+// when the card reaches the status bar, with isHalfPage still false.
+static BOOL WCDIsSearchCard(UIViewController *owner) {
+    return WCDBoolProperty(owner, "isEmbeddedInHalfScreenContainer", NO) &&
+           !WCDBoolProperty(owner, "isHalfPage", NO) &&
+           !WCDBoolProperty(owner, "isEmbeddedInCircleToSearch", NO) && !WCDIsServiceSearch(owner);
+}
+
+static BOOL WCDSearchUseHostInset(UIViewController *owner, SEL selector) {
+    // Keep syncSearchBarTopConstraintIfNeeded active as the sheet moves.
+    return ((BOOL (*)(id, SEL))WCDOriginalSearchUseHostInset)(owner, selector) || WCDIsSearchCard(owner);
+}
+
+static CGFloat WCDSearchTopMargin(UIViewController *owner, SEL selector) {
+    CGFloat top = ((CGFloat (*)(id, SEL))WCDOriginalSearchTopMargin)(owner, selector);
+    UIView *page = owner.viewIfLoaded;
+    UIWindow *window = page.window;
+    if (!window || !WCDIsSearchCard(owner)) return top;
+    CGFloat origin = CGRectGetMinY([page convertRect:page.bounds toView:window]);
+    return MAX(top, window.safeAreaInsets.top - origin);
+}
 
 // The H5 result can be hosted outside contentView. Measure the rendered view
 // and the visible field in one coordinate system after WeChat finishes layout.
@@ -2825,7 +2848,8 @@ static void WCDAlignHomeResult(UIViewController *owner, const char *phase) {
     UIScrollView *scroll = (id)WCDViewProperty(web, "scrollView");
     if (![scroll isKindOfClass:UIScrollView.class]) scroll = nil;
     CGFloat inset = scroll.adjustedContentInset.top;
-    if (home && visible &&
+    BOOL card = !home && WCDIsSearchCard(owner) && [web isKindOfClass:NSClassFromString(@"WKWebSearchView")];
+    if ((home || card) && visible &&
         !CGRectIsEmpty(box) && CGRectIntersectsRect(before, box) &&
         ![header isDescendantOfView:web] && CGAffineTransformIsIdentity(web.transform)) {
         CGRect local = [header convertRect:header.bounds toView:web.superview];
@@ -2924,6 +2948,11 @@ static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) 
         }
     } else {
         layout(self, selector);
+    }
+    if (WCDIsSearchCard(self)) {
+        // The card can reset the result independently of viewDidLayoutSubviews.
+        WCDAlignHomeResult(self, NULL);
+        return;
     }
     if (!WCDSearchResultsBelowBar(self)) return;
 
@@ -3262,7 +3291,7 @@ static CGFloat WCDWebViewVisibleNavBarBottomInWindow(UIWindow *window, CGFloat s
     return 0.0;
 }
 
-static CGFloat WCDWebViewStatusBarHeight(UIWindow *window) {
+static CGFloat WCDStatusBarHeight(UIWindow *window) {
     Class uiUtil = NSClassFromString(@"UiUtil");
     SEL statusSel = sel_registerName("statusBarHeight");
     CGFloat statusH = 0.0;
@@ -3285,7 +3314,7 @@ static CGFloat WCDWebViewTopBarFloor(UIViewController *controller, BOOL allowFal
     UIView *view = controller.viewIfLoaded;
     UIWindow *window = view.window;
     UIWindow *mainWindow = window ?: WCDWebViewMainWindow(controller);
-    CGFloat statusH = WCDWebViewStatusBarHeight(mainWindow);
+    CGFloat statusH = WCDStatusBarHeight(mainWindow);
     Class uiUtil = NSClassFromString(@"UiUtil");
     SEL navSel = sel_registerName("navigationBarHeightCurOri");
     CGFloat navH = 0.0;
@@ -3639,6 +3668,30 @@ static void WCDHookWebPageUIComposeHostItems(id self, SEL selector) {
     }
 }
 
+static IMP WCDOriginalLoadFailLayout;
+
+// naviFailView is a sibling of the web view. It copies the outer frame,
+// but does not inherit the web scroll view's navigation inset.
+static void WCDAlignLoadFailView(UIViewController *owner, CGFloat top) {
+    UIView *failure = WCDViewProperty(owner, "naviFailView");
+    if (!failure || failure.superview != owner.viewIfLoaded || failure.hidden) return;
+    if (top == 0) {
+        if (WCDWebViewShouldSkipTopInsetFloor(owner, YES)) return;
+        top = WCDWebViewTopBarFloor(owner, NO);
+    }
+    CGRect frame = failure.frame;
+    CGFloat bottom = CGRectGetMaxY(frame);
+    if (top <= CGRectGetMinY(frame) + 0.5 || top >= bottom) return;
+    frame.origin.y = top;
+    frame.size.height = bottom - top;
+    failure.frame = frame;
+}
+
+static void WCDHookLoadFailLayout(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalLoadFailLayout)(self, selector);
+    WCDAlignLoadFailView(self, 0);
+}
+
 static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebViewDidLayoutSubviews)(self, selector);
     if (!NSThread.isMainThread || WCDAdjustingWebViewLayout || WCDMeasuringWebViewTopInset) return;
@@ -3651,6 +3704,7 @@ static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector
 
     CGFloat expected = WCDWebViewTopBarFloor(self, NO);
     if (!isfinite(expected) || expected <= 0.0) return;
+    WCDAlignLoadFailView(self, expected);
 
     BOOL expanded = WCDBoolProperty(self, "isWebviewExpandedToTop", NO);
     id presetUI = WCDObjectProperty(self, "presetUI");
@@ -3716,6 +3770,38 @@ static void WCDHookWebViewDidLayoutSubviews(UIViewController *self, SEL selector
             }
         }
     }
+}
+
+#pragma mark - Group calls
+
+static IMP WCDOriginalInviteDisplayCell, WCDOriginalMultiTalkTop;
+
+static void WCDInviteDisplayCell(id owner, SEL selector, UITableView *table, UITableViewCell *cell, NSIndexPath *path) {
+    ((void (*)(id, SEL, id, id, id))WCDOriginalInviteDisplayCell)(owner, selector, table, cell, path);
+    if (![cell isKindOfClass:NSClassFromString(@"ContactMultiSelectCell")]) return;
+
+    // The recent-invites section changes the table index paths. The host has
+    // already resolved this particular member's checkbox when configuring it.
+    SEL separate = sel_registerName("setSeparatesCheckboxSelectionFromRowSelection:");
+    if (!WCDMethodMatches(class_getInstanceMethod(object_getClass(cell), separate), @encode(void), 3, @encode(BOOL))) return;
+    ((void (*)(id, SEL, BOOL))objc_msgSend)(cell, separate, YES);
+    BOOL checked = WCDBoolProperty(cell, "checkboxSelected", NO) && !WCDBoolProperty(cell, "isDisabled", NO);
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    UIColor *tint = checked ? WCDObjectProperty(NSClassFromString(@"WCColor"), "Brand") : nil;
+    cell.contentView.backgroundColor = checked ? [(tint ?: UIColor.systemGreenColor) colorWithAlphaComponent:0.18] : nil;
+}
+
+static CGFloat WCDMultiTalkTop(id self, SEL selector) {
+    CGFloat top = ((CGFloat (*)(id, SEL))WCDOriginalMultiTalkTop)(self, selector);
+    Class util = NSClassFromString(@"UiUtil");
+    UIWindow *window = WCDObjectProperty(util, "mainWindow");
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+        CGRectGetWidth(window.bounds) >= CGRectGetHeight(window.bounds)) return top;
+    // Both member grids share this origin and use it to compute their height.
+    // The original phone path adds a fixed 44pt even with large navigation items.
+    CGFloat height = 0;
+    if (!WCDDoubleProperty(util, "navigationBarHeightCurOri", &height)) return top;
+    return MAX(top, WCDStatusBarHeight(window) + height);
 }
 
 #pragma mark - Liquid Glass Material Stability (iOS 26+)
@@ -4664,6 +4750,10 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   (IMP)WCDHookSearchScreenLayout, &WCDOriginalSearchScreenLayout,
                                   @encode(void), 2, NULL);
     Class webSearch = NSClassFromString(@"WCWebSearchViewControllerNewH5");
+    installed += WCDInstallMethod(webSearch, sel_registerName("topMargin"),
+                                  (IMP)WCDSearchTopMargin, &WCDOriginalSearchTopMargin, @encode(CGFloat), 2, NULL);
+    installed += WCDInstallMethod(webSearch, sel_registerName("shouldUseHostViewStatusBarInset"),
+                                  (IMP)WCDSearchUseHostInset, &WCDOriginalSearchUseHostInset, @encode(BOOL), 2, NULL);
     installed += WCDInstallMethod(webSearch, sel_registerName("updateLegacySearchBarBackForDuoPlacement:"),
                                   (IMP)WCDHookSearchBackPlacement, &WCDOriginalSearchBackPlacement,
                                   @encode(void), 3, @encode(NSInteger));
@@ -4769,9 +4859,20 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   (IMP)WCDHookAlbumDropAccessLimitTips, &WCDOriginalAlbumDropAccessLimitTips,
                                   @encode(void), 2, NULL);
 
+    if (!WCDIsBelowIOS26()) {
+        installed += WCDInstallMethod(NSClassFromString(@"ilinkMultiSelectContactsViewController"),
+                                      @selector(tableView:willDisplayCell:forRowAtIndexPath:),
+                                      (IMP)WCDInviteDisplayCell, &WCDOriginalInviteDisplayCell, @encode(void), 5, NULL);
+        installed += WCDInstallMethod(object_getClass(NSClassFromString(@"MultiTalkMembersViewUIUtil")),
+                                      sel_registerName("contentScrollOffsetTop"),
+                                      (IMP)WCDMultiTalkTop, &WCDOriginalMultiTalkTop, @encode(CGFloat), 2, NULL);
+    }
+
     Class webViewVC = NSClassFromString(@"MMWebViewController");
     WCDWebViewControllerClass = webViewVC;
     if (webViewVC) {
+        installed += WCDInstallMethod(webViewVC, sel_registerName("relayoutLoadFailView"),
+                                      (IMP)WCDHookLoadFailLayout, &WCDOriginalLoadFailLayout, @encode(void), 2, NULL);
         installed += WCDInstallMethod(webViewVC, sel_registerName("_getNormalTopInset"),
                                       (IMP)WCDHookWebViewNormalTopInset, &WCDOriginalWebViewNormalTopInset,
                                       @encode(CGFloat), 2, NULL);
