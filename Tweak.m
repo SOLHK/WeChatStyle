@@ -967,8 +967,11 @@ static UIView *WCDContainingInputToolBar(UIView *view) {
     return nil;
 }
 
+static void WCDUpdateFloatingSearchBackForView(UIView *view);
+
 static void WCDHookNativeGlassLayout(id self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalNativeGlassLayout)(self, selector);
+    WCDUpdateFloatingSearchBackForView(self);
     UIView *inputBar = WCDContainingInputToolBar(self);
     if (inputBar) WCDAdjustThirdPartyInputButtons(inputBar);
 }
@@ -2634,6 +2637,9 @@ static BOOL WCDServiceSearchHasAlternateBack(UIViewController *owner) {
            (WCDViewIsVisibleIn(card, page) && !CGRectIsEmpty(card.bounds));
 }
 
+static void WCDHideFloatingSearchBackRail(UIViewController *owner);
+static void WCDBindSearchPlateOwner(UIView *plate, UIViewController *owner);
+
 static void WCDHookSearchBackPlacement(UIViewController<WCDServiceSearchHeader> *owner, SEL selector, NSInteger placement) {
     // The host recalculates placement again during layout, after viewWillAppear.
     if (placement && WCDUsesServiceSearchHeader(owner)) {
@@ -2643,6 +2649,7 @@ static void WCDHookSearchBackPlacement(UIViewController<WCDServiceSearchHeader> 
             !context.forbidNavBackButton && !WCDServiceSearchHasAlternateBack(owner)) placement = 0;
     }
     ((void (*)(id, SEL, NSInteger))WCDOriginalSearchBackPlacement)(owner, selector, placement);
+    WCDHideFloatingSearchBackRail(owner);
 }
 
 static BOOL WCDIsSearchCard(UIViewController *owner);
@@ -2651,6 +2658,7 @@ static void WCDAlignSearchCardHeader(UIViewController *owner);
 static void WCDHookSearchWillAppear(UIViewController<WCDServiceSearchHeader> *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalSearchWillAppear)(owner, selector, animated);
     if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
+    WCDHideFloatingSearchBackRail(owner);
     if (!WCDUsesServiceSearchHeader(owner)) return;
     UIView<WCDServiceSearchHeader> *bar = (id)WCDViewProperty(owner, "searchBar");
     id<WCDServiceSearchHeader> context = WCDObjectProperty(owner, "context");
@@ -2695,6 +2703,9 @@ static BOOL WCDMatchesAccountSearch(id controller, BOOL includeService) {
 
 static UIView *WCDHookSearchItemPlate(id self, SEL selector, UIBarButtonItem *item, CGFloat size) {
     UIView *plate = ((UIView *(*)(id, SEL, id, CGFloat))WCDOriginalSearchItemPlate)(self, selector, item, size);
+    if (plate && [self isKindOfClass:UIViewController.class]) {
+        WCDBindSearchPlateOwner(plate, (UIViewController *)self);
+    }
     if (!plate || !WCDMatchesAccountSearch(self, YES)) return plate;
     UIButton *button = (UIButton *)WCDViewProperty(item, "m_btn");
     if (![button isKindOfClass:UIButton.class]) button = (UIButton *)WCDViewProperty(item.customView, "barButton");
@@ -2711,6 +2722,9 @@ static UIView *WCDHookSearchItemPlate(id self, SEL selector, UIBarButtonItem *it
 
 static void WCDHookSearchScreenLayout(id self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalSearchScreenLayout)(self, selector);
+    if ([self isKindOfClass:NSClassFromString(@"WCWebSearchViewControllerNewH5")]) {
+        WCDHideFloatingSearchBackRail((UIViewController *)self);
+    }
     if (WCDOriginalWebSearchPageLayout && [self isKindOfClass:NSClassFromString(@"WCWebSearchViewControllerNewH5")] &&
         WCDMatchesAccountSearch(self, YES)) return;
     UIView *container = WCDViewProperty(self, "navBarContainerView");
@@ -2814,6 +2828,7 @@ static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
 static IMP WCDOriginalH5SearchDidAppear, WCDOriginalSearchDidLoadWeb;
 static IMP WCDOriginalSearchTopMargin, WCDOriginalSearchUseHostInset;
 static IMP WCDOriginalWebSearchViewSetFrame, WCDOriginalWebSearchViewLayout;
+static IMP WCDOriginalDuoPlateSetHidden, WCDOriginalDuoPlateSetAlpha, WCDOriginalDuoPlateLayout;
 
 @interface WCDSearchHeaderShift : NSObject
 @property (nonatomic, weak) UIView *target;
@@ -2834,8 +2849,223 @@ static IMP WCDOriginalWebSearchViewSetFrame, WCDOriginalWebSearchViewLayout;
 
 static char WCDSearchHeaderShiftKey;
 static char WCDSearchWebOwnerKey;
+static char WCDSearchPlateOwnerKey;
+static char WCDHiddenFloatingRailKey;
+static char WCDHiddenFloatingRailLoggedKey;
 static __thread BOOL WCDSyncingSearchHeader;
 static __thread BOOL WCDAdjustingSearchWeb;
+static __thread BOOL WCDUpdatingFloatingRail;
+
+static void WCDBindSearchPlateOwner(UIView *plate, UIViewController *owner) {
+    if (!plate || !owner) return;
+    WCDSearchWebOwner *link = objc_getAssociatedObject(plate, &WCDSearchPlateOwnerKey);
+    if (!link) {
+        link = [WCDSearchWebOwner new];
+        objc_setAssociatedObject(plate, &WCDSearchPlateOwnerKey, link, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    link.owner = owner;
+}
+
+static UIViewController *WCDFindSearchOwnerForView(UIView *view) {
+    WCDSearchWebOwner *link = objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey);
+    if (link.owner) return link.owner;
+    Class searchVC = NSClassFromString(@"WCWebSearchViewControllerNewH5");
+    if (!searchVC) return nil;
+    for (UIResponder *r = view.nextResponder; r; r = r.nextResponder) {
+        if ([r isKindOfClass:searchVC]) return (UIViewController *)r;
+    }
+    return nil;
+}
+
+static BOOL WCDHasFloatingBackAction(UIView *view, NSUInteger depth) {
+    if (!view || depth == 0) return NO;
+    if ([view isKindOfClass:UIControl.class]) {
+        UIControl *control = (UIControl *)view;
+        if (WCDHasSearchBackAction(control)) return YES;
+        UIControlEvents events[] = {UIControlEventTouchUpInside, UIControlEventPrimaryActionTriggered};
+        for (id target in control.allTargets) {
+            for (NSUInteger i = 0; i < sizeof(events) / sizeof(events[0]); i++) {
+                for (NSString *action in [control actionsForTarget:target forControlEvent:events[i]]) {
+                    NSString *lower = action.lowercaseString;
+                    if (([lower containsString:@"back"] || [lower containsString:@"duoback"]) &&
+                        ![lower containsString:@"voice"] && ![lower containsString:@"search"] &&
+                        ![lower containsString:@"scroll"] && ![lower containsString:@"share"] &&
+                        ![lower containsString:@"more"]) {
+                        return YES;
+                    }
+                }
+            }
+        }
+    }
+    for (UIView *sub in view.subviews) {
+        if (WCDHasFloatingBackAction(sub, depth - 1)) return YES;
+    }
+    return NO;
+}
+
+static BOOL WCDShouldHideFloatingSearchBack(UIView *plate, UIViewController *owner) {
+    if (!plate || !owner) return NO;
+    UIView *page = owner.viewIfLoaded;
+    UIWindow *window = plate.window ?: page.window;
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return NO;
+    UIView *bar = WCDViewProperty(owner, "searchBar");
+    if (!bar || [plate isDescendantOfView:bar]) return NO;
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    UIView *header = WCDViewIsVisibleIn(field, window) ? field : bar;
+    if (!WCDViewIsVisibleIn(header, window) || CGRectIsEmpty(header.bounds)) return NO;
+    CGRect headerRect = [header convertRect:header.bounds toView:window];
+    CGRect plateRect = [plate convertRect:plate.bounds toView:window];
+    if (CGRectIsEmpty(headerRect) || CGRectIsEmpty(plateRect)) return NO;
+    // Phones do not show the foldable/Duo floating back rail button below the search bar
+    // or on the trailing side of the search header.
+    BOOL isBackPlate = (plate == WCDViewProperty(owner, "duoBackGlassView") ||
+                        plate == WCDViewProperty(owner, "duoCardNavBarBackGlassView") ||
+                        WCDHasFloatingBackAction(plate, 4));
+    if (CGRectGetMinY(plateRect) > CGRectGetMaxY(headerRect) + 2.0) {
+        return isBackPlate || [plate isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")];
+    }
+    BOOL rtl = header.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    if (isBackPlate && (rtl ? (CGRectGetMidX(plateRect) < CGRectGetMidX(headerRect))
+                            : (CGRectGetMidX(plateRect) > CGRectGetMidX(headerRect)))) return YES;
+    return NO;
+}
+
+static void WCDUpdateFloatingSearchBackVisibility(UIView *plate, UIViewController *owner) {
+    if (WCDUpdatingFloatingRail || !plate || !owner) return;
+    BOOL shouldHide = WCDShouldHideFloatingSearchBack(plate, owner);
+    BOOL wasHidden = [objc_getAssociatedObject(plate, &WCDHiddenFloatingRailKey) boolValue];
+    WCDUpdatingFloatingRail = YES;
+    @try {
+        if (shouldHide) {
+            if (!wasHidden) {
+                objc_setAssociatedObject(plate, &WCDHiddenFloatingRailKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+            if (!plate.hidden) plate.hidden = YES;
+            if (plate.alpha != 0.0) plate.alpha = 0.0;
+            if (plate.userInteractionEnabled) plate.userInteractionEnabled = NO;
+            if (!objc_getAssociatedObject(plate, &WCDHiddenFloatingRailLoggedKey)) {
+                objc_setAssociatedObject(plate, &WCDHiddenFloatingRailLoggedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                UIWindow *window = plate.window ?: owner.viewIfLoaded.window;
+                CGRect r = window ? [plate convertRect:plate.bounds toView:window] : plate.frame;
+                WCDLog(@"searchLayout: hid floating duo back=%@ frame=%.1f,%.1f %.1fx%.1f",
+                       NSStringFromClass(plate.class), r.origin.x, r.origin.y, r.size.width, r.size.height);
+            }
+        } else if (wasHidden) {
+            objc_setAssociatedObject(plate, &WCDHiddenFloatingRailKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            plate.hidden = NO;
+            plate.alpha = 1.0;
+            plate.userInteractionEnabled = YES;
+        }
+    } @finally {
+        WCDUpdatingFloatingRail = NO;
+    }
+}
+
+static void WCDUpdateFloatingSearchBackForView(UIView *view) {
+    if (!view || WCDUpdatingFloatingRail) return;
+    UIViewController *owner = WCDFindSearchOwnerForView(view);
+    if (!owner) return;
+    if (objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey) ||
+        [view isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")] ||
+        view == WCDViewProperty(owner, "duoBackGlassView") ||
+        view == WCDViewProperty(owner, "duoCardNavBarBackGlassView")) {
+        WCDUpdateFloatingSearchBackVisibility(view, owner);
+    }
+}
+
+static void WCDScanFloatingSearchBackInRoot(UIView *root, UIView *bar, UIView *web,
+                                            CGRect headerRect, UIWindow *window,
+                                            UIViewController *owner, NSUInteger depth) {
+    if (!root || depth == 0) return;
+    Class plateClass = NSClassFromString(@"WCSearchDuoNavButtonPlate");
+    for (UIView *sub in root.subviews) {
+        if (sub == bar || sub == web || (bar && [sub isDescendantOfView:bar]) || (web && [sub isDescendantOfView:web])) continue;
+        if ([sub isKindOfClass:UIScrollView.class]) continue;
+        if (plateClass && [sub isKindOfClass:plateClass]) {
+            WCDBindSearchPlateOwner(sub, owner);
+            WCDUpdateFloatingSearchBackVisibility(sub, owner);
+            continue;
+        }
+        if (!sub.hidden && sub.alpha > 0.01 && !CGRectIsEmpty(sub.bounds)) {
+            CGRect r = [sub convertRect:sub.bounds toView:window];
+            CGFloat w = CGRectGetWidth(r), h = CGRectGetHeight(r);
+            if (w >= 34.0 && w <= 68.0 && h >= 34.0 && h <= 68.0 && fabs(w - h) <= 8.0 &&
+                CGRectGetMinY(r) > CGRectGetMaxY(headerRect) + 2.0) {
+                NSString *cls = NSStringFromClass(sub.class);
+                BOOL namedBack = [cls containsString:@"DuoBack"] || [cls containsString:@"BackGlass"] ||
+                                 [cls containsString:@"FloatingBack"];
+                BOOL edgeFloating = CGRectGetMinX(r) <= 44.0 || CGRectGetMaxX(r) >= CGRectGetWidth(window.bounds) - 44.0;
+                if (namedBack || (edgeFloating && WCDContainsVisualEffectView(sub, 2) && WCDHasFloatingBackAction(sub, 4))) {
+                    WCDBindSearchPlateOwner(sub, owner);
+                    WCDUpdateFloatingSearchBackVisibility(sub, owner);
+                    continue;
+                }
+            }
+        }
+        WCDScanFloatingSearchBackInRoot(sub, bar, web, headerRect, window, owner, depth - 1);
+    }
+}
+
+static void WCDHideFloatingSearchBackRail(UIViewController *owner) {
+    if (WCDUpdatingFloatingRail || !owner) return;
+    UIView *page = owner.viewIfLoaded;
+    UIWindow *window = page.window;
+    if (!page || !window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return;
+    UIView *bar = WCDViewProperty(owner, "searchBar");
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    UIView *header = WCDViewIsVisibleIn(field, window) ? field : bar;
+    if (!WCDViewIsVisibleIn(header, window) || CGRectIsEmpty(header.bounds)) return;
+    CGRect headerRect = [header convertRect:header.bounds toView:window];
+    if (CGRectIsEmpty(headerRect)) return;
+
+    const char *plates[] = {"duoBackGlassView", "duoCardNavBarBackGlassView"};
+    for (NSUInteger i = 0; i < 2; i++) {
+        UIView *plate = WCDViewProperty(owner, plates[i]);
+        if (!plate) continue;
+        WCDBindSearchPlateOwner(plate, owner);
+        WCDUpdateFloatingSearchBackVisibility(plate, owner);
+    }
+
+    UIView *web = WCDViewProperty(owner, "currentResultView");
+    WCDScanFloatingSearchBackInRoot(page, bar, web, headerRect, window, owner, 3);
+    UIView *navView = owner.navigationController.viewIfLoaded;
+    if (navView && navView != page && navView != window) {
+        WCDScanFloatingSearchBackInRoot(navView, bar, web, headerRect, window, owner, 2);
+    }
+    UIView *ancestor = page.superview;
+    for (NSUInteger up = 0; up < 2 && ancestor && ancestor != window; up++, ancestor = ancestor.superview) {
+        if (ancestor != navView) {
+            WCDScanFloatingSearchBackInRoot(ancestor, bar, web, headerRect, window, owner, 2);
+        }
+    }
+}
+
+static void WCDHookDuoPlateSetHidden(UIView *plate, SEL selector, BOOL hidden) {
+    if (!WCDUpdatingFloatingRail && !hidden) {
+        UIViewController *owner = WCDFindSearchOwnerForView(plate);
+        if (WCDShouldHideFloatingSearchBack(plate, owner)) {
+            objc_setAssociatedObject(plate, &WCDHiddenFloatingRailKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            hidden = YES;
+        }
+    }
+    ((void (*)(id, SEL, BOOL))WCDOriginalDuoPlateSetHidden)(plate, selector, hidden);
+}
+
+static void WCDHookDuoPlateSetAlpha(UIView *plate, SEL selector, CGFloat alpha) {
+    if (!WCDUpdatingFloatingRail && alpha > 0.01) {
+        UIViewController *owner = WCDFindSearchOwnerForView(plate);
+        if (WCDShouldHideFloatingSearchBack(plate, owner)) {
+            objc_setAssociatedObject(plate, &WCDHiddenFloatingRailKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            alpha = 0.0;
+        }
+    }
+    ((void (*)(id, SEL, CGFloat))WCDOriginalDuoPlateSetAlpha)(plate, selector, alpha);
+}
+
+static void WCDHookDuoPlateLayout(UIView *plate, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalDuoPlateLayout)(plate, selector);
+    WCDUpdateFloatingSearchBackForView(plate);
+}
 
 // Article links open an expandable card. The H5 child remains embedded even
 // when the card reaches the status bar, with isHalfPage still false.
@@ -3128,6 +3358,7 @@ static void WCDHookWebSearchViewLayout(UIView *web, SEL selector) {
     if (WCDAdjustingSearchWeb) return;
     WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
     if (!link.owner) return;
+    WCDHideFloatingSearchBackRail(link.owner);
     CGRect current = web.frame;
     BOOL pushed = NO;
     CGRect clamped = WCDClampSearchWebFrame(web, link.owner, current, &pushed);
@@ -3206,12 +3437,14 @@ static void WCDAlignHomeResult(UIViewController *owner, const char *phase) {
 static void WCDHookSearchDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalH5SearchDidAppear)(owner, selector, animated);
     if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
+    WCDHideFloatingSearchBackRail(owner);
     WCDAlignHomeResult(owner, "appear");
 }
 
 static void WCDHookSearchDidLoadWeb(UIViewController *owner, SEL selector, id sender) {
     ((void (*)(id, SEL, id))WCDOriginalSearchDidLoadWeb)(owner, selector, sender);
     if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
+    WCDHideFloatingSearchBackRail(owner);
     WCDAlignHomeResult(owner, "loaded");
 }
 
@@ -3220,6 +3453,7 @@ static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
     WCDRoundServiceVoiceButton(self);
     WCDLayoutPublicSearchHeader(self, NO);
     if (WCDIsSearchCard(self)) WCDAlignSearchCardHeader(self);
+    WCDHideFloatingSearchBackRail(self);
     WCDAlignHomeResult(self, NULL);
 }
 
@@ -3290,6 +3524,7 @@ static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) 
     if (card) {
         WCDAlignSearchCardHeader(self);
     }
+    WCDHideFloatingSearchBackRail(self);
     if (!WCDSearchResultsBelowBar(self)) return;
 
     // The H5 controller can lay out its result container without consulting the base inset policy.
@@ -5146,6 +5381,16 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(void), 3, @encode(CGRect));
     installed += WCDInstallMethod(webSearchView, @selector(layoutSubviews),
                                   (IMP)WCDHookWebSearchViewLayout, &WCDOriginalWebSearchViewLayout,
+                                  @encode(void), 2, NULL);
+    Class duoNavPlate = NSClassFromString(@"WCSearchDuoNavButtonPlate");
+    installed += WCDInstallMethod(duoNavPlate, @selector(setHidden:),
+                                  (IMP)WCDHookDuoPlateSetHidden, &WCDOriginalDuoPlateSetHidden,
+                                  @encode(void), 3, @encode(BOOL));
+    installed += WCDInstallMethod(duoNavPlate, @selector(setAlpha:),
+                                  (IMP)WCDHookDuoPlateSetAlpha, &WCDOriginalDuoPlateSetAlpha,
+                                  @encode(void), 3, @encode(CGFloat));
+    installed += WCDInstallMethod(duoNavPlate, @selector(layoutSubviews),
+                                  (IMP)WCDHookDuoPlateLayout, &WCDOriginalDuoPlateLayout,
                                   @encode(void), 2, NULL);
     installed += WCDInstallMethod(NSClassFromString(@"VerticalWebSearch"), sel_registerName("associateSearchBarWith:"),
                                   (IMP)WCDHookBrandSearchHeader, &WCDOriginalBrandSearchHeader,
