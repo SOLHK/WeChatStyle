@@ -1,0 +1,53 @@
+name: Build WeChatStyle 1.8.0 dylib
+
+on:
+  push:
+    branches:
+      - test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dylib:
+    runs-on: macos-26
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: test
+
+      - name: Install Theos and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install ldid
+          git clone --depth 1 --recurse-submodules https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
+      - name: Build standalone dylib (no Debian package)
+        shell: bash
+        env:
+          WCD_OBFUSCATE: "0"
+        run: |
+          set -euo pipefail
+          version="$(awk -F': ' '/^Version:/{print $2; exit}' control)"
+          test "$version" = "1.8.0"
+          make THEOS="$HOME/theos" THEOS_PACKAGE_SCHEME= WCD_OBFUSCATE=0
+          dylib="$(find .theos/obj -type f -name 'WCDuoStyle.dylib' -print -quit)"
+          test -n "$dylib"
+          mkdir -p "dist/$version"
+          cp "$dylib" "dist/$version/WeChatStyle_${version}.dylib"
+          test -s "dist/$version/WeChatStyle_${version}.dylib"
+          file "dist/$version/WeChatStyle_${version}.dylib"
+          shasum -a 256 "dist/$version/WeChatStyle_${version}.dylib"
+
+      - name: Upload dylib only
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeChatStyle-1.8.0-dylib
+          path: dist/1.8.0/WeChatStyle_1.8.0.dylib
+          if-no-files-found: error
+          retention-days: 14
