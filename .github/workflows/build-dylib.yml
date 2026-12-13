@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - test
-    paths:
-      - 'Makefile'
-      - 'control'
-      - '*.m'
-      - '*.h'
-      - 'scripts/**'
-      - '.github/workflows/build-dylib.yml'
   workflow_dispatch:
 
 permissions:
