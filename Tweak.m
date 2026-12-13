@@ -2645,8 +2645,12 @@ static void WCDHookSearchBackPlacement(UIViewController<WCDServiceSearchHeader> 
     ((void (*)(id, SEL, NSInteger))WCDOriginalSearchBackPlacement)(owner, selector, placement);
 }
 
+static BOOL WCDIsSearchCard(UIViewController *owner);
+static void WCDAlignSearchCardHeader(UIViewController *owner);
+
 static void WCDHookSearchWillAppear(UIViewController<WCDServiceSearchHeader> *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalSearchWillAppear)(owner, selector, animated);
+    if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
     if (!WCDUsesServiceSearchHeader(owner)) return;
     UIView<WCDServiceSearchHeader> *bar = (id)WCDViewProperty(owner, "searchBar");
     id<WCDServiceSearchHeader> context = WCDObjectProperty(owner, "context");
@@ -2809,6 +2813,29 @@ static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
 
 static IMP WCDOriginalH5SearchDidAppear, WCDOriginalSearchDidLoadWeb;
 static IMP WCDOriginalSearchTopMargin, WCDOriginalSearchUseHostInset;
+static IMP WCDOriginalWebSearchViewSetFrame, WCDOriginalWebSearchViewLayout;
+
+@interface WCDSearchHeaderShift : NSObject
+@property (nonatomic, weak) UIView *target;
+@property (nonatomic, weak) NSLayoutConstraint *constraint;
+@property (nonatomic) CGFloat appliedShift;
+@property (nonatomic) CGFloat expectedConstant;
+@property (nonatomic) CGFloat expectedY;
+@end
+@implementation WCDSearchHeaderShift
+@end
+
+@interface WCDSearchWebOwner : NSObject
+@property (nonatomic, weak) UIViewController *owner;
+@property (nonatomic) BOOL pushedDown;
+@end
+@implementation WCDSearchWebOwner
+@end
+
+static char WCDSearchHeaderShiftKey;
+static char WCDSearchWebOwnerKey;
+static __thread BOOL WCDSyncingSearchHeader;
+static __thread BOOL WCDAdjustingSearchWeb;
 
 // Article links open an expandable card. The H5 child remains embedded even
 // when the card reaches the status bar, with isHalfPage still false.
@@ -2816,6 +2843,61 @@ static BOOL WCDIsSearchCard(UIViewController *owner) {
     return WCDBoolProperty(owner, "isEmbeddedInHalfScreenContainer", NO) &&
            !WCDBoolProperty(owner, "isHalfPage", NO) &&
            !WCDBoolProperty(owner, "isEmbeddedInCircleToSearch", NO) && !WCDIsServiceSearch(owner);
+}
+
+static CGFloat WCDClippedTopInWindow(UIView *view, UIWindow *window) {
+    if (!view || !window) return 0.0;
+    CGFloat top = CGRectGetMinY(window.bounds);
+    CGRect selfRect = [view convertRect:view.bounds toView:window];
+    if (!CGRectIsEmpty(selfRect) && isfinite(CGRectGetMinY(selfRect))) {
+        top = MAX(top, CGRectGetMinY(selfRect));
+    }
+    CALayer *windowLayer = window.layer;
+    for (CALayer *layer = view.layer; layer && layer != windowLayer; layer = layer.superlayer) {
+        if (layer.masksToBounds || layer.cornerRadius >= 8.0) {
+            CGRect r = [layer convertRect:layer.bounds toLayer:windowLayer];
+            if (!CGRectIsEmpty(r) && CGRectGetHeight(r) > 120.0 && isfinite(CGRectGetMinY(r))) {
+                top = MAX(top, CGRectGetMinY(r));
+            }
+        }
+        CALayer *mask = layer.mask;
+        if (mask) {
+            CGRect maskRect = CGRectZero;
+            if ([mask isKindOfClass:CAShapeLayer.class] && ((CAShapeLayer *)mask).path) {
+                CGRect pathBox = CGPathGetPathBoundingBox(((CAShapeLayer *)mask).path);
+                if (!CGRectIsNull(pathBox) && !CGRectIsEmpty(pathBox)) {
+                    maskRect = CGRectOffset(pathBox, mask.frame.origin.x, mask.frame.origin.y);
+                }
+            }
+            if (CGRectIsEmpty(maskRect) && !CGRectIsEmpty(mask.frame)) {
+                maskRect = mask.frame;
+            }
+            if (!CGRectIsEmpty(maskRect)) {
+                CGRect r = [layer convertRect:maskRect toLayer:windowLayer];
+                if (!CGRectIsEmpty(r) && CGRectGetHeight(r) > 120.0 && isfinite(CGRectGetMinY(r))) {
+                    top = MAX(top, CGRectGetMinY(r));
+                }
+            }
+        }
+    }
+    return top;
+}
+
+static CGFloat WCDSearchFieldOffsetInBar(UIView *bar) {
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    if (!bar || !field || ![field isDescendantOfView:bar] ||
+        CGRectIsEmpty(bar.bounds) || CGRectIsEmpty(field.bounds)) return 0.0;
+    CGFloat offset = CGRectGetMinY([field convertRect:field.bounds toView:bar]);
+    return (isfinite(offset) && offset > 0.0 && offset < 40.0) ? offset : 0.0;
+}
+
+static CGFloat WCDSearchCardTargetFieldTop(UIView *page, UIWindow *window, CGFloat *outClippedTop) {
+    CGFloat clippedTop = WCDClippedTopInWindow(page, window);
+    if (outClippedTop) *outClippedTop = clippedTop;
+    CGFloat safeTop = window.safeAreaInsets.top;
+    // Keep 12pt concentric breathing room below the rounded half-screen sheet edge,
+    // transitioning smoothly into the status-bar safe area as the card expands.
+    return MAX(safeTop, clippedTop + 12.0);
 }
 
 static BOOL WCDSearchUseHostInset(UIViewController *owner, SEL selector) {
@@ -2829,7 +2911,235 @@ static CGFloat WCDSearchTopMargin(UIViewController *owner, SEL selector) {
     UIWindow *window = page.window;
     if (!window || !WCDIsSearchCard(owner)) return top;
     CGFloat origin = CGRectGetMinY([page convertRect:page.bounds toView:window]);
-    return MAX(top, window.safeAreaInsets.top - origin);
+    CGFloat targetFieldTop = WCDSearchCardTargetFieldTop(page, window, NULL);
+    CGFloat fieldOffset = WCDSearchFieldOffsetInBar(WCDViewProperty(owner, "searchBar"));
+    CGFloat targetBarTop = MAX(window.safeAreaInsets.top, targetFieldTop - fieldOffset);
+    return MAX(top, targetBarTop - origin);
+}
+
+static NSLayoutConstraint *WCDFindTopConstraint(UIView *view, UIView *stopAt, BOOL *outInverted) {
+    for (UIView *host = view.superview; host; host = host.superview) {
+        for (NSLayoutConstraint *c in host.constraints) {
+            if (!c.active || c.relation != NSLayoutRelationEqual || fabs(c.multiplier - 1.0) > 0.001) continue;
+            if (c.firstItem == view && c.firstAttribute == NSLayoutAttributeTop && c.secondItem) {
+                if ([c.secondItem isKindOfClass:UIView.class] && [(UIView *)c.secondItem isDescendantOfView:view]) continue;
+                if (outInverted) *outInverted = NO;
+                return c;
+            }
+            if (c.secondItem == view && c.secondAttribute == NSLayoutAttributeTop && c.firstItem) {
+                if ([c.firstItem isKindOfClass:UIView.class] && [(UIView *)c.firstItem isDescendantOfView:view]) continue;
+                if (outInverted) *outInverted = YES;
+                return c;
+            }
+        }
+        if (host == stopAt) break;
+    }
+    return nil;
+}
+
+// Keep the half-screen search card's header completely inside the rounded sheet
+// even when WeChat does not re-read topMargin at half-screen resting height.
+static void WCDAlignSearchCardHeader(UIViewController *owner) {
+    if (WCDSyncingSearchHeader || !WCDIsSearchCard(owner)) return;
+    UIView *page = owner.viewIfLoaded;
+    UIWindow *window = page.window;
+    UIView *bar = WCDViewProperty(owner, "searchBar");
+    if (!page || !window || !bar) return;
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    BOOL usingField = WCDViewIsVisibleIn(field, window);
+    UIView *header = usingField ? field : bar;
+    if (!WCDViewIsVisibleIn(header, window) || CGRectIsEmpty(header.bounds)) return;
+
+    CGFloat targetFieldTop = WCDSearchCardTargetFieldTop(page, window, NULL);
+    CGFloat targetHeaderTop = usingField
+        ? targetFieldTop
+        : MAX(window.safeAreaInsets.top, targetFieldTop - WCDSearchFieldOffsetInBar(bar));
+    CGRect box = [header convertRect:header.bounds toView:window];
+
+    WCDSearchHeaderShift *state = objc_getAssociatedObject(owner, &WCDSearchHeaderShiftKey);
+    if (CGRectGetMinY(box) < targetHeaderTop - 0.5) {
+        SEL syncSel = sel_registerName("syncSearchBarTopConstraintIfNeeded");
+        if (WCDMethodMatches(class_getInstanceMethod(object_getClass(owner), syncSel), @encode(void), 2, NULL)) {
+            WCDSyncingSearchHeader = YES;
+            @try {
+                ((void (*)(id, SEL))objc_msgSend)(owner, syncSel);
+                [page layoutIfNeeded];
+            } @finally {
+                WCDSyncingSearchHeader = NO;
+            }
+            box = [header convertRect:header.bounds toView:window];
+        }
+    }
+
+    if (CGRectGetMinY(box) >= targetHeaderTop - 0.5 && (!state || state.appliedShift < 0.5)) return;
+
+    UIView *navContainer = WCDViewProperty(owner, "navBarContainerView");
+    BOOL hasNavContainer = navContainer && navContainer != page && [bar isDescendantOfView:navContainer];
+    BOOL inverted = NO;
+    UIView *target = nil;
+    NSLayoutConstraint *constraint = nil;
+    if (hasNavContainer) {
+        constraint = WCDFindTopConstraint(navContainer, page, &inverted);
+        if (constraint) target = navContainer;
+    }
+    if (!constraint) {
+        constraint = WCDFindTopConstraint(bar, page, &inverted);
+        if (constraint) target = bar;
+    }
+    if (!target) {
+        if (hasNavContainer && navContainer.translatesAutoresizingMaskIntoConstraints) target = navContainer;
+        else if (bar.translatesAutoresizingMaskIntoConstraints) target = bar;
+    }
+    if (!target) return;
+
+    CGFloat applied = 0.0;
+    if (state && state.target == target && state.constraint == constraint) {
+        if (constraint) {
+            if (fabs(constraint.constant - state.expectedConstant) < 0.5) applied = state.appliedShift;
+        } else if (fabs(target.frame.origin.y - state.expectedY) < 0.5) {
+            applied = state.appliedShift;
+        }
+    }
+
+    CGFloat oldMidY = CGRectGetMidY(box);
+    CGFloat oldHeight = CGRectGetHeight(box);
+    CGFloat unshiftedMinY = CGRectGetMinY(box) - applied;
+    CGFloat needed = MIN(120.0, MAX(0.0, targetHeaderTop - unshiftedMinY));
+    CGFloat delta = needed - applied;
+    if (fabs(delta) <= 0.5) return;
+
+    if (!state) {
+        state = [WCDSearchHeaderShift new];
+        objc_setAssociatedObject(owner, &WCDSearchHeaderShiftKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    state.target = target;
+    state.constraint = constraint;
+    state.appliedShift = needed;
+
+    WCDSyncingSearchHeader = YES;
+    @try {
+        if (constraint) {
+            CGFloat originalConst = constraint.constant;
+            constraint.constant += (inverted ? -delta : delta);
+            state.expectedConstant = constraint.constant;
+            [target.superview layoutIfNeeded];
+            CGRect checkBox = [header convertRect:header.bounds toView:window];
+            if (target == navContainer && delta > 0.5 &&
+                (CGRectGetHeight(checkBox) < oldHeight - 2.0 || CGRectGetMinY(checkBox) < CGRectGetMinY(box) + 0.5)) {
+                // Moving navContainer squashed or failed to move the search field; fall back to bar itself.
+                constraint.constant = originalConst;
+                [target.superview layoutIfNeeded];
+                BOOL barInverted = NO;
+                NSLayoutConstraint *barConstraint = WCDFindTopConstraint(bar, page, &barInverted);
+                if (barConstraint) {
+                    target = bar;
+                    state.target = bar;
+                    state.constraint = barConstraint;
+                    barConstraint.constant += (barInverted ? -delta : delta);
+                    state.expectedConstant = barConstraint.constant;
+                    [bar.superview layoutIfNeeded];
+                } else {
+                    state.appliedShift = 0.0;
+                    state.expectedConstant = originalConst;
+                }
+            }
+        } else {
+            CGRect frame = target.frame;
+            frame.origin.y += delta;
+            target.frame = frame;
+            state.expectedY = frame.origin.y;
+        }
+        if (target == bar && hasNavContainer && navContainer.clipsToBounds) {
+            CGRect barInNav = [bar convertRect:bar.bounds toView:navContainer];
+            if (CGRectGetMaxY(barInNav) > CGRectGetHeight(navContainer.bounds) + 0.5) {
+                navContainer.clipsToBounds = NO;
+            }
+        }
+        CGRect newBox = [header convertRect:header.bounds toView:window];
+        const char *plates[] = {"duoCardNavBarBackGlassView", "duoBackGlassView"};
+        for (NSUInteger i = 0; i < 2; i++) {
+            UIView *plate = WCDViewProperty(owner, plates[i]);
+            if (!plate || [plate isDescendantOfView:target] || !WCDViewIsVisibleIn(plate, window)) continue;
+            CGRect plateRect = [plate convertRect:plate.bounds toView:window];
+            if (fabs(CGRectGetMidY(plateRect) - oldMidY) < 16.0 && plate.superview) {
+                CGPoint targetCenter = [plate.superview convertPoint:CGPointMake(CGRectGetMidX(plateRect), CGRectGetMidY(newBox)) fromView:window];
+                if (!WCDPointsNearlyEqual(plate.center, targetCenter)) plate.center = targetCenter;
+            }
+        }
+    } @finally {
+        WCDSyncingSearchHeader = NO;
+    }
+}
+
+static WCDSearchWebOwner *WCDBindSearchWebOwner(UIView *web, UIViewController *owner) {
+    if (!web || !owner || ![web isKindOfClass:NSClassFromString(@"WKWebSearchView")]) return nil;
+    WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
+    if (!link) {
+        link = [WCDSearchWebOwner new];
+        objc_setAssociatedObject(web, &WCDSearchWebOwnerKey, link, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    link.owner = owner;
+    return link;
+}
+
+static CGRect WCDClampSearchWebFrame(UIView *web, UIViewController *owner, CGRect frame, BOOL *outPushed) {
+    if (!web || !owner || !web.superview || !web.window || CGRectIsEmpty(frame) ||
+        !CGAffineTransformIsIdentity(web.transform)) return frame;
+    BOOL home = WCDIsHomeSearchResult(owner);
+    BOOL card = !home && WCDIsSearchCard(owner);
+    if (!home && !card) return frame;
+    UIView *bar = WCDViewProperty(owner, "searchBar");
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    UIWindow *window = web.window;
+    UIView *header = WCDViewIsVisibleIn(field, window) ? field : bar;
+    if (!WCDViewIsVisibleIn(header, window) || [header isDescendantOfView:web]) return frame;
+    CGRect headerInWindow = [header convertRect:header.bounds toView:window];
+    if (CGRectIsEmpty(headerInWindow) || CGRectGetMinY(headerInWindow) >= CGRectGetMidY(window.bounds)) return frame;
+    CGRect local = [header convertRect:header.bounds toView:web.superview];
+    if (CGRectIsEmpty(local)) return frame;
+    UIScrollView *scroll = (id)WCDViewProperty(web, "scrollView");
+    if (![scroll isKindOfClass:UIScrollView.class]) scroll = nil;
+    CGFloat inset = MAX(0.0, scroll.adjustedContentInset.top);
+    CGFloat spacing = card ? 6.0 : 0.0;
+    CGFloat targetTop = CGRectGetMaxY(local) + spacing - inset;
+    CGFloat gap = targetTop - CGRectGetMinY(frame);
+    if (gap > 0.5 && gap < CGRectGetHeight(frame)) {
+        frame.origin.y += gap;
+        frame.size.height -= gap;
+        if (outPushed) *outPushed = YES;
+    }
+    return frame;
+}
+
+static void WCDHookWebSearchViewSetFrame(UIView *web, SEL selector, CGRect frame) {
+    if (!WCDAdjustingSearchWeb) {
+        WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
+        if (link.owner) {
+            BOOL pushed = NO;
+            frame = WCDClampSearchWebFrame(web, link.owner, frame, &pushed);
+            if (pushed) link.pushedDown = YES;
+        }
+    }
+    ((void (*)(id, SEL, CGRect))WCDOriginalWebSearchViewSetFrame)(web, selector, frame);
+}
+
+static void WCDHookWebSearchViewLayout(UIView *web, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalWebSearchViewLayout)(web, selector);
+    if (WCDAdjustingSearchWeb) return;
+    WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
+    if (!link.owner) return;
+    CGRect current = web.frame;
+    BOOL pushed = NO;
+    CGRect clamped = WCDClampSearchWebFrame(web, link.owner, current, &pushed);
+    if (!WCDRectsNearlyEqual(current, clamped)) {
+        if (pushed) link.pushedDown = YES;
+        WCDAdjustingSearchWeb = YES;
+        @try {
+            web.frame = clamped;
+        } @finally {
+            WCDAdjustingSearchWeb = NO;
+        }
+    }
 }
 
 // The H5 result can be hosted outside contentView. Measure the rendered view
@@ -2837,47 +3147,71 @@ static CGFloat WCDSearchTopMargin(UIViewController *owner, SEL selector) {
 static void WCDAlignHomeResult(UIViewController *owner, const char *phase) {
     NSArray<UIViewController *> *stack = owner.navigationController.viewControllers;
     BOOL home = WCDIsHomeSearchResult(owner);
+    UIView *page = owner.viewIfLoaded;
     UIView *bar = WCDViewProperty(owner, "searchBar");
     UIView *field = WCDViewProperty(bar, "searchBoxContainer");
     UIView *web = WCDViewProperty(owner, "currentResultView");
-    UIWindow *window = web.window;
+    UIWindow *window = web.window ?: page.window;
     UIView *header = window && WCDViewIsVisibleIn(field, window) ? field : bar;
     BOOL visible = window && WCDViewIsVisibleIn(header, window);
     CGRect box = visible ? [header convertRect:header.bounds toView:window] : CGRectZero;
-    CGRect before = window ? [web convertRect:web.bounds toView:window] : CGRectZero;
+    CGRect before = (window && web) ? [web convertRect:web.bounds toView:window] : CGRectZero;
     UIScrollView *scroll = (id)WCDViewProperty(web, "scrollView");
     if (![scroll isKindOfClass:UIScrollView.class]) scroll = nil;
     CGFloat inset = scroll.adjustedContentInset.top;
     BOOL card = !home && WCDIsSearchCard(owner) && [web isKindOfClass:NSClassFromString(@"WKWebSearchView")];
-    if ((home || card) && visible &&
-        !CGRectIsEmpty(box) && CGRectIntersectsRect(before, box) &&
+    WCDSearchWebOwner *link = (home || card) ? WCDBindSearchWebOwner(web, owner) : nil;
+    if ((home || card) && visible && web.superview &&
+        !CGRectIsEmpty(box) && CGRectGetMinY(box) < CGRectGetMidY(window.bounds) &&
         ![header isDescendantOfView:web] && CGAffineTransformIsIdentity(web.transform)) {
         CGRect local = [header convertRect:header.bounds toView:web.superview];
         CGRect frame = web.frame;
-        CGFloat gap = CGRectGetMaxY(local) - CGRectGetMinY(frame) - MAX(0, inset);
+        CGFloat spacing = card ? 6.0 : 0.0;
+        CGFloat gap = CGRectGetMaxY(local) + spacing - CGRectGetMinY(frame) - MAX(0.0, inset);
         if (gap > 0.5 && gap < CGRectGetHeight(frame)) {
             frame.origin.y += gap;
             frame.size.height -= gap;
-            web.frame = frame;
+            if (link) link.pushedDown = YES;
+            WCDAdjustingSearchWeb = YES;
+            @try {
+                web.frame = frame;
+            } @finally {
+                WCDAdjustingSearchWeb = NO;
+            }
+        } else if (link.pushedDown && gap < -0.5 && frame.origin.y > 0.5) {
+            CGFloat pull = MAX(gap, -frame.origin.y);
+            frame.origin.y += pull;
+            frame.size.height -= pull;
+            if (frame.origin.y <= 0.5) link.pushedDown = NO;
+            WCDAdjustingSearchWeb = YES;
+            @try {
+                web.frame = frame;
+            } @finally {
+                WCDAdjustingSearchWeb = NO;
+            }
         }
     }
     if (phase) {
-        CGRect after = window ? [web convertRect:web.bounds toView:window] : CGRectZero;
-        WCDLog(@"searchLayout %s home=%d depth=%lu half=%d visible=%d bar=%@ field=%@ web=%@ parent=%@ headerBottom=%.1f webTop=%.1f->%.1f bottom=%.1f inset=%.1f offset=%.1f",
-               phase, home, (unsigned long)stack.count, WCDBoolProperty(owner, "isHalfPage", NO), visible,
+        CGRect after = (window && web) ? [web convertRect:web.bounds toView:window] : CGRectZero;
+        CGFloat pageTop = (window && page) ? CGRectGetMinY([page convertRect:page.bounds toView:window]) : 0.0;
+        CGFloat clipTop = (window && page) ? WCDClippedTopInWindow(page, window) : 0.0;
+        WCDLog(@"searchLayout %s home=%d card=%d depth=%lu half=%d visible=%d bar=%@ field=%@ web=%@ parent=%@ pageTop=%.1f clipTop=%.1f headerTop=%.1f headerBottom=%.1f webTop=%.1f->%.1f bottom=%.1f inset=%.1f offset=%.1f",
+               phase, home, card, (unsigned long)stack.count, WCDBoolProperty(owner, "isHalfPage", NO), visible,
                NSStringFromClass(bar.class), NSStringFromClass(field.class), NSStringFromClass(web.class),
-               NSStringFromClass(web.superview.class), CGRectGetMaxY(box), CGRectGetMinY(before),
-               CGRectGetMinY(after), CGRectGetMaxY(after), inset, scroll.contentOffset.y);
+               NSStringFromClass(web.superview.class), pageTop, clipTop, CGRectGetMinY(box), CGRectGetMaxY(box),
+               CGRectGetMinY(before), CGRectGetMinY(after), CGRectGetMaxY(after), inset, scroll.contentOffset.y);
     }
 }
 
 static void WCDHookSearchDidAppear(UIViewController *owner, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))WCDOriginalH5SearchDidAppear)(owner, selector, animated);
+    if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
     WCDAlignHomeResult(owner, "appear");
 }
 
 static void WCDHookSearchDidLoadWeb(UIViewController *owner, SEL selector, id sender) {
     ((void (*)(id, SEL, id))WCDOriginalSearchDidLoadWeb)(owner, selector, sender);
+    if (WCDIsSearchCard(owner)) WCDAlignSearchCardHeader(owner);
     WCDAlignHomeResult(owner, "loaded");
 }
 
@@ -2885,6 +3219,7 @@ static void WCDHookWebSearchPageLayout(UIViewController *self, SEL selector) {
     ((void (*)(id, SEL))WCDOriginalWebSearchPageLayout)(self, selector);
     WCDRoundServiceVoiceButton(self);
     WCDLayoutPublicSearchHeader(self, NO);
+    if (WCDIsSearchCard(self)) WCDAlignSearchCardHeader(self);
     WCDAlignHomeResult(self, NULL);
 }
 
@@ -2915,7 +3250,8 @@ static BOOL WCDIsMiniProgramSearch(UIViewController *controller) {
 }
 
 static BOOL WCDSearchResultsBelowBar(UIViewController *controller) {
-    return WCDIsHomeSearchResult(controller) || WCDIsMiniProgramSearch(controller) || WCDMatchesAccountSearch(controller, NO);
+    return WCDIsHomeSearchResult(controller) || WCDIsSearchCard(controller) ||
+           WCDIsMiniProgramSearch(controller) || WCDMatchesAccountSearch(controller, NO);
 }
 
 static BOOL WCDHookWebSearchExtendsUnderBar(UIViewController *self, SEL selector) {
@@ -2938,7 +3274,9 @@ static BOOL WCDHookWebSearchGlassLayout(UIViewController *self, SEL selector) {
 
 static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) {
     void (*layout)(id, SEL) = (void (*)(id, SEL))WCDOriginalWebSearchContentLayout;
-    if (WCDIsHomeSearchResult(self) && WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) {
+    BOOL card = WCDIsSearchCard(self);
+    BOOL home = !card && WCDIsHomeSearchResult(self);
+    if ((home || card) && WCDViewIsVisibleIn(WCDViewProperty(self, "searchBar"), self.viewIfLoaded)) {
         void *previous = WCDHomeSearchLayoutOwner;
         WCDHomeSearchLayoutOwner = (__bridge void *)self;
         @try {
@@ -2949,29 +3287,33 @@ static void WCDHookWebSearchContentLayout(UIViewController *self, SEL selector) 
     } else {
         layout(self, selector);
     }
-    if (WCDIsSearchCard(self)) {
-        // The card can reset the result independently of viewDidLayoutSubviews.
-        WCDAlignHomeResult(self, NULL);
-        return;
+    if (card) {
+        WCDAlignSearchCardHeader(self);
     }
     if (!WCDSearchResultsBelowBar(self)) return;
 
     // The H5 controller can lay out its result container without consulting the base inset policy.
     UIView *bar = WCDViewProperty(self, "searchBar");
+    UIView *field = WCDViewProperty(bar, "searchBoxContainer");
+    UIView *header = WCDViewIsVisibleIn(field, self.viewIfLoaded) ? field : bar;
     UIView *content = WCDViewProperty(self, "contentView");
     UIView *parent = content.superview;
-    if (!parent || !WCDViewIsVisibleIn(bar, self.viewIfLoaded) ||
-        [bar isDescendantOfView:content] || !CGAffineTransformIsIdentity(content.transform)) return;
-
-    CGRect header = [bar convertRect:bar.bounds toView:parent];
-    CGRect frame = content.frame;
-    CGFloat top = CGRectGetMaxY(header);
-    CGFloat bottom = CGRectGetMaxY(frame);
-    if (CGRectIsEmpty(header) || !CGRectIntersectsRect(header, frame) ||
-        top <= CGRectGetMinY(frame) || top >= bottom) return;
-    frame.origin.y = top;
-    frame.size.height = bottom - top;
-    content.frame = frame;
+    if (parent && WCDViewIsVisibleIn(header, self.viewIfLoaded) &&
+        ![header isDescendantOfView:content] && CGAffineTransformIsIdentity(content.transform)) {
+        CGRect headerRect = [header convertRect:header.bounds toView:parent];
+        CGRect frame = content.frame;
+        CGFloat top = CGRectGetMaxY(headerRect) + (card ? 6.0 : 0.0);
+        CGFloat bottom = CGRectGetMaxY(frame);
+        if (!CGRectIsEmpty(headerRect) && top > CGRectGetMinY(frame) + 0.5 && top < bottom) {
+            frame.origin.y = top;
+            frame.size.height = bottom - top;
+            content.frame = frame;
+        }
+    }
+    if (home || card) {
+        // The card can reset the result independently of viewDidLayoutSubviews.
+        WCDAlignHomeResult(self, NULL);
+    }
 }
 
 static void WCDHookLegacySearchBarLayout(id self, SEL selector) {
@@ -4797,6 +5139,13 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(BOOL), 2, NULL);
     installed += WCDInstallMethod(webSearch, sel_registerName("layoutSearchContentView"),
                                   (IMP)WCDHookWebSearchContentLayout, &WCDOriginalWebSearchContentLayout,
+                                  @encode(void), 2, NULL);
+    Class webSearchView = NSClassFromString(@"WKWebSearchView");
+    installed += WCDInstallMethod(webSearchView, @selector(setFrame:),
+                                  (IMP)WCDHookWebSearchViewSetFrame, &WCDOriginalWebSearchViewSetFrame,
+                                  @encode(void), 3, @encode(CGRect));
+    installed += WCDInstallMethod(webSearchView, @selector(layoutSubviews),
+                                  (IMP)WCDHookWebSearchViewLayout, &WCDOriginalWebSearchViewLayout,
                                   @encode(void), 2, NULL);
     installed += WCDInstallMethod(NSClassFromString(@"VerticalWebSearch"), sel_registerName("associateSearchBarWith:"),
                                   (IMP)WCDHookBrandSearchHeader, &WCDOriginalBrandSearchHeader,
