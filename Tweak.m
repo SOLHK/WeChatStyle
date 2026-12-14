@@ -1320,6 +1320,55 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     return [UIColor colorWithWhite:value / 255.0 alpha:1];
 }
 
+@interface WCDNoteGlassBackdropView : UIVisualEffectView
+- (void)stripOverlayTint;
+@end
+
+@implementation WCDNoteGlassBackdropView
+
+- (void)stripOverlayTint {
+    UIView *contentView = self.contentView;
+    for (UIView *sub in self.subviews) {
+        if (sub == contentView) continue;
+        if ([NSStringFromClass(sub.class) containsString:@"Backdrop"]) {
+            NSArray *filters = sub.layer.filters;
+            if (filters.count > 1) {
+                NSMutableArray *gaussianOnly = nil;
+                for (id filter in filters) {
+                    id name = WCDObjectProperty(filter, "name");
+                    if ([name isKindOfClass:NSString.class] &&
+                        [(NSString *)name rangeOfString:@"gaussianBlur" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                        if (!gaussianOnly) gaussianOnly = [NSMutableArray arrayWithCapacity:1];
+                        [gaussianOnly addObject:filter];
+                    }
+                }
+                if (gaussianOnly.count > 0 && gaussianOnly.count != filters.count) {
+                    sub.layer.filters = gaussianOnly;
+                }
+            }
+        } else if (!sub.hidden) {
+            sub.hidden = YES;
+        }
+    }
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self stripOverlayTint];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (self.window) [self stripOverlayTint];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    [self stripOverlayTint];
+}
+
+@end
+
 @interface WCDFlutterBarGroup : UIView
 - (instancetype)initWithOwner:(UIViewController *)owner route:(WCDFlutterBarRoute)route index:(unsigned)index;
 - (BOOL)coversPoint:(CGPoint)point inBar:(UINavigationBar *)bar event:(UIEvent *)event;
@@ -1336,6 +1385,8 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     __weak UIWindow *_lastWindow;
     unsigned _first, _count;
     UIVisualEffectView *_glass;
+    WCDNoteGlassBackdropView *_noteBackdrop;
+    UIView *_noteMarginMask;
     UIButton *_buttons[3];
     CGPoint _source[3];
     UIImage *_lastNoteImage;
@@ -1353,8 +1404,22 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     // The Flutter tree already exposes these controls and their accessibility actions.
     self.accessibilityElementsHidden = YES;
     BOOL nativeButton = WCDIsBrandFlutterBar(route);
+    BOOL note = route == WCDFlutterBarNote;
     if (@available(iOS 26.0, *)) {
         if (!nativeButton) {
+            if (note) {
+                _noteMarginMask = [[UIView alloc] initWithFrame:CGRectZero];
+                _noteMarginMask.userInteractionEnabled = NO;
+                [self addSubview:_noteMarginMask];
+
+                _noteBackdrop = [[WCDNoteGlassBackdropView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleLight]];
+                _noteBackdrop.userInteractionEnabled = NO;
+                _noteBackdrop.clipsToBounds = YES;
+                _noteBackdrop.layer.cornerCurve = kCACornerCurveContinuous;
+                _noteBackdrop.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
+                [_noteBackdrop stripOverlayTint];
+                [self addSubview:_noteBackdrop];
+            }
             UIGlassEffect *material = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
             material.interactive = YES;
             _glass = [[UIVisualEffectView alloc] initWithEffect:material];
@@ -1393,6 +1458,14 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
 
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    UIViewController *owner = _owner;
+    if (owner && previousTraitCollection.userInterfaceStyle != self.traitCollection.userInterfaceStyle) {
+        WCDScheduleFlutterGlass(owner);
+    }
 }
 
 - (void)undoStateChanged:(NSNotification *)notification {
@@ -1444,14 +1517,38 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
                     rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper {
     UIViewController *owner = _owner;
     UIView *surface = owner.viewIfLoaded;
+    BOOL note = WCDFlutterRoute(owner) == WCDFlutterBarNote;
     BOOL leftSide = (_first == 0) != rtl;
     // Cover the old Flutter ink and its hit area with the same header surface, behind the glass.
+    // Note headers use a translucent soft-edge blur over scrolled media, so keep the group container
+    // transparent and diffuse the underlying Flutter glyphs strictly inside the capsule contour.
     CGFloat left = leftSide ? CGRectGetMinX(available) : CGRectGetMinX(plate);
     CGFloat right = leftSide ? CGRectGetMaxX(plate) : CGRectGetMaxX(available);
     CGRect band = CGRectMake(left, plate.origin.y, right - left, plate.size.height);
     if (!CGRectEqualToRect(self.frame, band)) self.frame = band;
-    if (![self.backgroundColor isEqual:color]) self.backgroundColor = color;
+    UIColor *bandColor = (note && _noteBackdrop) ? UIColor.clearColor : color;
+    if (![self.backgroundColor isEqual:bandColor]) self.backgroundColor = bandColor;
     CGRect glassFrame = CGRectOffset(plate, -band.origin.x, -band.origin.y);
+    if (_noteBackdrop) {
+        if (!CGRectEqualToRect(_noteBackdrop.frame, glassFrame)) _noteBackdrop.frame = glassFrame;
+        CGFloat radius = glassFrame.size.height * 0.5;
+        if (_noteBackdrop.layer.cornerRadius != radius) _noteBackdrop.layer.cornerRadius = radius;
+        [_noteBackdrop stripOverlayTint];
+    }
+    if (_noteMarginMask) {
+        CGFloat outerSpan = leftSide ? glassFrame.origin.x : (band.size.width - CGRectGetMaxX(glassFrame));
+        CGFloat maskWidth = MIN(8.0, MAX(0.0, outerSpan));
+        CGFloat maskHeight = (_first == 0) ? 16.0 : 12.0;
+        CGFloat maskX = leftSide ? (glassFrame.origin.x - maskWidth) : CGRectGetMaxX(glassFrame);
+        CGFloat maskY = floor((band.size.height - maskHeight) * 0.5);
+        CGRect maskFrame = CGRectMake(maskX, maskY, maskWidth, maskHeight);
+        BOOL hideMask = maskWidth <= 0.5;
+        if (_noteMarginMask.hidden != hideMask) _noteMarginMask.hidden = hideMask;
+        if (!hideMask) {
+            if (!CGRectEqualToRect(_noteMarginMask.frame, maskFrame)) _noteMarginMask.frame = maskFrame;
+            if (![_noteMarginMask.backgroundColor isEqual:color]) _noteMarginMask.backgroundColor = color;
+        }
+    }
     if (_glass && !CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
     for (unsigned i = 0; i < _count; i++) {
         _source[i] = points[_first + i];
@@ -1461,7 +1558,6 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     }
     // WeChat gives its Flutter header backdrop a raised zPosition. Keep both
     // groups above that backdrop, inside the page that UIKit is animating.
-    BOOL note = WCDFlutterRoute(owner) == WCDFlutterBarNote;
     UIView *backdrop = WCDObjectProperty(helper, "navBackgroundView");
     if ((note || !_glass) && backdrop.superview != surface) backdrop = WCDObjectProperty(owner, "navBackgroundView");
     BOOL hasBackdrop = backdrop && backdrop.superview == surface;
