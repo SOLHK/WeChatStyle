@@ -8,7 +8,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.8.0";
+    return @"1.8.1";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -186,6 +186,8 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
     WCDLog(@"refreshRate export setting=%d lowPower=%d thermal=%ld", WCDHighRefreshEnabled(),
            process.lowPowerModeEnabled, (long)process.thermalState);
     WCDLog(@"photoLimitTip export setting=%d", WCDPhotoLimitTipEnabled());
+    WCDLog(@"cameraZoomMacro export setting=%d hooks=%u hits=%lu", WCDCameraZoomMacroEnabled(),
+           WCDCameraExptInstalledHooks(), (unsigned long)WCDCameraExptOverrideHitCount());
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {

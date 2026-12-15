@@ -7,6 +7,12 @@
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
 static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
+static NSString *const WCDCameraZoomMacroPreference = @"im.mjh.wcduostyle.cameraZoomMacroEnabled";
+static int WCDCameraZoomMacroCached;
+static int WCDCameraZoomMacroRebuildNeeded;
+static dispatch_once_t WCDCameraZoomMacroOnce;
+static unsigned WCDCameraExptHookCount;
+static NSUInteger WCDCameraExptHits;
 
 BOOL WCDPhotoLimitTipEnabled(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -17,6 +23,58 @@ BOOL WCDPhotoLimitTipEnabled(void) {
 void WCDSetPhotoLimitTipEnabled(BOOL enabled) {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDPhotoLimitTipPreference];
     WCDLog(@"settings: photoLimitTip=%d", enabled);
+}
+
+static void WCDEnsureCameraZoomMacroLoaded(void) {
+    dispatch_once(&WCDCameraZoomMacroOnce, ^{
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        BOOL enabled = ![defaults objectForKey:WCDCameraZoomMacroPreference] ||
+            [defaults boolForKey:WCDCameraZoomMacroPreference];
+        __atomic_store_n(&WCDCameraZoomMacroCached, enabled ? 1 : 0, __ATOMIC_RELAXED);
+    });
+}
+
+BOOL WCDCameraZoomMacroEnabled(void) {
+    if (@available(iOS 18.0, *)) {
+        WCDEnsureCameraZoomMacroLoaded();
+        return __atomic_load_n(&WCDCameraZoomMacroCached, __ATOMIC_RELAXED) != 0;
+    }
+    return NO;
+}
+
+void WCDSetCameraZoomMacroEnabled(BOOL enabled) {
+    WCDEnsureCameraZoomMacroLoaded();
+    int next = enabled ? 1 : 0;
+    int previous = __atomic_exchange_n(&WCDCameraZoomMacroCached, next, __ATOMIC_RELAXED);
+    if (previous != next) {
+        __atomic_store_n(&WCDCameraZoomMacroRebuildNeeded, 1, __ATOMIC_RELAXED);
+    }
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDCameraZoomMacroPreference];
+    WCDLog(@"settings: cameraZoomMacro=%d", enabled);
+}
+
+BOOL WCDConsumeCameraZoomMacroRebuildNeeded(void) {
+    return __atomic_exchange_n(&WCDCameraZoomMacroRebuildNeeded, 0, __ATOMIC_RELAXED) != 0;
+}
+
+void WCDRecordCameraExptInstallCount(unsigned count) {
+    if (!count) return;
+    __atomic_fetch_add(&WCDCameraExptHookCount, count, __ATOMIC_RELAXED);
+}
+
+unsigned WCDCameraExptInstalledHooks(void) {
+    return __atomic_load_n(&WCDCameraExptHookCount, __ATOMIC_RELAXED);
+}
+
+void WCDRecordCameraExptOverrideHit(NSString *key, BOOL value) {
+    NSUInteger previous = __atomic_fetch_add(&WCDCameraExptHits, 1, __ATOMIC_RELAXED);
+    if (previous == 0) {
+        WCDLog(@"cameraExpt: active firstKey=%@ value=%d", key, value);
+    }
+}
+
+NSUInteger WCDCameraExptOverrideHitCount(void) {
+    return __atomic_load_n(&WCDCameraExptHits, __ATOMIC_RELAXED);
 }
 
 static BOOL WCDNeedsWeChatShareHandoff(UIActivityType type) {
@@ -95,7 +153,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 3 : 2;
+    return section == 0 ? 4 : 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -105,7 +163,11 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
     NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
     NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
-    return [NSString stringWithFormat:@"%@\n%@\n%@", gesture, rate, photoTip];
+    NSString *camera = @"聊天拍摄多焦段与微距需要 iOS 18 或更新版本。";
+    if (@available(iOS 18.0, *)) {
+        camera = @"开启聊天拍摄多焦段与微距后，支持多摄的机型在聊天「拍摄」中可使用滑动多焦段变焦与近景自动微距，切换开关后重新打开拍摄即可生效。";
+    }
+    return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", gesture, rate, photoTip, camera];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -121,6 +183,10 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
             identifier = @"PhotoLimitTip";
             title = @"相册部分访问提示";
             action = @selector(photoLimitTipChanged:);
+        } else if (indexPath.row == 3) {
+            identifier = @"CameraZoomMacro";
+            title = @"聊天拍摄多焦段与微距";
+            action = @selector(cameraZoomMacroChanged:);
         }
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
         if (!cell) {
@@ -142,6 +208,10 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
         } else if (indexPath.row == 2) {
             toggle.on = WCDPhotoLimitTipEnabled();
             toggle.enabled = YES;
+        } else if (indexPath.row == 3) {
+            toggle.on = WCDCameraZoomMacroEnabled();
+            if (@available(iOS 18.0, *)) toggle.enabled = YES;
+            else toggle.enabled = NO;
         } else {
             toggle.on = WCDContentPopEnabled();
             if (@available(iOS 26.0, *)) toggle.enabled = YES;
@@ -184,6 +254,10 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 
 - (void)photoLimitTipChanged:(UISwitch *)toggle {
     WCDSetPhotoLimitTipEnabled(toggle.isOn);
+}
+
+- (void)cameraZoomMacroChanged:(UISwitch *)toggle {
+    WCDSetCameraZoomMacroEnabled(toggle.isOn);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
