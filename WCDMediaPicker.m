@@ -1682,7 +1682,7 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
     config.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent;
     if (@available(iOS 17.0, *)) {
         config.selection = PHPickerConfigurationSelectionContinuousAndOrdered;
-        config.disabledCapabilities = PHPickerCapabilitySelectionActions;
+        config.disabledCapabilities = PHPickerCapabilitiesSelectionActions;
     } else {
         SEL setContinuous = sel_registerName("_setAllowsContinuousSelection:");
         if ([config respondsToSelector:setContinuous]) {
