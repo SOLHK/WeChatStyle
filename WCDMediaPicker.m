@@ -1,0 +1,2396 @@
+#import "WCDMediaPicker.h"
+#import "RuntimeHook.h"
+#import "WCDDiagnostics.h"
+#import "WCDSettings.h"
+#import <Photos/Photos.h>
+#import <PhotosUI/PhotosUI.h>
+#import <QuartzCore/QuartzCore.h>
+#import <UIKit/UIKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <objc/message.h>
+#include <limits.h>
+#include <string.h>
+
+#pragma mark - Host Runtime Protocols
+
+@protocol WCDHostColor <NSObject>
++ (UIColor *)Brand_100;
+@end
+
+@protocol WCDHostPickerOption <NSObject>
+- (int)m_pickerScene;
+- (BOOL)isCamera;
+- (BOOL)isSightCamera;
+@end
+
+@protocol WCDHostControlCenter <NSObject>
+@optional
+- (BOOL)canSendOriginImage;
+- (BOOL)isOriginalImage;
+- (void)setIsOriginalImage:(BOOL)isOriginalImage;
+- (BOOL)isCombineSend;
+- (void)setIsCombineSend:(BOOL)isCombineSend;
+- (int)getPickerScene;
+@end
+
+@protocol WCDHostAsset <NSObject>
+@optional
+- (instancetype)initWithPHAsset:(PHAsset *)asset IsNeedOrigin:(BOOL)isNeedOrigin;
+- (instancetype)initWithAssetId:(NSString *)assetId localFilePath:(NSString *)path isNeedOrigin:(BOOL)isNeedOrigin;
+- (void)setM_isNeedOriginImage:(BOOL)need;
+- (BOOL)isLivePhoto;
+- (void)setM_isUseLivePhoto:(BOOL)useLivePhoto;
+- (BOOL)getIsEdited;
+- (UIImage *)getThumbImageWithSize:(CGSize)size;
+- (void)asyncGetOriginImageDataSizeWithBlock:(void (^)(NSNumber *size))block;
+- (void)asyncGetVideoFileSizeWithBlock:(void (^)(NSNumber *size))block;
+@end
+
+@protocol WCDHostAssetInfo <NSObject>
+@optional
+- (instancetype)initWithAsset:(id)asset forIndex:(int)index;
+- (id)asset;
+- (void)setFileSize:(unsigned long long)size;
+@end
+
+@protocol WCDHostPhotoPicker <NSObject>
+@optional
+- (id<WCDHostControlCenter>)controlCenter;
+- (NSArray *)selectedAssetInfos;
+- (void)setSelectedAssetInfos:(NSArray *)infos;
+- (NSArray *)getSelectedAssets;
+- (void)OnAssetSend:(id)sender;
+- (UIViewController *)prepareImagePreviewControllerWithStartAssetInfo:(id)info justPreviewSelected:(BOOL)justSelected;
+- (BOOL)isOriginSelected;
+- (void)setIsOriginSelected:(BOOL)selected;
+- (void)onOriginImageCheck:(id)sender;
+- (id)combineSendView;
+@end
+
+@protocol WCDHostOfficialPicker <NSObject>
+@optional
+- (UIViewController<WCDHostPhotoPicker> *)photoPicker;
+- (void)cancelImagePicker;
+- (BOOL)canSendMultiImage;
+- (int)maxImageCount;
+- (BOOL)canSendVideoMessage;
+- (BOOL)forceSendOriginImage;
+- (BOOL)canSendOriginImage;
+- (BOOL)isOriginalImage;
+- (void)setIsOriginalImage:(BOOL)isOriginalImage;
+- (void)attachObject:(id)object forKey:(NSString *)key;
+- (id)getAttachedObjectForKey:(NSString *)key;
+@end
+
+@protocol WCDHostImagePickerManager <NSObject>
+- (UINavigationController<WCDHostOfficialPicker> *)getImagePickerControllerWithOptionObj:(id)option delegate:(id)delegate;
+@end
+
+@protocol WCDHostPagingScrollView <NSObject>
+- (unsigned int)m_iCurrentPage;
+- (id)getPhotoatIndex:(unsigned int)index;
+@end
+
+@protocol WCDHostPreviewPhoto <NSObject>
+- (id)assetInfo;
+@end
+
+@protocol WCDHostPreviewBrowserView <NSObject>
+- (void)onOriginSelectChanged;
+@end
+
+@protocol WCDHostPreviewController <NSObject>
+@optional
+- (id)m_delegate;
+- (id<WCDHostControlCenter>)controlCenter;
+- (BOOL)isOriginSelected;
+- (void)setIsOriginSelected:(BOOL)selected;
+- (void)onOriginImageCheck:(id)sender;
+- (void)updateOriginSizeLabel;
+- (id)currentBrowserView;
+- (void)close;
+- (id)combineSendView;
+@end
+
+@protocol WCDHostCombineSendView <NSObject>
+@optional
+- (UIView *)contentView;
+- (void)updateSelected:(BOOL)selected;
+@end
+
+@protocol WCDHostMediaGroupMgr <NSObject>
++ (id<WCDHostMediaGroupMgr>)shared;
+- (BOOL)isSenderEnabled;
+@end
+
+@protocol WCDHostInputToolView <NSObject>
+- (id)delegate;
+@end
+
+#pragma mark - Associated Keys & Shared State
+
+static char WCDSourceViewKey;
+static char WCDOriginalOverrideKey;
+static char WCDImageControllerSessionKey;
+static char WCDNavSessionKey;
+static char WCDPreviewCurrentInfoKey;
+static char WCDAutoOriginalAppliedKey;
+static char WCDAutoCombineAppliedKey;
+
+static unsigned WCDMediaHookCount;
+static int WCDNativeCombineHandoffDepth;
+
+static UIColor *WCDMediaAccentColor(void) {
+    Class colorClass = NSClassFromString(@"WCColor");
+    if (colorClass && [colorClass respondsToSelector:@selector(Brand_100)]) {
+        id color = [((Class<WCDHostColor>)colorClass) Brand_100];
+        if ([color isKindOfClass:UIColor.class]) return (UIColor *)color;
+    }
+    return UIColor.systemGreenColor;
+}
+
+static NSDictionary<NSNumber *, NSString *> *WCDPickerSceneTypeMap(void) {
+    static NSDictionary<NSNumber *, NSString *> *map;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        map = @{
+            @1:  @"PICKER_TYPE_CHAT",
+            @2:  @"PICKER_SCNEN_TIMELINE",
+            @3:  @"PICKER_SCNEN_FROMJS",
+            @5:  @"PICKER_SCNEN_WCLIST",
+            @6:  @"PICKER_SCNEN_FAVNOTE",
+            @7:  @"PICKER_SCNEN_CROP",
+            @8:  @"PICKER_SCNEN_STORY",
+            @9:  @"PICKER_SCNEN_NEARBY",
+            @10: @"PICKER_SCNEN_WEAPP",
+            @11: @"PICKER_SCNEN_AVATAR",
+            @12: @"PICKER_SCNEN_ADD_EMOJI",
+            @13: @"PICKER_SCNEN_BIZ_CARD",
+            @14: @"PICKER_SCNEN_CHATROOM",
+            @15: @"PICKER_SCNEN_FINDER",
+            @16: @"PICKER_SCENE_GROUPPAY",
+            @17: @"PICKER_SCNEN_FINDER_AVATAR",
+            @19: @"PICKER_SCNEN_FINDER_LIVE",
+            @20: @"PICKER_SCNEN_CHAT_ORIGIN",
+            @21: @"PICKER_SCNEN_TEXT_STATE",
+            @22: @"PICKER_SCNEN_IMAGE_SEARCH",
+            @24: @"PICKER_SCNEN_SCREEN_SHARING",
+            @26: @"PICKER_SCNEN_TIMELINE_HEADER",
+            @29: @"PICKER_SCNEN_FINDER_CROP",
+            @30: @"PICKER_SCNEN_SPORT_CROP",
+            @31: @"PICKER_SCNEN_NEWLIFE_CROP",
+            @32: @"PICKER_SCNEN_FINDER_VIP_DYNAMIC",
+            @34: @"PICKER_SCENE_MASS_SEND",
+            @37: @"PICKER_SCNEN_TIMELINE_COMMNET",
+            @39: @"PICKER_SCENE_EMOTICON_POST",
+            @40: @"PICKER_SCENE_LIVE_AIGC_GIFT_COVER",
+            @41: @"PICKER_SCENE_WEDROP",
+            @42: @"PICKER_SCNEN_TEXT_STATE_FLUTTER_PUB",
+        };
+    });
+    return map;
+}
+
+static void WCDAttachPickerSceneType(id<WCDHostOfficialPicker> officialPicker, id option) {
+    if (![officialPicker respondsToSelector:@selector(attachObject:forKey:)] ||
+        ![option respondsToSelector:@selector(m_pickerScene)]) {
+        return;
+    }
+    if ([officialPicker respondsToSelector:@selector(getAttachedObjectForKey:)] &&
+        [officialPicker getAttachedObjectForKey:@"PICKER_TYPE"]) {
+        return;
+    }
+    int scene = [((id<WCDHostPickerOption>)option) m_pickerScene];
+    NSString *sceneName = WCDPickerSceneTypeMap()[@(scene)];
+    if (sceneName.length) {
+        [officialPicker attachObject:sceneName forKey:@"PICKER_TYPE"];
+    }
+}
+
+#pragma mark - System Camera Helper
+
+static BOOL WCDTryOpenSystemCamera(id imageController) {
+    SEL action = sel_registerName("showImagePicker:useSightCamera:sightCameraMode:");
+    NSMethodSignature *signature = [imageController methodSignatureForSelector:action];
+    if (signature.numberOfArguments != 5 ||
+        strcmp(signature.methodReturnType, @encode(void)) != 0 ||
+        strcmp([signature getArgumentTypeAtIndex:2], @encode(NSInteger)) != 0 ||
+        strcmp([signature getArgumentTypeAtIndex:3], @encode(BOOL)) != 0 ||
+        strcmp([signature getArgumentTypeAtIndex:4], @encode(NSUInteger)) != 0) {
+        return NO;
+    }
+    typedef void (*WCDShowPickerIMP)(id, SEL, NSInteger, BOOL, NSUInteger);
+    ((WCDShowPickerIMP)objc_msgSend)(imageController, action, 1, NO, 4);
+    return YES;
+}
+
+#pragma mark - Native Photo Picker Helper Classes
+
+@interface WCDPickerWeakBox : NSObject
+@property (nonatomic, weak) id value;
+@end
+
+@implementation WCDPickerWeakBox
+@end
+
+@interface WCDPickerItem : NSObject
+@property (nonatomic, strong) PHPickerResult *result;
+@property (nonatomic, strong) id asset;
+@property (nonatomic, strong) id info;
+@property (nonatomic, strong) PHAsset *photo;
+@property (nonatomic, strong) UIImage *thumbnail;
+@property (nonatomic, strong) NSNumber *byteSize;
+@property (nonatomic, strong) NSURL *localFile;
+@property (nonatomic, assign) BOOL original;
+@property (nonatomic, assign) BOOL video;
+@property (nonatomic, assign) BOOL attempted;
+@end
+
+@implementation WCDPickerItem
+@end
+
+@interface WCDPickerStripCell : UICollectionViewCell
+@property (nonatomic, strong) UIImageView *thumbnailView;
+@property (nonatomic, strong) UILabel *badge;
+@property (nonatomic, strong) UIImageView *videoMark;
+- (void)showThumbnail:(UIImage *)image animated:(BOOL)animated;
+- (void)showBadge:(BOOL)visible animated:(BOOL)animated;
+@end
+
+@implementation WCDPickerStripCell
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        _thumbnailView = [[UIImageView alloc] initWithFrame:self.contentView.bounds];
+        _thumbnailView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        _thumbnailView.contentMode = UIViewContentModeScaleAspectFill;
+        _thumbnailView.clipsToBounds = YES;
+        _thumbnailView.layer.cornerRadius = 8.0;
+        _thumbnailView.layer.cornerCurve = kCACornerCurveContinuous;
+        _thumbnailView.backgroundColor = UIColor.secondarySystemFillColor;
+        [self.contentView addSubview:_thumbnailView];
+
+        _badge = [[UILabel alloc] init];
+        _badge.text = @"原图";
+        _badge.font = [UIFont systemFontOfSize:10.0 weight:UIFontWeightSemibold];
+        _badge.textColor = UIColor.whiteColor;
+        _badge.textAlignment = NSTextAlignmentCenter;
+        _badge.backgroundColor = WCDMediaAccentColor();
+        _badge.clipsToBounds = YES;
+        _badge.layer.cornerRadius = 7.0;
+        [self.contentView addSubview:_badge];
+
+        _videoMark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"video.fill"]];
+        _videoMark.tintColor = UIColor.whiteColor;
+        _videoMark.contentMode = UIViewContentModeScaleAspectFit;
+        _videoMark.layer.shadowOpacity = 0.6f;
+        _videoMark.layer.shadowRadius = 2.0;
+        _videoMark.layer.shadowOffset = CGSizeZero;
+        [self.contentView addSubview:_videoMark];
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect bounds = self.contentView.bounds;
+    self.badge.frame = CGRectMake(CGRectGetMaxX(bounds) - 32.0, CGRectGetMaxY(bounds) - 18.0, 28.0, 14.0);
+    self.videoMark.frame = CGRectMake(5.0, CGRectGetMaxY(bounds) - 17.0, 16.0, 12.0);
+}
+
+- (void)showThumbnail:(UIImage *)image animated:(BOOL)animated {
+    if (self.thumbnailView.image == image) return;
+    if (!animated) {
+        self.thumbnailView.image = image;
+        self.thumbnailView.alpha = 1.0;
+        return;
+    }
+    BOOL wasEmpty = (self.thumbnailView.image == nil);
+    self.thumbnailView.image = image;
+    if (image && wasEmpty) {
+        self.thumbnailView.alpha = 0.0;
+        [UIView animateWithDuration:0.2 delay:0.0
+                            options:(UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction)
+                         animations:^{
+            self.thumbnailView.alpha = 1.0;
+        } completion:nil];
+    } else {
+        self.thumbnailView.alpha = 1.0;
+    }
+}
+
+- (void)showBadge:(BOOL)visible animated:(BOOL)animated {
+    CGFloat targetAlpha = visible ? 1.0 : 0.0;
+    if (self.badge.isHidden == !visible && self.badge.alpha == targetAlpha) return;
+    if (!animated) {
+        self.badge.hidden = !visible;
+        self.badge.alpha = targetAlpha;
+        self.badge.transform = CGAffineTransformIdentity;
+        return;
+    }
+    self.badge.hidden = NO;
+    if (visible) {
+        self.badge.alpha = 0.0;
+        self.badge.transform = CGAffineTransformMakeScale(0.6, 0.6);
+    }
+    [UIView animateWithDuration:0.25 delay:0.0 usingSpringWithDamping:0.75 initialSpringVelocity:0.0
+                        options:(UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction)
+                     animations:^{
+        self.badge.alpha = targetAlpha;
+        self.badge.transform = visible ? CGAffineTransformIdentity : CGAffineTransformMakeScale(0.6, 0.6);
+    } completion:^(BOOL finished) {
+        if (finished && !visible) {
+            self.badge.hidden = YES;
+            self.badge.transform = CGAffineTransformIdentity;
+        }
+    }];
+}
+
+@end
+
+@class WCDNativePickerSession;
+
+@interface WCDPickerHostController : UIViewController
+@property (nonatomic, weak) WCDNativePickerSession *session;
+@end
+
+@interface WCDNativePickerSession : NSObject <PHPickerViewControllerDelegate, UISheetPresentationControllerDelegate,
+                                              UICollectionViewDataSource, UICollectionViewDelegate>
+@property (nonatomic, weak) UINavigationController<WCDHostOfficialPicker> *officialPicker;
+@property (nonatomic, weak) id imageController;
+@property (nonatomic, weak) UIViewController *presenter;
+@property (nonatomic, strong) PHPickerViewController *picker;
+@property (nonatomic, strong) WCDPickerHostController *host;
+@property (nonatomic, strong) UIToolbar *toolbar;
+@property (nonatomic, strong) UICollectionView *strip;
+@property (nonatomic, strong) UIButton *originalButton;
+@property (nonatomic, strong) UIButton *combineButton;
+@property (nonatomic, assign) BOOL combine;
+@property (nonatomic, assign) BOOL previewing;
+@property (nonatomic, weak) UINavigationController *previewNavigation;
+@property (nonatomic, copy) NSArray *previewSnapshot;
+@property (nonatomic, weak) WCDPickerItem *pendingPreviewItem;
+@property (nonatomic, strong) UIButton *sendButton;
+@property (nonatomic, assign) CGFloat barContentHeight;
+@property (nonatomic, strong) UIStackView *toggles;
+@property (nonatomic, strong) NSMutableArray<NSProgress *> *loads;
+@property (nonatomic, strong) NSMutableArray<NSURL *> *importedFiles;
+@property (nonatomic, copy) NSArray<WCDPickerItem *> *items;
+@property (nonatomic, copy) NSArray<WCDPickerItem *> *stripItems;
+@property (nonatomic, copy) NSArray<PHPickerResult *> *reportedResults;
+@property (nonatomic, copy) NSArray<PHPickerResult *> *pendingResults;
+@property (nonatomic, assign) BOOL refreshScheduled;
+@property (nonatomic, assign) BOOL stripVisible;
+@property (nonatomic, strong) UILabel *stripHint;
+@property (nonatomic, assign) BOOL continuous;
+@property (nonatomic, assign) BOOL pickerOwnsSend;
+@property (nonatomic, assign) BOOL defaultOriginal;
+@property (nonatomic, assign) BOOL metadataBusy;
+@property (nonatomic, assign) NSUInteger metadataToken;
+@property (nonatomic, assign) BOOL importing;
+@property (nonatomic, assign) BOOL handedOff;
+@property (nonatomic, assign) BOOL cancelled;
+@property (nonatomic, assign) BOOL dismissing;
+@property (nonatomic, assign) BOOL finished;
+
+- (void)configurePresentation;
+- (void)mountPicker;
+- (void)layoutContent;
+- (void)refreshControls;
+- (void)updatePresentation;
+- (void)applyOriginal:(BOOL)original toItem:(WCDPickerItem *)item;
+- (WCDPickerItem *)itemForInfo:(id)info;
+- (void)previewDidClose;
+- (void)prepareNextItem;
+- (void)setLoading:(BOOL)loading;
+- (void)dismissOwnedModal;
+@end
+
+@implementation WCDPickerHostController
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self.session layoutContent];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    [self.session refreshControls];
+}
+
+@end
+
+@interface WCDNativePhotoPicker : NSObject
++ (PHPickerConfiguration *)configurationWithLimit:(NSInteger)limit allowVideo:(BOOL)allowVideo;
++ (BOOL)reportsLiveSelection:(PHPickerConfiguration *)configuration;
++ (void)recordSourceView:(id)source forChatController:(id)controller;
++ (NSNumber *)originalOverrideForAsset:(id)asset;
++ (BOOL)dismissForImageController:(id)imageController;
++ (BOOL)showWithManager:(id)manager option:(id)option inController:(UIViewController *)controller delegate:(id)delegate;
++ (void)updatePhotoPickerLayout:(UIViewController *)photoPicker;
++ (BOOL)isManagingPhotoPicker:(UIViewController *)photoPicker;
++ (BOOL)isManagingPreview:(UIViewController *)preview;
++ (void)preview:(UIViewController *)preview didShowAssetInfo:(id)info;
++ (BOOL)togglePreviewOriginal:(UIViewController *)preview;
++ (BOOL)finishPreview:(UIViewController *)preview;
++ (void)previewDidRequestClose:(UIViewController *)preview;
++ (void)decoratePreviewSendButton:(UIViewController *)preview;
++ (void)resetPhotoPickerSendStatus:(UIViewController *)photoPicker;
+@end
+
+static NSString *const WCDPickerStripCellID = @"WCDPickerStripCell";
+static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePicker.twoThirds";
+
+@implementation WCDNativePickerSession
+
+- (BOOL)busy {
+    return self.importing || self.handedOff;
+}
+
+- (BOOL)originalEditable {
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    if (!official) return NO;
+    return [official canSendOriginImage] && ![official forceSendOriginImage];
+}
+
+- (BOOL)allPhotosOriginal {
+    BOOL hasPhoto = NO;
+    for (WCDPickerItem *item in self.items) {
+        if (!item.video) {
+            if (!item.original) return NO;
+            hasPhoto = YES;
+        }
+    }
+    return hasPhoto ? YES : self.defaultOriginal;
+}
+
+- (BOOL)anyPhotoOriginal {
+    for (WCDPickerItem *item in self.items) {
+        if (!item.video && item.original) return YES;
+    }
+    return NO;
+}
+
+- (void)configurePresentation {
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    if (!official) return;
+    official.transitioningDelegate = nil;
+    official.modalPresentationStyle = UIModalPresentationPageSheet;
+    UISheetPresentationController *sheet = official.sheetPresentationController;
+    if (@available(iOS 16.0, *)) {
+        CGFloat stripReserve = 72.0;
+        UISheetPresentationControllerDetent *twoThirds =
+            [UISheetPresentationControllerDetent customDetentWithIdentifier:WCDPickerTwoThirdsDetentID
+                                                                   resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
+                CGFloat maxDetent = context.maximumDetentValue;
+                CGFloat target = round((maxDetent * 2.0) / 3.0) + stripReserve;
+                return MIN(maxDetent, target);
+            }];
+        sheet.detents = @[twoThirds, UISheetPresentationControllerDetent.largeDetent];
+        sheet.selectedDetentIdentifier = WCDPickerTwoThirdsDetentID;
+    } else {
+        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
+    }
+    sheet.prefersGrabberVisible = YES;
+    BOOL expandOnScroll = YES;
+    if (@available(iOS 17.0, *)) {
+        expandOnScroll = NO;
+    }
+    sheet.prefersScrollingExpandsWhenScrolledToEdge = expandOnScroll;
+
+    if (@available(iOS 18.0, *)) {
+        WCDPickerWeakBox *box = objc_getAssociatedObject(self.presenter, &WCDSourceViewKey);
+        UIView *sourceView = [box.value isKindOfClass:UIView.class] ? (UIView *)box.value : nil;
+        if (sourceView.window && !UIAccessibilityIsReduceMotionEnabled()) {
+            __weak UIViewController *weakPresenter = self.presenter;
+            UIViewControllerTransition *zoom =
+                [UIViewControllerTransition zoomWithOptions:nil
+                                         sourceViewProvider:^UIView *(UIZoomTransitionSourceViewProviderContext *context) {
+                    UIViewController *presenter = weakPresenter;
+                    WCDPickerWeakBox *currentBox = objc_getAssociatedObject(presenter, &WCDSourceViewKey);
+                    UIView *candidate = [currentBox.value isKindOfClass:UIView.class] ? (UIView *)currentBox.value : nil;
+                    if (!candidate.window) return nil;
+                    for (UIView *cursor = candidate; cursor; cursor = cursor.superview) {
+                        if (cursor.isHidden || cursor.alpha <= 0.0) return nil;
+                    }
+                    return candidate;
+                }];
+            official.preferredTransition = zoom;
+        }
+    }
+    [self updatePresentation];
+}
+
+- (void)mountPicker {
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    UIViewController<WCDHostPhotoPicker> *photoPicker = [official photoPicker];
+    if (!official || !photoPicker) return;
+
+    self.host = [[WCDPickerHostController alloc] init];
+    self.host.session = self;
+    [photoPicker loadViewIfNeeded];
+    [photoPicker addChildViewController:self.host];
+    self.host.view.frame = photoPicker.view.bounds;
+    self.host.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.host.view.backgroundColor = UIColor.systemBackgroundColor;
+    self.host.view.clipsToBounds = YES;
+    [photoPicker.view addSubview:self.host.view];
+    [self.host didMoveToParentViewController:photoPicker];
+
+    [self.host addChildViewController:self.picker];
+    [self.host.view addSubview:self.picker.view];
+    [self.picker didMoveToParentViewController:self.host];
+
+    self.toolbar = [[UIToolbar alloc] init];
+    UIToolbarAppearance *appearance = [[UIToolbarAppearance alloc] init];
+    [appearance configureWithOpaqueBackground];
+    appearance.backgroundColor = UIColor.systemBackgroundColor;
+    self.toolbar.standardAppearance = appearance;
+    self.toolbar.compactAppearance = appearance;
+    self.toolbar.scrollEdgeAppearance = appearance;
+    [self.host.view addSubview:self.toolbar];
+
+    UICollectionViewFlowLayout *layout = [[UICollectionViewFlowLayout alloc] init];
+    layout.scrollDirection = UICollectionViewScrollDirectionHorizontal;
+    layout.itemSize = CGSizeMake(56.0, 56.0);
+    layout.minimumLineSpacing = 8.0;
+    layout.sectionInset = UIEdgeInsetsMake(8.0, 16.0, 8.0, 16.0);
+
+    self.strip = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
+    self.strip.backgroundColor = UIColor.systemBackgroundColor;
+    self.strip.showsHorizontalScrollIndicator = NO;
+    self.strip.alwaysBounceHorizontal = YES;
+    self.strip.dataSource = self;
+    self.strip.delegate = self;
+    [self.strip registerClass:WCDPickerStripCell.class forCellWithReuseIdentifier:WCDPickerStripCellID];
+    self.strip.alpha = 0.0;
+    self.stripItems = @[];
+    [self.host.view insertSubview:self.strip belowSubview:self.toolbar];
+
+    self.host.view.tintColor = WCDMediaAccentColor();
+
+    self.stripHint = [[UILabel alloc] init];
+    self.stripHint.text = @"选中的照片会显示在这里";
+    self.stripHint.textAlignment = NSTextAlignmentCenter;
+    self.stripHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.stripHint.textColor = UIColor.tertiaryLabelColor;
+    [self.host.view insertSubview:self.stripHint belowSubview:self.strip];
+
+    self.originalButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.originalButton addTarget:self action:@selector(toggleAllOriginal) forControlEvents:UIControlEventTouchUpInside];
+
+    self.combineButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.combineButton addTarget:self action:@selector(toggleCombine) forControlEvents:UIControlEventTouchUpInside];
+
+    self.toggles = [[UIStackView alloc] initWithArrangedSubviews:@[self.originalButton, self.combineButton]];
+    self.toggles.axis = UILayoutConstraintAxisHorizontal;
+    self.toggles.alignment = UIStackViewAlignmentCenter;
+    self.toggles.spacing = 8.0;
+    [self.toolbar addSubview:self.toggles];
+
+    self.sendButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.sendButton addTarget:self action:@selector(sendSelection) forControlEvents:UIControlEventTouchUpInside];
+    self.sendButton.hidden = YES;
+    [self.toolbar addSubview:self.sendButton];
+
+    [official setNavigationBarHidden:YES animated:NO];
+    [self refreshControls];
+    [WCDNativePhotoPicker updatePhotoPickerLayout:photoPicker];
+}
+
+- (void)layoutContent {
+    if (!self.host || !self.toolbar) return;
+    CGRect bounds = self.host.view.bounds;
+    UIEdgeInsets safe = self.host.view.safeAreaInsets;
+    CGFloat barHeight = [self.toolbar sizeThatFits:CGSizeMake(CGRectGetWidth(bounds), CGFLOAT_MAX)].height;
+    CGSize togglesMin = [self.toggles systemLayoutSizeFittingSize:UILayoutFittingCompressedSize];
+    if (barHeight < togglesMin.height + 8.0) {
+        barHeight = ceil(togglesMin.height + 8.0);
+    }
+    CGFloat toolbarY = MAX(0.0, CGRectGetHeight(bounds) - safe.bottom - barHeight);
+    self.toolbar.frame = CGRectMake(0.0, toolbarY, CGRectGetWidth(bounds), barHeight + safe.bottom);
+    self.barContentHeight = barHeight;
+
+    [UIView performWithoutAnimation:^{
+        [self layoutToggles];
+    }];
+
+    CGFloat stripHeight = 72.0;
+    CGFloat visibleOffset = self.stripVisible ? stripHeight : 0.0;
+    self.strip.frame = CGRectMake(0.0, toolbarY - visibleOffset, CGRectGetWidth(bounds), stripHeight);
+    self.strip.alpha = self.stripVisible ? 1.0 : 0.0;
+
+    CGFloat topPad = 16.0;
+    if (@available(iOS 17.0, *)) {
+        topPad = 0.0;
+    }
+    CGFloat reservedStrip = self.continuous ? stripHeight : 0.0;
+    CGFloat pickerHeight = MAX(0.0, toolbarY - reservedStrip - topPad);
+    self.picker.view.frame = CGRectMake(0.0, topPad, CGRectGetWidth(bounds), pickerHeight);
+    self.stripHint.frame = CGRectMake(0.0, toolbarY - reservedStrip, CGRectGetWidth(bounds), reservedStrip);
+    self.stripHint.alpha = self.stripVisible ? 0.0 : 1.0;
+}
+
+- (NSInteger)collectionView:(UICollectionView *)collectionView numberOfItemsInSection:(NSInteger)section {
+    return (NSInteger)self.stripItems.count;
+}
+
+- (void)configureStripCell:(WCDPickerStripCell *)cell index:(NSUInteger)index animated:(BOOL)animated {
+    if (index >= self.stripItems.count) return;
+    WCDPickerItem *item = self.stripItems[index];
+    [cell showThumbnail:item.thumbnail animated:animated];
+    cell.videoMark.hidden = !item.video;
+    [cell showBadge:(!item.video && item.original) animated:animated];
+
+    cell.isAccessibilityElement = YES;
+    NSString *kind = item.video ? @"视频" : @"照片";
+    cell.accessibilityLabel = [NSString stringWithFormat:@"%@ %lu", kind, (unsigned long)(index + 1)];
+    cell.accessibilityValue = item.video ? nil : (item.original ? @"原图" : @"标准画质");
+    cell.accessibilityHint = @"轻点预览、编辑或切换原图";
+}
+
+- (__kindof UICollectionViewCell *)collectionView:(UICollectionView *)collectionView
+                           cellForItemAtIndexPath:(NSIndexPath *)indexPath {
+    WCDPickerStripCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:WCDPickerStripCellID
+                                                                         forIndexPath:indexPath];
+    [self configureStripCell:cell index:(NSUInteger)indexPath.item animated:NO];
+    return cell;
+}
+
+- (void)collectionView:(UICollectionView *)collectionView didSelectItemAtIndexPath:(NSIndexPath *)indexPath {
+    [collectionView deselectItemAtIndexPath:indexPath animated:NO];
+    NSUInteger index = (NSUInteger)indexPath.item;
+    if (!self.busy && index < self.stripItems.count) {
+        [self openPreviewForItem:self.stripItems[index]];
+    }
+}
+
+- (WCDPickerItem *)itemForInfo:(id)info {
+    if (!info) return nil;
+    for (WCDPickerItem *item in self.items) {
+        if (item.info == info) return item;
+    }
+    id asset = [info respondsToSelector:@selector(asset)] ? [((id<WCDHostAssetInfo>)info) asset] : nil;
+    if (asset) {
+        for (WCDPickerItem *item in self.items) {
+            if (item.asset == asset) return item;
+        }
+    }
+    return nil;
+}
+
+- (void)openPreviewForItem:(WCDPickerItem *)item {
+    [self flushPendingResults];
+    if (self.previewing || self.busy || ![self.items containsObject:item]) return;
+
+    UIViewController<WCDHostPhotoPicker> *photoPicker = [self.officialPicker photoPicker];
+    if (![photoPicker respondsToSelector:@selector(prepareImagePreviewControllerWithStartAssetInfo:justPreviewSelected:)] ||
+        ![photoPicker respondsToSelector:@selector(controlCenter)]) {
+        return;
+    }
+
+    for (WCDPickerItem *candidate in self.items) {
+        if (!candidate.asset) {
+            self.pendingPreviewItem = item;
+            [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(prepareNextItem) object:nil];
+            [self prepareNextItem];
+            return;
+        }
+    }
+
+    self.pendingPreviewItem = nil;
+    NSMutableArray *infos = [NSMutableArray arrayWithCapacity:self.items.count];
+    Class assetInfoClass = NSClassFromString(@"MMAssetInfo");
+    if (!assetInfoClass) return;
+
+    for (WCDPickerItem *candidate in self.items) {
+        [self applyOriginal:candidate.original toItem:candidate];
+        if (!candidate.info) {
+            id created = [[assetInfoClass alloc] initWithAsset:candidate.asset forIndex:(int)infos.count];
+            candidate.info = created;
+        }
+        if (!candidate.info) return;
+        if (candidate.byteSize && [candidate.info respondsToSelector:@selector(setFileSize:)]) {
+            [((id<WCDHostAssetInfo>)candidate.info) setFileSize:candidate.byteSize.unsignedLongLongValue];
+        }
+        [infos addObject:candidate.info];
+    }
+
+    id<WCDHostControlCenter> controlCenter = [photoPicker controlCenter];
+    if ([controlCenter respondsToSelector:@selector(setIsCombineSend:)]) {
+        [controlCenter setIsCombineSend:self.combine];
+    }
+    if ([controlCenter respondsToSelector:@selector(setIsOriginalImage:)]) {
+        [controlCenter setIsOriginalImage:(!item.video && item.original)];
+    }
+
+    [photoPicker setSelectedAssetInfos:infos];
+    self.previewSnapshot = infos;
+    self.previewing = YES;
+
+    UIViewController *previewVC =
+        [photoPicker prepareImagePreviewControllerWithStartAssetInfo:item.info justPreviewSelected:YES];
+    if (![previewVC isKindOfClass:UIViewController.class]) {
+        self.previewing = NO;
+        self.previewSnapshot = nil;
+        return;
+    }
+
+    Class navClass = NSClassFromString(@"MMUINavigationController") ?: UINavigationController.class;
+    UINavigationController *nav = [[navClass alloc] initWithRootViewController:previewVC];
+    nav.modalPresentationStyle = UIModalPresentationFullScreen;
+    nav.modalPresentationCapturesStatusBarAppearance = YES;
+    self.previewNavigation = nav;
+    [self.officialPicker presentViewController:nav animated:YES completion:nil];
+}
+
+- (void)previewDidClose {
+    self.previewing = NO;
+    UIViewController<WCDHostPhotoPicker> *photoPicker = [self.officialPicker photoPicker];
+    NSArray *selectedInfos = [photoPicker selectedAssetInfos] ?: @[];
+    id<WCDHostControlCenter> controlCenter =
+        [photoPicker respondsToSelector:@selector(controlCenter)] ? [photoPicker controlCenter] : nil;
+    if ([controlCenter respondsToSelector:@selector(isCombineSend)]) {
+        self.combine = [controlCenter isCombineSend];
+    }
+
+    NSMutableArray<WCDPickerItem *> *unmatched = [NSMutableArray array];
+    for (id oldInfo in self.previewSnapshot) {
+        WCDPickerItem *matched = [self itemForInfo:oldInfo];
+        if (matched && ![selectedInfos containsObject:oldInfo]) {
+            [unmatched addObject:matched];
+        }
+    }
+
+    NSMutableArray<WCDPickerItem *> *remaining = [NSMutableArray arrayWithCapacity:selectedInfos.count];
+    for (id info in selectedInfos) {
+        WCDPickerItem *item = nil;
+        if ([self.previewSnapshot containsObject:info]) {
+            item = [self itemForInfo:info];
+        }
+        if (!item && unmatched.count > 0) {
+            item = unmatched.firstObject;
+            [unmatched removeObjectAtIndex:0];
+            item.info = info;
+        }
+        if (!item || [remaining containsObject:item]) continue;
+
+        if ([info respondsToSelector:@selector(asset)]) {
+            id newAsset = [((id<WCDHostAssetInfo>)info) asset];
+            if (newAsset && newAsset != item.asset) {
+                item.asset = newAsset;
+                [self applyOriginal:item.original toItem:item];
+            }
+        }
+        if ([item.asset respondsToSelector:@selector(getIsEdited)] &&
+            [((id<WCDHostAsset>)item.asset) getIsEdited]) {
+            if ([item.asset respondsToSelector:@selector(getThumbImageWithSize:)]) {
+                UIImage *editedThumb = [((id<WCDHostAsset>)item.asset) getThumbImageWithSize:CGSizeMake(168.0, 168.0)];
+                if (editedThumb) item.thumbnail = editedThumb;
+                item.byteSize = nil;
+                item.attempted = NO;
+            }
+        }
+        [remaining addObject:item];
+    }
+
+    NSMutableArray<NSString *> *deselectedIDs = [NSMutableArray array];
+    for (WCDPickerItem *oldItem in self.items) {
+        if ([remaining containsObject:oldItem]) continue;
+        NSString *identifier = oldItem.result.assetIdentifier;
+        if (identifier.length) {
+            [deselectedIDs addObject:identifier];
+        }
+        if (oldItem.localFile) {
+            [NSFileManager.defaultManager removeItemAtURL:oldItem.localFile error:NULL];
+            [self.importedFiles removeObject:oldItem.localFile];
+        }
+    }
+
+    self.previewSnapshot = nil;
+    self.items = remaining;
+
+    if (deselectedIDs.count > 0) {
+        if (@available(iOS 16.0, *)) {
+            [self.picker deselectAssetsWithIdentifiers:deselectedIDs];
+        }
+    }
+    [self refreshControls];
+    [self scheduleMetadata];
+}
+
+- (BOOL)combineAvailable {
+    UIViewController<WCDHostPhotoPicker> *photoPicker = [self.officialPicker photoPicker];
+    id<WCDHostControlCenter> controlCenter =
+        [photoPicker respondsToSelector:@selector(controlCenter)] ? [photoPicker controlCenter] : nil;
+    if (![controlCenter respondsToSelector:@selector(setIsCombineSend:)] ||
+        ![controlCenter respondsToSelector:@selector(getPickerScene)]) {
+        return NO;
+    }
+    int scene = [controlCenter getPickerScene];
+    if (scene != 1 && scene != 14) return NO;
+    Class mgrClass = NSClassFromString(@"MsgMediaGroupMgr");
+    if (!mgrClass || ![mgrClass respondsToSelector:@selector(shared)]) return NO;
+    id<WCDHostMediaGroupMgr> mgr = [((Class<WCDHostMediaGroupMgr>)mgrClass) shared];
+    return [mgr respondsToSelector:@selector(isSenderEnabled)] && [mgr isSenderEnabled];
+}
+
+- (BOOL)combineReady {
+    NSUInteger eligible = 0;
+    for (WCDPickerItem *item in self.items) {
+        if (item.photo.playbackStyle != PHAssetPlaybackStyleImageAnimated) {
+            eligible++;
+        }
+    }
+    return eligible > 1;
+}
+
+- (void)toggleCombine {
+    if (self.busy || !self.combineReady) return;
+    self.combine = !self.combine;
+    [self refreshControls];
+}
+
+- (void)syncStrip {
+    NSArray<WCDPickerItem *> *oldItems = self.stripItems ?: @[];
+    NSArray<WCDPickerItem *> *newItems = self.continuous ? (self.items ?: @[]) : @[];
+    BOOL shouldShow = newItems.count > 0;
+    BOOL animate = (self.strip.window != nil) && !UIAccessibilityIsReduceMotionEnabled();
+
+    if (!shouldShow && self.stripVisible && animate) {
+        self.stripVisible = NO;
+        [UIView animateWithDuration:0.3 delay:0.0 usingSpringWithDamping:1.0 initialSpringVelocity:0.0
+                            options:(UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction)
+                         animations:^{
+            [self layoutContent];
+        } completion:^(__unused BOOL finished) {
+            if (!self.stripVisible) {
+                self.stripItems = @[];
+                [self.strip reloadData];
+            }
+        }];
+        return;
+    }
+
+    if (![oldItems isEqualToArray:newItems]) {
+        NSMutableArray<NSIndexPath *> *deletes = [NSMutableArray array];
+        NSMutableArray<NSIndexPath *> *inserts = [NSMutableArray array];
+        NSMutableArray<WCDPickerItem *> *keptOld = [NSMutableArray array];
+        NSMutableArray<WCDPickerItem *> *keptNew = [NSMutableArray array];
+
+        [oldItems enumerateObjectsUsingBlock:^(WCDPickerItem *obj, NSUInteger idx, __unused BOOL *stop) {
+            if ([newItems containsObject:obj]) {
+                [keptOld addObject:obj];
+            } else {
+                [deletes addObject:[NSIndexPath indexPathForItem:(NSInteger)idx inSection:0]];
+            }
+        }];
+        [newItems enumerateObjectsUsingBlock:^(WCDPickerItem *obj, NSUInteger idx, __unused BOOL *stop) {
+            if ([oldItems containsObject:obj]) {
+                [keptNew addObject:obj];
+            } else {
+                [inserts addObject:[NSIndexPath indexPathForItem:(NSInteger)idx inSection:0]];
+            }
+        }];
+
+        self.stripItems = newItems;
+        if (!animate || !self.stripVisible || ![keptOld isEqualToArray:keptNew]) {
+            [self.strip reloadData];
+        } else {
+            [self.strip performBatchUpdates:^{
+                [self.strip deleteItemsAtIndexPaths:deletes];
+                [self.strip insertItemsAtIndexPaths:inserts];
+            } completion:nil];
+            NSIndexPath *lastInsert = inserts.lastObject;
+            if (lastInsert) {
+                [self.strip scrollToItemAtIndexPath:lastInsert
+                                   atScrollPosition:UICollectionViewScrollPositionRight
+                                           animated:YES];
+            }
+        }
+    }
+
+    for (NSIndexPath *path in self.strip.indexPathsForVisibleItems) {
+        WCDPickerStripCell *cell = (WCDPickerStripCell *)[self.strip cellForItemAtIndexPath:path];
+        NSUInteger idx = (NSUInteger)path.item;
+        if (cell && idx < self.stripItems.count) {
+            [self configureStripCell:cell index:idx animated:animate];
+        }
+    }
+
+    if (shouldShow != self.stripVisible) {
+        self.stripVisible = shouldShow;
+        if (!animate) {
+            [self layoutContent];
+        } else {
+            [UIView animateWithDuration:0.35 delay:0.0 usingSpringWithDamping:1.0 initialSpringVelocity:0.0
+                                options:(UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction)
+                             animations:^{
+                [self layoutContent];
+            } completion:nil];
+        }
+    }
+}
+
+- (NSString *)originalSizeDescription {
+    NSUInteger originalCount = 0;
+    NSUInteger unknownCount = 0;
+    long long totalBytes = 0;
+
+    for (WCDPickerItem *item in self.items) {
+        if (!item.video && item.original) {
+            originalCount++;
+            if (!item.byteSize) {
+                unknownCount++;
+            } else {
+                long long bytes = item.byteSize.longLongValue;
+                if (bytes < 0) bytes = 0;
+                if (totalBytes > LLONG_MAX - bytes) {
+                    totalBytes = LLONG_MAX;
+                } else {
+                    totalBytes += bytes;
+                }
+            }
+        }
+    }
+    if (originalCount == 0) return nil;
+    if (unknownCount == originalCount) return @"计算中";
+    NSString *formatted = [NSByteCountFormatter stringFromByteCount:totalBytes countStyle:NSByteCountFormatterCountStyleFile];
+    if (unknownCount > 0) {
+        return [formatted stringByAppendingString:@"+"];
+    }
+    return formatted;
+}
+
+- (void)refreshControls {
+    if (!self.toolbar) return;
+    BOOL busy = self.busy;
+    BOOL allOriginal = self.allPhotosOriginal;
+    BOOL anyOriginal = self.anyPhotoOriginal;
+
+    UIButtonConfiguration *origConfig = UIButtonConfiguration.plainButtonConfiguration;
+    NSString *origSymbol = allOriginal ? @"checkmark.circle.fill" : (anyOriginal ? @"minus.circle.fill" : @"circle");
+    origConfig.image = [UIImage systemImageNamed:origSymbol];
+    origConfig.preferredSymbolConfigurationForImage =
+        [UIImageSymbolConfiguration configurationWithPointSize:17.0 weight:UIImageSymbolWeightRegular];
+    origConfig.imagePadding = 5.0;
+    origConfig.contentInsets = NSDirectionalEdgeInsetsMake(4.0, 8.0, 4.0, 8.0);
+    origConfig.title = @"原图";
+    origConfig.baseForegroundColor = (allOriginal || anyOriginal) ? WCDMediaAccentColor() : UIColor.labelColor;
+
+    NSString *sizeDesc = [self originalSizeDescription];
+    if (self.items.count > 0) {
+        origConfig.subtitle = sizeDesc
+            ? [NSString stringWithFormat:@"已选 %lu · %@", (unsigned long)self.items.count, sizeDesc]
+            : [NSString stringWithFormat:@"已选 %lu", (unsigned long)self.items.count];
+    }
+
+    UIConfigurationTextAttributesTransformer titleTransformer =
+        ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *incoming) {
+            NSMutableDictionary<NSAttributedStringKey, id> *attrs = [incoming mutableCopy];
+            attrs[NSFontAttributeName] = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+            return attrs;
+        };
+    UIConfigurationTextAttributesTransformer subtitleTransformer =
+        ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *incoming) {
+            NSMutableDictionary<NSAttributedStringKey, id> *attrs = [incoming mutableCopy];
+            attrs[NSFontAttributeName] = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+            attrs[NSForegroundColorAttributeName] = UIColor.secondaryLabelColor;
+            return attrs;
+        };
+
+    origConfig.titleTextAttributesTransformer = titleTransformer;
+    origConfig.subtitleTextAttributesTransformer = subtitleTransformer;
+
+    UIButtonConfiguration *sendConfig = UIButtonConfiguration.filledButtonConfiguration;
+    sendConfig.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    sendConfig.contentInsets = NSDirectionalEdgeInsetsMake(6.0, 16.0, 6.0, 16.0);
+    sendConfig.title = self.items.count > 0
+        ? [NSString stringWithFormat:@"发送(%lu)", (unsigned long)self.items.count]
+        : @"发送";
+    sendConfig.titleTextAttributesTransformer = titleTransformer;
+    sendConfig.showsActivityIndicator = busy;
+
+    [UIView performWithoutAnimation:^{
+        if (![self.originalButton.configuration isEqual:origConfig]) {
+            self.originalButton.configuration = origConfig;
+            [self.originalButton sizeToFit];
+        }
+        if (![self.sendButton.configuration isEqual:sendConfig]) {
+            self.sendButton.configuration = sendConfig;
+        }
+        self.sendButton.enabled = !busy && self.items.count > 0;
+        [self.toolbar layoutIfNeeded];
+    }];
+
+    self.originalButton.enabled = !busy && self.originalEditable;
+    self.originalButton.accessibilityLabel = @"原图";
+    self.originalButton.accessibilityValue = allOriginal ? @"全部开启" : (anyOriginal ? @"部分开启" : @"关闭");
+    self.originalButton.accessibilityHint = self.continuous
+        ? @"轻点切换全部原图，轻点上方缩略图预览并单张切换"
+        : @"轻点切换原图";
+
+    BOOL showCombine = self.continuous && [self combineAvailable];
+    if (showCombine) {
+        BOOL ready = [self combineReady];
+        UIButtonConfiguration *combineConfig = UIButtonConfiguration.plainButtonConfiguration;
+        combineConfig.image = [UIImage systemImageNamed:(self.combine ? @"checkmark.circle.fill" : @"circle")];
+        combineConfig.preferredSymbolConfigurationForImage = origConfig.preferredSymbolConfigurationForImage;
+        combineConfig.imagePadding = origConfig.imagePadding;
+        combineConfig.contentInsets = origConfig.contentInsets;
+        combineConfig.title = @"合并";
+        if (self.items.count > 0) {
+            combineConfig.subtitle = ready ? @"合并显示" : @"至少 2 张";
+        }
+        combineConfig.subtitleTextAttributesTransformer = subtitleTransformer;
+        combineConfig.titleTextAttributesTransformer = titleTransformer;
+        if (!ready) {
+            combineConfig.baseForegroundColor = UIColor.tertiaryLabelColor;
+        } else {
+            combineConfig.baseForegroundColor = self.combine ? WCDMediaAccentColor() : UIColor.labelColor;
+        }
+        [UIView performWithoutAnimation:^{
+            if (![self.combineButton.configuration isEqual:combineConfig]) {
+                self.combineButton.configuration = combineConfig;
+                [self.combineButton sizeToFit];
+            }
+        }];
+        self.combineButton.enabled = ready && !busy;
+        self.combineButton.accessibilityValue = self.combine ? @"开启" : @"关闭";
+    }
+
+    BOOL showSend = (self.continuous && !self.pickerOwnsSend) || busy;
+    [UIView performWithoutAnimation:^{
+        if (self.sendButton.isHidden == showSend) {
+            self.sendButton.hidden = !showSend;
+        }
+        if (self.combineButton.isHidden == showCombine) {
+            self.combineButton.hidden = !showCombine;
+        }
+        [self layoutToggles];
+    }];
+
+    self.picker.view.userInteractionEnabled = !busy;
+    [self syncStrip];
+}
+
+- (void)layoutToggles {
+    CGFloat width = CGRectGetWidth(self.toolbar.bounds);
+    CGFloat centerY = self.barContentHeight * 0.5;
+    CGSize togglesSize = [self.toggles systemLayoutSizeFittingSize:UILayoutFittingCompressedSize];
+    CGFloat sendHeight = MAX(34.0, togglesSize.height);
+    CGFloat sendWidth = MAX(sendHeight, [self.sendButton sizeThatFits:CGSizeMake(CGFLOAT_MAX, sendHeight)].width);
+    CGFloat sendX = width - 16.0 - sendWidth;
+    self.sendButton.frame = CGRectMake(sendX, round(centerY - sendHeight * 0.5), sendWidth, sendHeight);
+
+    CGFloat togglesX = round((width - togglesSize.width) * 0.5);
+    if (!self.sendButton.isHidden) {
+        togglesX = MIN(togglesX, sendX - 8.0 - togglesSize.width);
+    }
+    togglesX = MAX(8.0, togglesX);
+    self.toggles.frame = CGRectMake(togglesX, round(centerY - togglesSize.height * 0.5),
+                                    togglesSize.width, togglesSize.height);
+    [self.toolbar bringSubviewToFront:self.toggles];
+    [self.toolbar bringSubviewToFront:self.sendButton];
+}
+
+- (void)setNeedsRefresh {
+    if (self.refreshScheduled) return;
+    self.refreshScheduled = YES;
+    __weak WCDNativePickerSession *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(50 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+        WCDNativePickerSession *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        strongSelf.refreshScheduled = NO;
+        if (!strongSelf.cancelled && !strongSelf.finished) {
+            [strongSelf refreshControls];
+        }
+    });
+}
+
+- (void)toggleAllOriginal {
+    if (self.busy || !self.originalEditable) return;
+    BOOL next = !self.allPhotosOriginal;
+    self.defaultOriginal = next;
+    for (WCDPickerItem *item in self.items) {
+        if (!item.video) {
+            [self applyOriginal:next toItem:item];
+        }
+    }
+    [self refreshControls];
+    [self scheduleMetadata];
+}
+
+- (void)updatePresentation {
+    BOOL modalBusy = self.busy;
+    self.officialPicker.modalInPresentation = modalBusy;
+    [self.officialPicker photoPicker].modalInPresentation = modalBusy;
+    self.picker.modalInPresentation = modalBusy;
+    self.host.modalInPresentation = modalBusy;
+    self.officialPicker.sheetPresentationController.delegate = self;
+}
+
+- (void)applyOriginal:(BOOL)original toItem:(WCDPickerItem *)item {
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    if ([official forceSendOriginImage]) {
+        item.original = YES;
+    } else {
+        item.original = [official canSendOriginImage] && original;
+    }
+    if (item.asset && !item.video) {
+        objc_setAssociatedObject(item.asset, &WCDOriginalOverrideKey, @(item.original), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if ([item.asset respondsToSelector:@selector(setM_isNeedOriginImage:)]) {
+            [((id<WCDHostAsset>)item.asset) setM_isNeedOriginImage:item.original];
+        }
+    }
+}
+
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    if (picker != self.picker) return;
+    if (self.importing || self.handedOff || self.cancelled || self.finished) return;
+    if (results.count > (NSUInteger)INT_MAX) {
+        [self importFailed];
+        return;
+    }
+    if (!self.continuous && results.count == 0) {
+        [self cancel];
+        return;
+    }
+    if (self.pickerOwnsSend) {
+        NSArray<PHPickerResult *> *prev = self.reportedResults ?: @[];
+        if ([self results:results matchResults:prev]) {
+            [self flushPendingResults];
+            if (results.count == 0) {
+                [self cancel];
+            } else {
+                [self sendSelection];
+            }
+            return;
+        }
+    }
+    self.reportedResults = results;
+    if (self.continuous) {
+        BOOL hadPending = (self.pendingResults != nil);
+        self.pendingResults = results;
+        if (!hadPending) {
+            [self performSelector:@selector(flushPendingResults) withObject:nil afterDelay:0.12];
+        }
+        return;
+    }
+    [self applyResults:results];
+    [self sendSelection];
+}
+
+- (void)flushPendingResults {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushPendingResults) object:nil];
+    NSArray<PHPickerResult *> *pending = self.pendingResults;
+    self.pendingResults = nil;
+    if (pending && !self.importing && !self.handedOff && !self.cancelled && !self.finished) {
+        [self applyResults:pending];
+        [self scheduleMetadata];
+    }
+}
+
+- (void)scheduleMetadata {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(prepareNextItem) object:nil];
+    [self performSelector:@selector(prepareNextItem) withObject:nil afterDelay:0.4];
+}
+
+- (void)applyResults:(NSArray<PHPickerResult *> *)results {
+    NSMutableArray<WCDPickerItem *> *nextItems = [NSMutableArray arrayWithCapacity:results.count];
+    PHAuthorizationStatus auth = [PHPhotoLibrary authorizationStatusForAccessLevel:PHAccessLevelReadWrite];
+    NSMutableDictionary<NSString *, PHAsset *> *fetchedAssets = [NSMutableDictionary dictionary];
+
+    if (auth == PHAuthorizationStatusAuthorized || auth == PHAuthorizationStatusLimited) {
+        NSMutableSet<NSString *> *existingIDs = [NSMutableSet set];
+        for (WCDPickerItem *existing in self.items) {
+            if (existing.result.assetIdentifier.length) {
+                [existingIDs addObject:existing.result.assetIdentifier];
+            }
+        }
+        NSMutableArray<NSString *> *neededIDs = [NSMutableArray array];
+        for (PHPickerResult *res in results) {
+            if (res.assetIdentifier.length && ![existingIDs containsObject:res.assetIdentifier]) {
+                [neededIDs addObject:res.assetIdentifier];
+            }
+        }
+        if (neededIDs.count > 0) {
+            PHFetchResult<PHAsset *> *fetch = [PHAsset fetchAssetsWithLocalIdentifiers:neededIDs options:nil];
+            for (PHAsset *phAsset in fetch) {
+                if (phAsset.localIdentifier.length) {
+                    fetchedAssets[phAsset.localIdentifier] = phAsset;
+                }
+            }
+        }
+    }
+
+    Class phAssetWrapperClass = NSClassFromString(@"MMAssetForPHAssetFramework");
+    for (PHPickerResult *res in results) {
+        WCDPickerItem *matched = nil;
+        for (WCDPickerItem *existing in self.items) {
+            if (res.assetIdentifier.length) {
+                if ([existing.result.assetIdentifier isEqualToString:res.assetIdentifier] ||
+                    existing.result.itemProvider == res.itemProvider) {
+                    matched = existing;
+                    break;
+                }
+            } else if (existing.result.itemProvider == res.itemProvider) {
+                matched = existing;
+                break;
+            }
+        }
+        if (!matched) {
+            matched = [[WCDPickerItem alloc] init];
+            matched.result = res;
+            matched.video = [res.itemProvider hasItemConformingToTypeIdentifier:UTTypeMovie.identifier];
+            matched.original = self.defaultOriginal;
+            if (res.assetIdentifier.length) {
+                matched.photo = fetchedAssets[res.assetIdentifier];
+            }
+            if (matched.photo) {
+                matched.video = (matched.photo.mediaType == PHAssetMediaTypeVideo);
+                if (matched.video) matched.original = NO;
+                if (phAssetWrapperClass) {
+                    id mmAsset = [[phAssetWrapperClass alloc] initWithPHAsset:matched.photo IsNeedOrigin:matched.original];
+                    matched.asset = mmAsset;
+                    [self applyOriginal:matched.original toItem:matched];
+                }
+            } else if (matched.video) {
+                matched.original = NO;
+            }
+            [self loadThumbnail:matched];
+        }
+        [nextItems addObject:matched];
+    }
+
+    for (WCDPickerItem *oldItem in self.items) {
+        if (oldItem.localFile && ![nextItems containsObject:oldItem]) {
+            [NSFileManager.defaultManager removeItemAtURL:oldItem.localFile error:NULL];
+            [self.importedFiles removeObject:oldItem.localFile];
+        }
+    }
+
+    self.items = nextItems;
+    [self refreshControls];
+}
+
+- (BOOL)results:(NSArray<PHPickerResult *> *)lhs matchResults:(NSArray<PHPickerResult *> *)rhs {
+    if (lhs.count != rhs.count) return NO;
+    for (NSUInteger i = 0; i < lhs.count; i++) {
+        PHPickerResult *a = lhs[i];
+        PHPickerResult *b = rhs[i];
+        if (a.assetIdentifier.length) {
+            if (![a.assetIdentifier isEqualToString:b.assetIdentifier]) return NO;
+        } else if (a.itemProvider != b.itemProvider) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+- (void)loadThumbnail:(WCDPickerItem *)item {
+    __weak WCDNativePickerSession *weakSelf = self;
+    __weak WCDPickerItem *weakItem = item;
+    void (^applyThumb)(UIImage *) = ^(UIImage *image) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            WCDNativePickerSession *strongSelf = weakSelf;
+            WCDPickerItem *strongItem = weakItem;
+            if (!strongSelf || strongSelf.cancelled || strongSelf.finished || !strongItem || !image) return;
+            strongItem.thumbnail = image;
+            [strongSelf setNeedsRefresh];
+        });
+    };
+
+    if (item.photo) {
+        PHImageRequestOptions *options = [[PHImageRequestOptions alloc] init];
+        options.networkAccessAllowed = NO;
+        options.resizeMode = PHImageRequestOptionsResizeModeFast;
+        [PHImageManager.defaultManager requestImageForAsset:item.photo
+                                                 targetSize:CGSizeMake(168.0, 168.0)
+                                                contentMode:PHImageContentModeAspectFill
+                                                    options:options
+                                              resultHandler:^(UIImage *result, __unused NSDictionary *info) {
+            applyThumb(result);
+        }];
+    } else {
+        [item.result.itemProvider loadPreviewImageWithOptions:nil
+                                            completionHandler:^(id<NSSecureCoding> preview, __unused NSError *error) {
+            if ([(id)preview isKindOfClass:UIImage.class]) {
+                applyThumb((UIImage *)preview);
+            }
+        }];
+    }
+}
+
+- (void)prepareNextItem {
+    if (self.metadataBusy || self.cancelled || self.finished || self.handedOff) return;
+
+    WCDPickerItem *target = nil;
+    for (WCDPickerItem *candidate in self.items) {
+        if (!candidate.attempted &&
+            (!candidate.asset || (!candidate.video && candidate.original && !candidate.byteSize))) {
+            target = candidate;
+            break;
+        }
+    }
+
+    if (!target) {
+        if (self.importing) {
+            [self sendPreparedItems];
+        } else if (self.pendingPreviewItem) {
+            [self openPreviewForItem:self.pendingPreviewItem];
+        }
+        return;
+    }
+
+    target.attempted = YES;
+    self.metadataBusy = YES;
+    self.metadataToken += 1;
+    NSUInteger token = self.metadataToken;
+    __weak WCDNativePickerSession *weakSelf = self;
+
+    if (target.asset) {
+        void (^finishSize)(NSNumber *) = ^(NSNumber *sizeNumber) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                WCDNativePickerSession *strongSelf = weakSelf;
+                if (!strongSelf || strongSelf.cancelled || strongSelf.finished) return;
+                if ([sizeNumber isKindOfClass:NSNumber.class] && sizeNumber.longLongValue > 0) {
+                    target.byteSize = sizeNumber;
+                }
+                [strongSelf setNeedsRefresh];
+                if (strongSelf.metadataToken == token && strongSelf.metadataBusy) {
+                    strongSelf.metadataBusy = NO;
+                    [strongSelf prepareNextItem];
+                }
+            });
+        };
+
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            WCDNativePickerSession *strongSelf = weakSelf;
+            if (!strongSelf || strongSelf.cancelled || strongSelf.finished) return;
+            if (strongSelf.metadataToken == token && strongSelf.metadataBusy) {
+                strongSelf.metadataBusy = NO;
+                [strongSelf prepareNextItem];
+            }
+        });
+
+        if (target.video && [target.asset respondsToSelector:@selector(asyncGetVideoFileSizeWithBlock:)]) {
+            [((id<WCDHostAsset>)target.asset) asyncGetVideoFileSizeWithBlock:finishSize];
+        } else if (!target.video && [target.asset respondsToSelector:@selector(asyncGetOriginImageDataSizeWithBlock:)]) {
+            [((id<WCDHostAsset>)target.asset) asyncGetOriginImageDataSizeWithBlock:finishSize];
+        } else {
+            finishSize(nil);
+        }
+        return;
+    }
+
+    NSItemProvider *provider = target.result.itemProvider;
+    UTType *expectedType = target.video ? UTTypeMovie : UTTypeImage;
+    NSString *chosenTypeID = nil;
+    for (NSString *typeID in provider.registeredTypeIdentifiers) {
+        UTType *utType = [UTType typeWithIdentifier:typeID];
+        if ([utType conformsToType:expectedType]) {
+            chosenTypeID = typeID;
+            break;
+        }
+    }
+    if (!chosenTypeID && [provider hasItemConformingToTypeIdentifier:expectedType.identifier]) {
+        chosenTypeID = expectedType.identifier;
+    }
+
+    if (!chosenTypeID) {
+        self.metadataBusy = NO;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf prepareNextItem];
+        });
+        return;
+    }
+
+    NSProgress *progress =
+        [provider loadFileRepresentationForTypeIdentifier:chosenTypeID
+                                        completionHandler:^(NSURL *url, NSError *error) {
+            NSURL *copiedURL = nil;
+            NSNumber *fileSize = nil;
+
+            if (url && !error) {
+                NSFileManager *fm = NSFileManager.defaultManager;
+                NSURL *cacheDir = [fm URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+                NSURL *pickerDir = [cacheDir URLByAppendingPathComponent:@"WCDNativePicker" isDirectory:YES];
+                if (pickerDir && [fm createDirectoryAtURL:pickerDir withIntermediateDirectories:YES attributes:nil error:NULL]) {
+                    NSArray<NSURL *> *entries =
+                        [fm contentsOfDirectoryAtURL:pickerDir
+                          includingPropertiesForKeys:@[NSURLContentModificationDateKey]
+                                             options:NSDirectoryEnumerationSkipsHiddenFiles
+                                               error:NULL];
+                    for (NSURL *entry in entries) {
+                        id modDate = nil;
+                        if ([entry getResourceValue:&modDate forKey:NSURLContentModificationDateKey error:NULL] &&
+                            [modDate isKindOfClass:NSDate.class] &&
+                            [((NSDate *)modDate) timeIntervalSinceNow] < -604800.0) {
+                            [fm removeItemAtURL:entry error:NULL];
+                        }
+                    }
+
+                    NSString *ext = url.pathExtension;
+                    if (!ext.length) {
+                        ext = [UTType typeWithIdentifier:chosenTypeID].preferredFilenameExtension;
+                    }
+                    NSString *fileName = NSUUID.UUID.UUIDString;
+                    if (ext.length) {
+                        fileName = [fileName stringByAppendingPathExtension:ext];
+                    }
+                    NSURL *destURL = [pickerDir URLByAppendingPathComponent:fileName];
+                    if (destURL && [fm copyItemAtURL:url toURL:destURL error:NULL]) {
+                        copiedURL = destURL;
+                        NSDictionary *attrs = [fm attributesOfItemAtPath:destURL.path error:NULL];
+                        fileSize = attrs[NSFileSize];
+                    }
+                }
+            }
+
+            dispatch_async(dispatch_get_main_queue(), ^{
+                WCDNativePickerSession *strongSelf = weakSelf;
+                if (!strongSelf || strongSelf.cancelled || strongSelf.finished || strongSelf.handedOff ||
+                    ![strongSelf.items containsObject:target]) {
+                    if (copiedURL) {
+                        [NSFileManager.defaultManager removeItemAtURL:copiedURL error:NULL];
+                    }
+                    if (strongSelf && !strongSelf.finished) {
+                        strongSelf.metadataBusy = NO;
+                        [strongSelf prepareNextItem];
+                    }
+                    return;
+                }
+
+                strongSelf.metadataBusy = NO;
+                if (copiedURL) {
+                    [strongSelf.importedFiles addObject:copiedURL];
+                    NSString *assetID = target.result.assetIdentifier.length
+                        ? target.result.assetIdentifier
+                        : NSUUID.UUID.UUIDString;
+                    Class localClass = NSClassFromString(target.video ? @"MMAssetForLocalVideo" : @"MMAssetForLocalImage");
+                    if (localClass) {
+                        id mmAsset = [[localClass alloc] initWithAssetId:assetID
+                                                           localFilePath:copiedURL.path
+                                                            isNeedOrigin:target.original];
+                        target.asset = mmAsset;
+                    }
+                    target.byteSize = fileSize;
+                    target.localFile = copiedURL;
+                    [strongSelf applyOriginal:target.original toItem:target];
+                    [strongSelf setNeedsRefresh];
+                }
+                [strongSelf prepareNextItem];
+            });
+        }];
+    if (progress) {
+        [self.loads addObject:progress];
+    }
+}
+
+- (void)sendSelection {
+    [self flushPendingResults];
+    if (self.items.count == 0 || self.importing || self.handedOff || self.cancelled) return;
+
+    BOOL allReady = YES;
+    for (WCDPickerItem *item in self.items) {
+        if (!item.asset) {
+            item.attempted = NO;
+            allReady = NO;
+        }
+    }
+    self.importing = YES;
+    [self setLoading:YES];
+    if (allReady) {
+        [self sendPreparedItems];
+    } else {
+        [self prepareNextItem];
+    }
+}
+
+- (void)sendPreparedItems {
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    if (!official || self.cancelled || self.finished || self.handedOff || self.items.count == 0) return;
+
+    NSMutableArray *infos = [NSMutableArray arrayWithCapacity:self.items.count];
+    Class assetInfoClass = NSClassFromString(@"MMAssetInfo");
+    if (!assetInfoClass) {
+        [self importFailed];
+        return;
+    }
+
+    BOOL hasPhoto = NO;
+    BOOL allPhotosOriginal = YES;
+    for (WCDPickerItem *item in self.items) {
+        if (!item.asset) {
+            [self importFailed];
+            return;
+        }
+        [self applyOriginal:item.original toItem:item];
+
+        id info = nil;
+        if (item.info && [item.info respondsToSelector:@selector(asset)] &&
+            [((id<WCDHostAssetInfo>)item.info) asset] == item.asset) {
+            info = item.info;
+        }
+        if (!info) {
+            info = [[assetInfoClass alloc] initWithAsset:item.asset forIndex:(int)infos.count];
+            if (!info) {
+                [self importFailed];
+                return;
+            }
+        }
+        item.info = info;
+        if (item.byteSize && [info respondsToSelector:@selector(setFileSize:)]) {
+            [((id<WCDHostAssetInfo>)info) setFileSize:item.byteSize.unsignedLongLongValue];
+        }
+        [infos addObject:info];
+
+        if (!item.video) {
+            hasPhoto = YES;
+            if (!item.original) allPhotosOriginal = NO;
+        }
+    }
+
+    BOOL globalOriginal = hasPhoto && allPhotosOriginal;
+    self.importing = NO;
+    self.handedOff = YES;
+
+    if ([official respondsToSelector:@selector(setIsOriginalImage:)]) {
+        [official setIsOriginalImage:globalOriginal];
+    }
+    UIViewController<WCDHostPhotoPicker> *photoPicker = [official photoPicker];
+    [photoPicker setSelectedAssetInfos:infos];
+
+    id<WCDHostControlCenter> controlCenter =
+        [photoPicker respondsToSelector:@selector(controlCenter)] ? [photoPicker controlCenter] : nil;
+    BOOL useCombine = self.combine && infos.count >= 2 && [self combineAvailable] && [self combineReady];
+    if ([controlCenter respondsToSelector:@selector(setIsCombineSend:)]) {
+        [controlCenter setIsCombineSend:useCombine];
+    }
+
+    [self updatePresentation];
+    [self refreshControls];
+
+    if (useCombine) WCDNativeCombineHandoffDepth++;
+    @try {
+        [photoPicker OnAssetSend:nil];
+    } @finally {
+        if (useCombine && WCDNativeCombineHandoffDepth > 0) WCDNativeCombineHandoffDepth--;
+    }
+}
+
+- (void)setLoading:(__unused BOOL)loading {
+    [self updatePresentation];
+    [self refreshControls];
+}
+
+- (void)importFailed {
+    self.importing = NO;
+    [self setLoading:NO];
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"读取照片失败"
+                                            message:@"部分照片或视频尚未下载完成，请检查网络后重试。"
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+    [self.officialPicker presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)cancel {
+    if (self.cancelled || self.handedOff) return;
+    self.cancelled = YES;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushPendingResults) object:nil];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(prepareNextItem) object:nil];
+    for (NSProgress *progress in self.loads) {
+        [progress cancel];
+    }
+    [self.loads removeAllObjects];
+    [self.officialPicker cancelImagePicker];
+    [self dismissOwnedModal];
+}
+
+- (void)dismissOwnedModal {
+    if (self.finished || self.dismissing) return;
+    self.dismissing = YES;
+    UINavigationController<WCDHostOfficialPicker> *official = self.officialPicker;
+    if (!official.presentingViewController) {
+        [self finish];
+        return;
+    }
+    [official dismissViewControllerAnimated:YES completion:^{
+        [self finish];
+    }];
+}
+
+- (void)finish {
+    if (self.finished) return;
+    self.finished = YES;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self];
+    for (NSProgress *progress in self.loads) {
+        [progress cancel];
+    }
+    [self.loads removeAllObjects];
+    if (!self.handedOff) {
+        for (NSURL *url in self.importedFiles) {
+            [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
+        }
+    }
+    [self.importedFiles removeAllObjects];
+    id controller = self.imageController;
+    if (controller) {
+        WCDPickerWeakBox *box = objc_getAssociatedObject(controller, &WCDImageControllerSessionKey);
+        if (box.value == self) {
+            objc_setAssociatedObject(controller, &WCDImageControllerSessionKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+}
+
+- (BOOL)presentationControllerShouldDismiss:(__unused UIPresentationController *)presentationController {
+    return !self.importing && !self.handedOff;
+}
+
+- (void)presentationControllerDidDismiss:(__unused UIPresentationController *)presentationController {
+    [self cancel];
+}
+
+- (void)dealloc {
+    for (NSProgress *progress in _loads) {
+        [progress cancel];
+    }
+    if (!_handedOff) {
+        for (NSURL *url in _importedFiles) {
+            [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
+        }
+    }
+}
+
+@end
+
+#pragma mark - WCDNativePhotoPicker Coordinator
+
+@implementation WCDNativePhotoPicker
+
++ (PHPickerConfiguration *)configurationWithLimit:(NSInteger)limit allowVideo:(BOOL)allowVideo {
+    PHPickerConfiguration *config = [[PHPickerConfiguration alloc] initWithPhotoLibrary:PHPhotoLibrary.sharedPhotoLibrary];
+    if (allowVideo) {
+        config.filter = [PHPickerFilter anyFilterMatchingSubfilters:@[PHPickerFilter.imagesFilter, PHPickerFilter.videosFilter]];
+    } else {
+        config.filter = PHPickerFilter.imagesFilter;
+    }
+    config.selectionLimit = limit;
+    config.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent;
+    if (@available(iOS 17.0, *)) {
+        config.selection = PHPickerConfigurationSelectionContinuousAndOrdered;
+        config.disabledCapabilities = PHPickerCapabilitySelectionActions;
+    } else {
+        SEL setContinuous = sel_registerName("_setAllowsContinuousSelection:");
+        if ([config respondsToSelector:setContinuous]) {
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(config, setContinuous, YES);
+        }
+    }
+    return config;
+}
+
++ (BOOL)reportsLiveSelection:(PHPickerConfiguration *)configuration {
+    if (@available(iOS 17.0, *)) {
+        return YES;
+    }
+    SEL allowsContinuous = sel_registerName("_allowsContinuousSelection");
+    if ([configuration respondsToSelector:allowsContinuous]) {
+        return ((BOOL (*)(id, SEL))objc_msgSend)(configuration, allowsContinuous);
+    }
+    return NO;
+}
+
++ (void)recordSourceView:(id)source forChatController:(id)controller {
+    if (!controller || !WCDNativePhotoPickerEnabled()) return;
+    UIView *view = nil;
+    if ([source isKindOfClass:UIView.class]) {
+        view = (UIView *)source;
+    } else if ([source isKindOfClass:UIGestureRecognizer.class]) {
+        view = ((UIGestureRecognizer *)source).view;
+    }
+    WCDPickerWeakBox *box = [[WCDPickerWeakBox alloc] init];
+    box.value = view;
+    objc_setAssociatedObject(controller, &WCDSourceViewKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
++ (NSNumber *)originalOverrideForAsset:(id)asset {
+    return asset ? objc_getAssociatedObject(asset, &WCDOriginalOverrideKey) : nil;
+}
+
++ (BOOL)dismissForImageController:(id)imageController {
+    if (!imageController) return NO;
+    if (@available(iOS 16.0, *)) {
+        WCDPickerWeakBox *box = objc_getAssociatedObject(imageController, &WCDImageControllerSessionKey);
+        WCDNativePickerSession *session = [box.value isKindOfClass:WCDNativePickerSession.class] ? box.value : nil;
+        if (session) {
+            [session dismissOwnedModal];
+            return YES;
+        }
+    }
+    return NO;
+}
+
++ (BOOL)showWithManager:(id)manager option:(id)option inController:(UIViewController *)controller delegate:(id)delegate {
+    if (!WCDNativePhotoPickerEnabled()) return NO;
+    if (@available(iOS 16.0, *)) {
+        if (!NSThread.isMainThread) return NO;
+        Class chatClass = NSClassFromString(@"BaseMsgContentViewController");
+        Class imageControllerClass = NSClassFromString(@"ImageController");
+        if (!chatClass || !imageControllerClass) return NO;
+        if (![controller isKindOfClass:chatClass] || ![delegate isKindOfClass:imageControllerClass]) return NO;
+
+        if (![option respondsToSelector:@selector(m_pickerScene)] ||
+            ![option respondsToSelector:@selector(isCamera)] ||
+            ![option respondsToSelector:@selector(isSightCamera)]) {
+            return NO;
+        }
+        id<WCDHostPickerOption> opt = (id<WCDHostPickerOption>)option;
+        if ([opt isCamera] || [opt isSightCamera]) return NO;
+        int scene = [opt m_pickerScene];
+        if (scene != 1 && scene != 14) return NO;
+
+        if (controller.presentedViewController || controller.isBeingDismissed) return YES;
+        if (!controller.viewIfLoaded.window) return NO;
+
+        Class assetInfoClass = NSClassFromString(@"MMAssetInfo");
+        Class phAssetClass = NSClassFromString(@"MMAssetForPHAssetFramework");
+        Class localImageClass = NSClassFromString(@"MMAssetForLocalImage");
+        Class localVideoClass = NSClassFromString(@"MMAssetForLocalVideo");
+        if (![assetInfoClass instancesRespondToSelector:@selector(initWithAsset:forIndex:)] ||
+            ![phAssetClass instancesRespondToSelector:@selector(initWithPHAsset:IsNeedOrigin:)] ||
+            ![localImageClass instancesRespondToSelector:@selector(initWithAssetId:localFilePath:isNeedOrigin:)] ||
+            ![localVideoClass instancesRespondToSelector:@selector(initWithAssetId:localFilePath:isNeedOrigin:)] ||
+            ![manager respondsToSelector:@selector(getImagePickerControllerWithOptionObj:delegate:)]) {
+            return NO;
+        }
+
+        UINavigationController<WCDHostOfficialPicker> *official =
+            [((id<WCDHostImagePickerManager>)manager) getImagePickerControllerWithOptionObj:option delegate:delegate];
+        if (![official isKindOfClass:UINavigationController.class]) return NO;
+        WCDAttachPickerSceneType(official, option);
+
+        UIViewController<WCDHostPhotoPicker> *photoPicker = [official photoPicker];
+        if (!photoPicker ||
+            ![photoPicker respondsToSelector:@selector(setSelectedAssetInfos:)] ||
+            ![photoPicker respondsToSelector:@selector(OnAssetSend:)] ||
+            ![official respondsToSelector:@selector(cancelImagePicker)]) {
+            return NO;
+        }
+
+        NSInteger limit = 1;
+        if ([official canSendMultiImage]) {
+            int maxCount = [official maxImageCount];
+            limit = maxCount > 1 ? maxCount : 1;
+        }
+        BOOL allowVideo = [official canSendVideoMessage];
+
+        WCDNativePickerSession *session = [[WCDNativePickerSession alloc] init];
+        session.officialPicker = official;
+        session.imageController = delegate;
+        session.presenter = controller;
+        session.items = @[];
+
+        BOOL defaultOrig = NO;
+        if ([official forceSendOriginImage]) {
+            defaultOrig = YES;
+        } else if ([official canSendOriginImage]) {
+            defaultOrig = [official isOriginalImage] || WCDAutoOriginalImageEnabled();
+        }
+        session.defaultOriginal = defaultOrig;
+
+        WCDPickerWeakBox *box = [[WCDPickerWeakBox alloc] init];
+        box.value = session;
+        objc_setAssociatedObject(delegate, &WCDImageControllerSessionKey, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+        PHPickerConfiguration *config = [self configurationWithLimit:limit allowVideo:allowVideo];
+        session.picker = [[PHPickerViewController alloc] initWithConfiguration:config];
+        session.picker.delegate = session;
+        session.continuous = [self reportsLiveSelection:session.picker.configuration];
+        session.pickerOwnsSend = !session.continuous;
+        session.loads = [NSMutableArray array];
+        session.importedFiles = [NSMutableArray array];
+
+        id<WCDHostControlCenter> controlCenter =
+            [photoPicker respondsToSelector:@selector(controlCenter)] ? [photoPicker controlCenter] : nil;
+        if (WCDAutoCombineSendEnabled()) {
+            session.combine = YES;
+        } else if ([controlCenter respondsToSelector:@selector(isCombineSend)]) {
+            session.combine = [controlCenter isCombineSend];
+        } else {
+            session.combine = NO;
+        }
+
+        objc_setAssociatedObject(official, &WCDNavSessionKey, session, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [session mountPicker];
+        [session configurePresentation];
+        [controller presentViewController:official animated:YES completion:^{
+            [session updatePresentation];
+        }];
+        return YES;
+    }
+    return NO;
+}
+
++ (void)updatePhotoPickerLayout:(UIViewController *)photoPicker {
+    if (!photoPicker) return;
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = objc_getAssociatedObject(photoPicker.navigationController, &WCDNavSessionKey);
+        if (!session || [session.officialPicker photoPicker] != photoPicker || !session.host) return;
+        if (photoPicker.navigationController.topViewController != photoPicker) return;
+        if (!photoPicker.navigationController.isNavigationBarHidden) {
+            [photoPicker.navigationController setNavigationBarHidden:YES animated:NO];
+        }
+        for (UIView *subview in photoPicker.view.subviews) {
+            if (subview != session.host.view) {
+                subview.hidden = YES;
+            }
+        }
+        [photoPicker.view bringSubviewToFront:session.host.view];
+        [session updatePresentation];
+    }
+}
+
++ (BOOL)isManagingPhotoPicker:(UIViewController *)photoPicker {
+    if (!photoPicker) return NO;
+    return objc_getAssociatedObject(photoPicker.navigationController, &WCDNavSessionKey) != nil;
+}
+
++ (WCDNativePickerSession *)sessionForPreview:(UIViewController *)preview {
+    if (![preview respondsToSelector:@selector(m_delegate)]) return nil;
+    id delegate = [((id<WCDHostPreviewController>)preview) m_delegate];
+    if (![delegate isKindOfClass:UIViewController.class]) return nil;
+    UIViewController *delegateVC = (UIViewController *)delegate;
+    WCDNativePickerSession *session = objc_getAssociatedObject(delegateVC.navigationController, &WCDNavSessionKey);
+    if (!session.previewing || [session.officialPicker photoPicker] != delegateVC) return nil;
+    return session;
+}
+
++ (BOOL)isManagingPreview:(UIViewController *)preview {
+    if (@available(iOS 16.0, *)) {
+        return [self sessionForPreview:preview] != nil;
+    }
+    return NO;
+}
+
++ (id)currentInfoForPreview:(UIViewController *)preview {
+    id cached = objc_getAssociatedObject(preview, &WCDPreviewCurrentInfoKey);
+    if (cached) return cached;
+    Ivar ivar = class_getInstanceVariable(object_getClass(preview), "_pagingScrollView");
+    if (!ivar || ivar_getTypeEncoding(ivar)[0] != '@') return nil;
+    id paging = object_getIvar(preview, ivar);
+    if (![paging respondsToSelector:@selector(m_iCurrentPage)] ||
+        ![paging respondsToSelector:@selector(getPhotoatIndex:)]) {
+        return nil;
+    }
+    unsigned int page = [((id<WCDHostPagingScrollView>)paging) m_iCurrentPage];
+    id photo = [((id<WCDHostPagingScrollView>)paging) getPhotoatIndex:page];
+    if (![photo respondsToSelector:@selector(assetInfo)]) return nil;
+    return [((id<WCDHostPreviewPhoto>)photo) assetInfo];
+}
+
++ (void)preview:(UIViewController *)preview didShowAssetInfo:(id)info {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = [self sessionForPreview:preview];
+        if (!session || !info) return;
+        objc_setAssociatedObject(preview, &WCDPreviewCurrentInfoKey, info, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WCDPickerItem *item = [session itemForInfo:info];
+        if (!item) return;
+        BOOL isOriginal = !item.video && item.original;
+        id<WCDHostPreviewController> hostPreview = (id<WCDHostPreviewController>)preview;
+        if ([hostPreview respondsToSelector:@selector(setIsOriginSelected:)]) {
+            [hostPreview setIsOriginSelected:isOriginal];
+        }
+        id<WCDHostControlCenter> controlCenter =
+            [hostPreview respondsToSelector:@selector(controlCenter)] ? [hostPreview controlCenter] : nil;
+        if ([controlCenter respondsToSelector:@selector(setIsOriginalImage:)]) {
+            [controlCenter setIsOriginalImage:isOriginal];
+        }
+        if ([hostPreview respondsToSelector:@selector(updateOriginSizeLabel)]) {
+            [hostPreview updateOriginSizeLabel];
+        }
+    }
+}
+
++ (BOOL)togglePreviewOriginal:(UIViewController *)preview {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = [self sessionForPreview:preview];
+        if (!session) return NO;
+        id info = [self currentInfoForPreview:preview];
+        WCDPickerItem *item = [session itemForInfo:info];
+        if (item && !item.video) {
+            [session applyOriginal:!item.original toItem:item];
+            id<WCDHostPreviewController> hostPreview = (id<WCDHostPreviewController>)preview;
+            if ([hostPreview respondsToSelector:@selector(setIsOriginSelected:)]) {
+                [hostPreview setIsOriginSelected:item.original];
+            }
+            id<WCDHostControlCenter> controlCenter =
+                [hostPreview respondsToSelector:@selector(controlCenter)] ? [hostPreview controlCenter] : nil;
+            if ([controlCenter respondsToSelector:@selector(setIsOriginalImage:)]) {
+                [controlCenter setIsOriginalImage:item.original];
+            }
+            if ([hostPreview respondsToSelector:@selector(updateOriginSizeLabel)]) {
+                [hostPreview updateOriginSizeLabel];
+            }
+            id browserView = [hostPreview respondsToSelector:@selector(currentBrowserView)]
+                ? [hostPreview currentBrowserView]
+                : nil;
+            if ([browserView respondsToSelector:@selector(onOriginSelectChanged)]) {
+                [((id<WCDHostPreviewBrowserView>)browserView) onOriginSelectChanged];
+            }
+        }
+        return YES;
+    }
+    return NO;
+}
+
++ (BOOL)finishPreview:(UIViewController *)preview {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = [self sessionForPreview:preview];
+        if (!session) return NO;
+        if ([preview respondsToSelector:@selector(close)]) {
+            [((id<WCDHostPreviewController>)preview) close];
+        } else {
+            [self previewDidRequestClose:preview];
+        }
+        return YES;
+    }
+    return NO;
+}
+
++ (void)previewDidRequestClose:(UIViewController *)preview {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = [self sessionForPreview:preview];
+        UINavigationController *previewNav = session.previewNavigation;
+        if (!session || !previewNav || preview.navigationController != previewNav) return;
+        if (previewNav.viewControllers.firstObject != preview) return;
+        [previewNav.presentingViewController dismissViewControllerAnimated:YES completion:nil];
+        [session previewDidClose];
+    }
+}
+
++ (void)decoratePreviewSendButton:(UIViewController *)preview {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = [self sessionForPreview:preview];
+        if (!session) return;
+        Ivar ivar = class_getInstanceVariable(object_getClass(preview), "m_sendButton");
+        if (!ivar || ivar_getTypeEncoding(ivar)[0] != '@') return;
+        id rawButton = object_getIvar(preview, ivar);
+        if (![rawButton isKindOfClass:UIButton.class]) return;
+        UIButton *button = (UIButton *)rawButton;
+        id delegate = [preview respondsToSelector:@selector(m_delegate)]
+            ? [((id<WCDHostPreviewController>)preview) m_delegate]
+            : nil;
+        NSUInteger count = [delegate respondsToSelector:@selector(selectedAssetInfos)]
+            ? [((id<WCDHostPhotoPicker>)delegate) selectedAssetInfos].count
+            : 0;
+        NSString *title = count > 0
+            ? [NSString stringWithFormat:@"完成(%lu)", (unsigned long)count]
+            : @"完成";
+        [UIView performWithoutAnimation:^{
+            [button setTitle:title forState:UIControlStateNormal];
+            [button setTitle:title forState:UIControlStateDisabled];
+            [button layoutIfNeeded];
+        }];
+    }
+}
+
++ (void)resetPhotoPickerSendStatus:(UIViewController *)photoPicker {
+    if (@available(iOS 16.0, *)) {
+        WCDNativePickerSession *session = objc_getAssociatedObject(photoPicker.navigationController, &WCDNavSessionKey);
+        if (session && !session.cancelled) {
+            session.handedOff = NO;
+            [session setLoading:NO];
+            [session prepareNextItem];
+        }
+    }
+}
+
+@end
+
+#pragma mark - Independent Media Auto-Select Helpers
+
+static void WCDApplyAutoOriginalIfNeeded(id controller, id<WCDHostControlCenter> controlCenter) {
+    if (!controller || !WCDAutoOriginalImageEnabled()) return;
+    if ([objc_getAssociatedObject(controller, &WCDAutoOriginalAppliedKey) boolValue]) return;
+    if ([controlCenter respondsToSelector:@selector(canSendOriginImage)] && ![controlCenter canSendOriginImage]) {
+        return;
+    }
+    objc_setAssociatedObject(controller, &WCDAutoOriginalAppliedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    if ([controller respondsToSelector:@selector(isOriginSelected)] &&
+        [((id<WCDHostPhotoPicker>)controller) isOriginSelected]) {
+        if ([controlCenter respondsToSelector:@selector(setIsOriginalImage:)]) {
+            [controlCenter setIsOriginalImage:YES];
+        }
+        return;
+    }
+    if ([controller respondsToSelector:@selector(onOriginImageCheck:)]) {
+        [((id<WCDHostPhotoPicker>)controller) onOriginImageCheck:nil];
+    } else if ([controller respondsToSelector:@selector(setIsOriginSelected:)]) {
+        [((id<WCDHostPhotoPicker>)controller) setIsOriginSelected:YES];
+    }
+    if ([controlCenter respondsToSelector:@selector(setIsOriginalImage:)]) {
+        [controlCenter setIsOriginalImage:YES];
+    }
+}
+
+static void WCDApplyAutoCombineIfNeeded(id<WCDHostControlCenter> controlCenter, id combineSendView, BOOL hidden) {
+    Class combineClass = NSClassFromString(@"MsgMediaGroupCombineSendView");
+    if (!combineClass || ![combineSendView isKindOfClass:combineClass]) return;
+    if (hidden) {
+        objc_setAssociatedObject(combineSendView, &WCDAutoCombineAppliedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (!WCDAutoCombineSendEnabled()) return;
+    if ([objc_getAssociatedObject(combineSendView, &WCDAutoCombineAppliedKey) boolValue]) return;
+    objc_setAssociatedObject(combineSendView, &WCDAutoCombineAppliedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    id<WCDHostCombineSendView> combineView = (id<WCDHostCombineSendView>)combineSendView;
+    if (![combineView respondsToSelector:@selector(contentView)]) return;
+    UIView *content = [combineView contentView];
+    if (![content isKindOfClass:UIButton.class]) return;
+    UIButton *button = (UIButton *)content;
+    if (!button.isSelected && [combineView respondsToSelector:@selector(updateSelected:)]) {
+        [combineView updateSelected:YES];
+    }
+    if ([controlCenter respondsToSelector:@selector(setIsCombineSend:)]) {
+        [controlCenter setIsCombineSend:YES];
+    }
+}
+
+static void WCDApplyAutoLivePhotoOnSelectedAssets(id photoPicker) {
+    if (!WCDAutoLivePhotoEnabled() || ![photoPicker respondsToSelector:@selector(getSelectedAssets)]) return;
+    NSArray *assets = [((id<WCDHostPhotoPicker>)photoPicker) getSelectedAssets];
+    if (![assets isKindOfClass:NSArray.class]) return;
+    for (id asset in assets) {
+        if ([asset respondsToSelector:@selector(isLivePhoto)] &&
+            [((id<WCDHostAsset>)asset) isLivePhoto] &&
+            [asset respondsToSelector:@selector(setM_isUseLivePhoto:)]) {
+            [((id<WCDHostAsset>)asset) setM_isUseLivePhoto:YES];
+        }
+    }
+}
+
+#pragma mark - Hook Trampolines
+
+static IMP WCDOriginalOpenCamera;
+static IMP WCDOriginalDismissImagePicker;
+static IMP WCDOriginalShowImagePicker;
+static IMP WCDOriginalOnMediaBrowserClicked;
+static IMP WCDOriginalAssetSetNeedOrigin;
+static IMP WCDOriginalAssetPickerInitGesture;
+static IMP WCDOriginalAssetPickerTryLoad;
+static IMP WCDOriginalAssetPickerResetSend;
+static IMP WCDOriginalAssetPickerViewWillAppear;
+static IMP WCDOriginalAssetPickerDidLayout;
+static IMP WCDOriginalAssetPickerInitBottomBar;
+static IMP WCDOriginalAssetPickerReloadBottomBar;
+static IMP WCDOriginalAssetPickerSetCombineHidden;
+static IMP WCDOriginalAssetPickerOnAssetSend;
+static IMP WCDOriginalPreviewInitOriginBtn;
+static IMP WCDOriginalPreviewOnOriginCheck;
+static IMP WCDOriginalPreviewUpdateSelectedBtn;
+static IMP WCDOriginalPreviewOnSend;
+static IMP WCDOriginalPreviewClose;
+static IMP WCDOriginalPreviewUpdateSendCount;
+static IMP WCDOriginalPreviewReactiveSend;
+static IMP WCDOriginalPreviewSetCombineHidden;
+static IMP WCDOriginalCapturePreviewReloadBottomBar;
+static IMP WCDOriginalCombineMinCount;
+
+static void WCDHookOpenCamera(id self, SEL selector) {
+    if (WCDCameraModeSetting() == WCDCameraModeSystem && WCDTryOpenSystemCamera(self)) {
+        return;
+    }
+    ((void (*)(id, SEL))WCDOriginalOpenCamera)(self, selector);
+}
+
+static void WCDHookDismissImagePicker(id self, SEL selector) {
+    if ([WCDNativePhotoPicker dismissForImageController:self]) return;
+    ((void (*)(id, SEL))WCDOriginalDismissImagePicker)(self, selector);
+}
+
+static void WCDHookShowImagePicker(id self, SEL selector, id option, UIViewController *controller, id delegate) {
+    if ([WCDNativePhotoPicker showWithManager:self option:option inController:controller delegate:delegate]) {
+        return;
+    }
+    ((void (*)(id, SEL, id, id, id))WCDOriginalShowImagePicker)(self, selector, option, controller, delegate);
+}
+
+static void WCDHookOnMediaBrowserClicked(id self, SEL selector, id sender) {
+    id delegate = [self respondsToSelector:@selector(delegate)] ? [((id<WCDHostInputToolView>)self) delegate] : nil;
+    [WCDNativePhotoPicker recordSourceView:sender forChatController:delegate];
+    ((void (*)(id, SEL, id))WCDOriginalOnMediaBrowserClicked)(self, selector, sender);
+}
+
+static void WCDHookAssetSetNeedOrigin(id self, SEL selector, BOOL needOrigin) {
+    NSNumber *overrideValue = [WCDNativePhotoPicker originalOverrideForAsset:self];
+    if (overrideValue) {
+        needOrigin = overrideValue.boolValue;
+    }
+    ((void (*)(id, SEL, BOOL))WCDOriginalAssetSetNeedOrigin)(self, selector, needOrigin);
+}
+
+static void WCDHookAssetPickerInitGesture(UIViewController *self, SEL selector) {
+    if ([WCDNativePhotoPicker isManagingPhotoPicker:self]) return;
+    ((void (*)(id, SEL))WCDOriginalAssetPickerInitGesture)(self, selector);
+}
+
+static void WCDHookAssetPickerTryLoad(UIViewController *self, SEL selector) {
+    if ([WCDNativePhotoPicker isManagingPhotoPicker:self]) return;
+    ((void (*)(id, SEL))WCDOriginalAssetPickerTryLoad)(self, selector);
+}
+
+static void WCDHookAssetPickerResetSend(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalAssetPickerResetSend)(self, selector);
+    [WCDNativePhotoPicker resetPhotoPickerSendStatus:self];
+}
+
+static void WCDHookAssetPickerViewWillAppear(UIViewController *self, SEL selector, BOOL animated) {
+    ((void (*)(id, SEL, BOOL))WCDOriginalAssetPickerViewWillAppear)(self, selector, animated);
+    [WCDNativePhotoPicker updatePhotoPickerLayout:self];
+}
+
+static void WCDHookAssetPickerDidLayout(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalAssetPickerDidLayout)(self, selector);
+    [WCDNativePhotoPicker updatePhotoPickerLayout:self];
+}
+
+static void WCDHookAssetPickerInitBottomBar(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalAssetPickerInitBottomBar)(self, selector);
+    if (![WCDNativePhotoPicker isManagingPhotoPicker:self]) {
+        id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+            ? [((id<WCDHostPhotoPicker>)self) controlCenter]
+            : nil;
+        WCDApplyAutoOriginalIfNeeded(self, cc);
+    }
+}
+
+static void WCDHookAssetPickerReloadBottomBar(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalAssetPickerReloadBottomBar)(self, selector);
+    if (![WCDNativePhotoPicker isManagingPhotoPicker:self]) {
+        id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+            ? [((id<WCDHostPhotoPicker>)self) controlCenter]
+            : nil;
+        WCDApplyAutoOriginalIfNeeded(self, cc);
+    }
+}
+
+static void WCDHookAssetPickerSetCombineHidden(UIViewController *self, SEL selector, BOOL hidden, BOOL animated) {
+    ((void (*)(id, SEL, BOOL, BOOL))WCDOriginalAssetPickerSetCombineHidden)(self, selector, hidden, animated);
+    if (![WCDNativePhotoPicker isManagingPhotoPicker:self]) {
+        id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+            ? [((id<WCDHostPhotoPicker>)self) controlCenter]
+            : nil;
+        id combineView = [self respondsToSelector:@selector(combineSendView)]
+            ? [((id<WCDHostPhotoPicker>)self) combineSendView]
+            : nil;
+        WCDApplyAutoCombineIfNeeded(cc, combineView, hidden);
+    }
+}
+
+static void WCDHookAssetPickerOnAssetSend(UIViewController *self, SEL selector, id sender) {
+    WCDApplyAutoLivePhotoOnSelectedAssets(self);
+    ((void (*)(id, SEL, id))WCDOriginalAssetPickerOnAssetSend)(self, selector, sender);
+}
+
+static void WCDHookPreviewInitOriginBtn(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalPreviewInitOriginBtn)(self, selector);
+    if (![WCDNativePhotoPicker isManagingPreview:self]) {
+        id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+            ? [((id<WCDHostPreviewController>)self) controlCenter]
+            : nil;
+        WCDApplyAutoOriginalIfNeeded(self, cc);
+    }
+}
+
+static void WCDHookPreviewOnOriginCheck(UIViewController *self, SEL selector, id sender) {
+    if ([WCDNativePhotoPicker togglePreviewOriginal:self]) return;
+    ((void (*)(id, SEL, id))WCDOriginalPreviewOnOriginCheck)(self, selector, sender);
+}
+
+static void WCDHookPreviewUpdateSelectedBtn(UIViewController *self, SEL selector, id assetInfo) {
+    ((void (*)(id, SEL, id))WCDOriginalPreviewUpdateSelectedBtn)(self, selector, assetInfo);
+    [WCDNativePhotoPicker preview:self didShowAssetInfo:assetInfo];
+}
+
+static void WCDHookPreviewOnSend(UIViewController *self, SEL selector, id sender) {
+    if ([WCDNativePhotoPicker finishPreview:self]) return;
+    id delegate = [self respondsToSelector:@selector(m_delegate)]
+        ? [((id<WCDHostPreviewController>)self) m_delegate]
+        : nil;
+    WCDApplyAutoLivePhotoOnSelectedAssets(delegate);
+    ((void (*)(id, SEL, id))WCDOriginalPreviewOnSend)(self, selector, sender);
+}
+
+static void WCDHookPreviewClose(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalPreviewClose)(self, selector);
+    [WCDNativePhotoPicker previewDidRequestClose:self];
+}
+
+static void WCDHookPreviewUpdateSendCount(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalPreviewUpdateSendCount)(self, selector);
+    [WCDNativePhotoPicker decoratePreviewSendButton:self];
+}
+
+static void WCDHookPreviewReactiveSend(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalPreviewReactiveSend)(self, selector);
+    [WCDNativePhotoPicker decoratePreviewSendButton:self];
+}
+
+static void WCDHookPreviewSetCombineHidden(UIViewController *self, SEL selector, BOOL hidden, BOOL animated) {
+    ((void (*)(id, SEL, BOOL, BOOL))WCDOriginalPreviewSetCombineHidden)(self, selector, hidden, animated);
+    if (![WCDNativePhotoPicker isManagingPreview:self]) {
+        id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+            ? [((id<WCDHostPreviewController>)self) controlCenter]
+            : nil;
+        id combineView = [self respondsToSelector:@selector(combineSendView)]
+            ? [((id<WCDHostPreviewController>)self) combineSendView]
+            : nil;
+        WCDApplyAutoCombineIfNeeded(cc, combineView, hidden);
+    }
+}
+
+static void WCDHookCapturePreviewReloadBottomBar(UIViewController *self, SEL selector) {
+    ((void (*)(id, SEL))WCDOriginalCapturePreviewReloadBottomBar)(self, selector);
+    id<WCDHostControlCenter> cc = [self respondsToSelector:@selector(controlCenter)]
+        ? [((id<WCDHostPreviewController>)self) controlCenter]
+        : nil;
+    WCDApplyAutoOriginalIfNeeded(self, cc);
+}
+
+static NSInteger WCDHookCombineMinCount(id self, SEL selector) {
+    if (WCDCombineSendMinCountTwoEnabled() || WCDNativeCombineHandoffDepth > 0) {
+        return 2;
+    }
+    return ((NSInteger (*)(id, SEL))WCDOriginalCombineMinCount)(self, selector);
+}
+
+#pragma mark - Hook Registration
+
+static BOOL WCDMediaArgMatches(char actual, char expected) {
+    if (expected == 'B') return actual == 'B' || actual == 'c';
+    return actual == expected;
+}
+
+static BOOL WCDInstallMediaMethod(Class cls, SEL selector, IMP replacement, IMP *original,
+                                  const char *result, const char *argTypes) {
+    if (!cls || *original) return NO;
+    unsigned argCount = (unsigned)strlen(argTypes);
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!method || method_getNumberOfArguments(method) != argCount + 2) return NO;
+    char type[128];
+    if (result) {
+        method_getReturnType(method, type, sizeof(type));
+        if (strcmp(result, "INT") == 0) {
+            if (!strchr("iIlLqQ", type[0])) return NO;
+        } else if (strcmp(type, result) != 0) {
+            return NO;
+        }
+    }
+    for (unsigned i = 0; i < argCount; i++) {
+        method_getArgumentType(method, i + 2, type, sizeof(type));
+        if (!WCDMediaArgMatches(type[0], argTypes[i])) return NO;
+    }
+    return WCDInstallMethod(cls, selector, replacement, original, NULL, argCount + 2, NULL);
+}
+
+unsigned WCDMediaPickerInstalledHooks(void) {
+    return __atomic_load_n(&WCDMediaHookCount, __ATOMIC_RELAXED);
+}
+
+unsigned WCDInstallMediaPickerHooks(void) {
+    unsigned installed = 0;
+
+    Class imageController = NSClassFromString(@"ImageController");
+    installed += WCDInstallMediaMethod(imageController, sel_registerName("OpenCameraController"),
+                                       (IMP)WCDHookOpenCamera, &WCDOriginalOpenCamera, @encode(void), "");
+    installed += WCDInstallMediaMethod(imageController, sel_registerName("dismissImagePicker"),
+                                       (IMP)WCDHookDismissImagePicker, &WCDOriginalDismissImagePicker, @encode(void), "");
+
+    Class pickerManager = NSClassFromString(@"MMImagePickerManager");
+    installed += WCDInstallMediaMethod(pickerManager, sel_registerName("showWithOptionObj:inViewController:delegate:"),
+                                       (IMP)WCDHookShowImagePicker, &WCDOriginalShowImagePicker, @encode(void), "@@@");
+
+    Class inputToolView = NSClassFromString(@"MMInputToolView");
+    installed += WCDInstallMediaMethod(inputToolView, sel_registerName("onMediaBrowserClicked:"),
+                                       (IMP)WCDHookOnMediaBrowserClicked, &WCDOriginalOnMediaBrowserClicked,
+                                       @encode(void), "@");
+
+    Class mmAsset = NSClassFromString(@"MMAsset");
+    installed += WCDInstallMediaMethod(mmAsset, sel_registerName("setM_isNeedOriginImage:"),
+                                       (IMP)WCDHookAssetSetNeedOrigin, &WCDOriginalAssetSetNeedOrigin,
+                                       @encode(void), "B");
+
+    Class assetPicker = NSClassFromString(@"MMAssetPickerController");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("initGesture"),
+                                       (IMP)WCDHookAssetPickerInitGesture, &WCDOriginalAssetPickerInitGesture,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("_tryToLoadPhotoData"),
+                                       (IMP)WCDHookAssetPickerTryLoad, &WCDOriginalAssetPickerTryLoad,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("resetSendStatus"),
+                                       (IMP)WCDHookAssetPickerResetSend, &WCDOriginalAssetPickerResetSend,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, @selector(viewWillAppear:),
+                                       (IMP)WCDHookAssetPickerViewWillAppear, &WCDOriginalAssetPickerViewWillAppear,
+                                       @encode(void), "B");
+    installed += WCDInstallMediaMethod(assetPicker, @selector(viewDidLayoutSubviews),
+                                       (IMP)WCDHookAssetPickerDidLayout, &WCDOriginalAssetPickerDidLayout,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("initBottomBar"),
+                                       (IMP)WCDHookAssetPickerInitBottomBar, &WCDOriginalAssetPickerInitBottomBar,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("reloadBottomBar"),
+                                       (IMP)WCDHookAssetPickerReloadBottomBar, &WCDOriginalAssetPickerReloadBottomBar,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("setCombineSendHidden:animated:"),
+                                       (IMP)WCDHookAssetPickerSetCombineHidden, &WCDOriginalAssetPickerSetCombineHidden,
+                                       @encode(void), "BB");
+    installed += WCDInstallMediaMethod(assetPicker, sel_registerName("OnAssetSend:"),
+                                       (IMP)WCDHookAssetPickerOnAssetSend, &WCDOriginalAssetPickerOnAssetSend,
+                                       @encode(void), "@");
+
+    Class previewVC = NSClassFromString(@"MMImagePreviewBrowserController");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("initOriginImageButton"),
+                                       (IMP)WCDHookPreviewInitOriginBtn, &WCDOriginalPreviewInitOriginBtn,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("onOriginImageCheck:"),
+                                       (IMP)WCDHookPreviewOnOriginCheck, &WCDOriginalPreviewOnOriginCheck,
+                                       @encode(void), "@");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("updateSelectedButtonWithAssetInfo:"),
+                                       (IMP)WCDHookPreviewUpdateSelectedBtn, &WCDOriginalPreviewUpdateSelectedBtn,
+                                       @encode(void), "@");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("OnSend:"),
+                                       (IMP)WCDHookPreviewOnSend, &WCDOriginalPreviewOnSend,
+                                       @encode(void), "@");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("close"),
+                                       (IMP)WCDHookPreviewClose, &WCDOriginalPreviewClose,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("updateSendButtonSelectedAssetCount"),
+                                       (IMP)WCDHookPreviewUpdateSendCount, &WCDOriginalPreviewUpdateSendCount,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("reactiveSendButton"),
+                                       (IMP)WCDHookPreviewReactiveSend, &WCDOriginalPreviewReactiveSend,
+                                       @encode(void), "");
+    installed += WCDInstallMediaMethod(previewVC, sel_registerName("setCombineSendHidden:animated:"),
+                                       (IMP)WCDHookPreviewSetCombineHidden, &WCDOriginalPreviewSetCombineHidden,
+                                       @encode(void), "BB");
+
+    Class capturePreviewVC = NSClassFromString(@"MMCapturePreviewBrowserController");
+    installed += WCDInstallMediaMethod(capturePreviewVC, sel_registerName("reloadBottomBar"),
+                                       (IMP)WCDHookCapturePreviewReloadBottomBar, &WCDOriginalCapturePreviewReloadBottomBar,
+                                       @encode(void), "");
+
+    Class combineSendMeta = object_getClass(NSClassFromString(@"MsgMediaGroupCombineSendView"));
+    installed += WCDInstallMediaMethod(combineSendMeta, sel_registerName("minCount"),
+                                       (IMP)WCDHookCombineMinCount, &WCDOriginalCombineMinCount, "INT", "");
+
+    if (installed) {
+        __atomic_fetch_add(&WCDMediaHookCount, installed, __ATOMIC_RELAXED);
+    }
+    return installed;
+}

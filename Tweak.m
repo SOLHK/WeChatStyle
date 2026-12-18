@@ -7,6 +7,7 @@
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
+#import "WCDMediaPicker.h"
 #import "WCDSettings.h"
 #include <math.h>
 #include <stdlib.h>
@@ -6037,10 +6038,11 @@ static void WCDInstallAllHooks(void) {
     unsigned layoutCount = WCDInstallLayoutHooks();
     unsigned contentPopCount = WCDInstallContentPopHooks();
     unsigned settingsCount = WCDInstallSettingsHooks();
+    unsigned mediaPickerCount = WCDInstallMediaPickerHooks();
     if (!reportedInstallation || visualCount || cameraExptCount || softEdgeCount || glassCount || layoutCount ||
-        settingsCount || contentPopCount) {
-        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u",
-               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount);
+        settingsCount || contentPopCount || mediaPickerCount) {
+        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u",
+               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount);
         reportedInstallation = YES;
     }
     if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&

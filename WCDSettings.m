@@ -8,6 +8,12 @@
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
 static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
 static NSString *const WCDCameraZoomMacroPreference = @"im.mjh.wcduostyle.cameraZoomMacroEnabled";
+static NSString *const WCDCameraModePreference = @"im.mjh.wcduostyle.cameraMode";
+static NSString *const WCDNativePhotoPickerPreference = @"im.mjh.wcduostyle.nativePhotoPickerEnabled";
+static NSString *const WCDAutoOriginalImagePreference = @"im.mjh.wcduostyle.autoOriginalImageEnabled";
+static NSString *const WCDAutoLivePhotoPreference = @"im.mjh.wcduostyle.autoLivePhotoEnabled";
+static NSString *const WCDAutoCombineSendPreference = @"im.mjh.wcduostyle.autoCombineSendEnabled";
+static NSString *const WCDCombineSendMinCountTwoPreference = @"im.mjh.wcduostyle.combineSendMinCountTwoEnabled";
 static int WCDCameraZoomMacroCached;
 static int WCDCameraZoomMacroRebuildNeeded;
 static dispatch_once_t WCDCameraZoomMacroOnce;
@@ -51,6 +57,65 @@ void WCDSetCameraZoomMacroEnabled(BOOL enabled) {
     }
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDCameraZoomMacroPreference];
     WCDLog(@"settings: cameraZoomMacro=%d", enabled);
+}
+
+WCDCameraMode WCDCameraModeSetting(void) {
+    NSInteger raw = [NSUserDefaults.standardUserDefaults integerForKey:WCDCameraModePreference];
+    return raw == WCDCameraModeSystem ? WCDCameraModeSystem : WCDCameraModeWeChat;
+}
+
+void WCDSetCameraModeSetting(WCDCameraMode mode) {
+    WCDCameraMode normalized = mode == WCDCameraModeSystem ? WCDCameraModeSystem : WCDCameraModeWeChat;
+    [NSUserDefaults.standardUserDefaults setInteger:normalized forKey:WCDCameraModePreference];
+    WCDLog(@"settings: cameraMode=%@", normalized == WCDCameraModeSystem ? @"system" : @"wechat");
+}
+
+BOOL WCDNativePhotoPickerEnabled(void) {
+    if (@available(iOS 16.0, *)) {
+        return [NSUserDefaults.standardUserDefaults boolForKey:WCDNativePhotoPickerPreference];
+    }
+    return NO;
+}
+
+void WCDSetNativePhotoPickerEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDNativePhotoPickerPreference];
+    WCDLog(@"settings: nativePhotoPicker=%d", enabled);
+}
+
+BOOL WCDAutoOriginalImageEnabled(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:WCDAutoOriginalImagePreference];
+}
+
+void WCDSetAutoOriginalImageEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDAutoOriginalImagePreference];
+    WCDLog(@"settings: autoOriginalImage=%d", enabled);
+}
+
+BOOL WCDAutoLivePhotoEnabled(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:WCDAutoLivePhotoPreference];
+}
+
+void WCDSetAutoLivePhotoEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDAutoLivePhotoPreference];
+    WCDLog(@"settings: autoLivePhoto=%d", enabled);
+}
+
+BOOL WCDAutoCombineSendEnabled(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:WCDAutoCombineSendPreference];
+}
+
+void WCDSetAutoCombineSendEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDAutoCombineSendPreference];
+    WCDLog(@"settings: autoCombineSend=%d", enabled);
+}
+
+BOOL WCDCombineSendMinCountTwoEnabled(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:WCDCombineSendMinCountTwoPreference];
+}
+
+void WCDSetCombineSendMinCountTwoEnabled(BOOL enabled) {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDCombineSendMinCountTwoPreference];
+    WCDLog(@"settings: combineSendMinCountTwo=%d", enabled);
 }
 
 BOOL WCDConsumeCameraZoomMacroRebuildNeeded(void) {
@@ -149,75 +214,143 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 2;
+    return 3;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 4 : 2;
+    if (section == 0) return 3;
+    if (section == 1) return 7;
+    return 2;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if (section == 1) return @"拍摄与相册";
+    return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section != 0) return nil;
-    NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
-    if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
-    UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
-    NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
-    NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
-    NSString *camera = @"聊天拍摄多焦段与微距需要 iOS 18 或更新版本。";
-    if (@available(iOS 18.0, *)) {
-        camera = @"开启聊天拍摄多焦段与微距后，支持多摄的机型在聊天「拍摄」中可使用滑动多焦段变焦与近景自动微距，切换开关后重新打开拍摄即可生效。";
+    if (section == 0) {
+        NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
+        if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
+        UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
+        NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
+        NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
+        return [NSString stringWithFormat:@"%@\n%@\n%@", gesture, rate, photoTip];
     }
-    return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", gesture, rate, photoTip, camera];
+    if (section == 1) {
+        NSString *camera = @"聊天拍摄相机可在「微信」与「系统」间切换；选「系统」后点击聊天「拍摄」直接调用 iOS 系统相机。";
+        NSString *zoom = @"微信拍摄多焦段与微距需要 iOS 18 或更新版本。";
+        if (@available(iOS 18.0, *)) {
+            zoom = @"微信拍摄多焦段与微距仅作用于微信内置相机，支持多摄机型在拍摄中滑动多焦段变焦与近景自动微距。";
+        }
+        NSString *picker = @"系统相册选图需要 iOS 16 或更新版本。";
+        if (@available(iOS 16.0, *)) {
+            picker = @"开启系统相册选图后，聊天相册改用系统相册选择照片与视频，支持底部缩略图条预览、编辑和单张/全部原图标记，再交回微信发送。";
+        }
+        NSString *media = @"原图、实况与媒体合并为独立开关，在系统相册与微信自带相册中均生效。";
+        return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", camera, zoom, picker, media];
+    }
+    return nil;
+}
+
+- (UITableViewCell *)switchCellForTableView:(UITableView *)tableView
+                                 identifier:(NSString *)identifier
+                                      title:(NSString *)title
+                                     action:(SEL)action
+                                         on:(BOOL)on
+                                    enabled:(BOOL)enabled {
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+    if (!cell) {
+        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        cell.textLabel.text = title;
+        cell.textLabel.numberOfLines = 0;
+        cell.textLabel.adjustsFontForContentSizeCategory = YES;
+        UISwitch *toggle = [[UISwitch alloc] init];
+        toggle.accessibilityLabel = title;
+        [toggle addTarget:self action:action forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+    }
+    UISwitch *toggle = (UISwitch *)cell.accessoryView;
+    toggle.on = on;
+    toggle.enabled = enabled;
+    return cell;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
-        NSString *identifier = @"ContentPop";
-        NSString *title = @"内容区滑动返回";
-        SEL action = @selector(contentPopChanged:);
-        if (indexPath.row == 1) {
-            identifier = @"HighRefresh120";
-            title = @"强制 120 Hz";
-            action = @selector(highRefreshChanged:);
-        } else if (indexPath.row == 2) {
-            identifier = @"PhotoLimitTip";
-            title = @"相册部分访问提示";
-            action = @selector(photoLimitTipChanged:);
-        } else if (indexPath.row == 3) {
-            identifier = @"CameraZoomMacro";
-            title = @"聊天拍摄多焦段与微距";
-            action = @selector(cameraZoomMacroChanged:);
+        if (indexPath.row == 0) {
+            BOOL supported = NO;
+            if (@available(iOS 26.0, *)) supported = YES;
+            return [self switchCellForTableView:tableView identifier:@"ContentPop" title:@"内容区滑动返回"
+                                         action:@selector(contentPopChanged:) on:WCDContentPopEnabled() enabled:supported];
         }
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-        if (!cell) {
-            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
-            cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.textLabel.text = title;
-            cell.textLabel.numberOfLines = 0;
-            cell.textLabel.adjustsFontForContentSizeCategory = YES;
-            UISwitch *toggle = [[UISwitch alloc] init];
-            toggle.accessibilityLabel = cell.textLabel.text;
-            [toggle addTarget:self action:action forControlEvents:UIControlEventValueChanged];
-            cell.accessoryView = toggle;
-        }
-        UISwitch *toggle = (UISwitch *)cell.accessoryView;
         if (indexPath.row == 1) {
             UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
-            toggle.on = WCDHighRefreshEnabled();
-            toggle.enabled = toggle.isOn || !WCDHighRefreshUnavailableReason(screen);
-        } else if (indexPath.row == 2) {
-            toggle.on = WCDPhotoLimitTipEnabled();
-            toggle.enabled = YES;
-        } else if (indexPath.row == 3) {
-            toggle.on = WCDCameraZoomMacroEnabled();
-            if (@available(iOS 18.0, *)) toggle.enabled = YES;
-            else toggle.enabled = NO;
-        } else {
-            toggle.on = WCDContentPopEnabled();
-            if (@available(iOS 26.0, *)) toggle.enabled = YES;
-            else toggle.enabled = NO;
+            BOOL on = WCDHighRefreshEnabled();
+            return [self switchCellForTableView:tableView identifier:@"HighRefresh120" title:@"强制 120 Hz"
+                                         action:@selector(highRefreshChanged:) on:on
+                                        enabled:on || !WCDHighRefreshUnavailableReason(screen)];
         }
-        return cell;
+        return [self switchCellForTableView:tableView identifier:@"PhotoLimitTip" title:@"相册部分访问提示"
+                                     action:@selector(photoLimitTipChanged:) on:WCDPhotoLimitTipEnabled() enabled:YES];
+    }
+
+    if (indexPath.section == 1) {
+        if (indexPath.row == 0) {
+            UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"CameraMode"];
+            if (!cell) {
+                cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"CameraMode"];
+                cell.selectionStyle = UITableViewCellSelectionStyleNone;
+                cell.textLabel.text = @"聊天拍摄相机";
+                cell.textLabel.numberOfLines = 0;
+                cell.textLabel.adjustsFontForContentSizeCategory = YES;
+                UISegmentedControl *control = [[UISegmentedControl alloc] initWithItems:@[@"微信", @"系统"]];
+                control.accessibilityLabel = @"聊天拍摄相机";
+                [control sizeToFit];
+                CGRect frame = control.frame;
+                if (frame.size.width < 116.0) frame.size.width = 116.0;
+                if (frame.size.height < 30.0) frame.size.height = 30.0;
+                control.frame = frame;
+                [control addTarget:self action:@selector(cameraModeChanged:) forControlEvents:UIControlEventValueChanged];
+                cell.accessoryView = control;
+            }
+            UISegmentedControl *control = (UISegmentedControl *)cell.accessoryView;
+            control.selectedSegmentIndex = WCDCameraModeSetting() == WCDCameraModeSystem ? 1 : 0;
+            return cell;
+        }
+        if (indexPath.row == 1) {
+            BOOL supported = NO;
+            if (@available(iOS 18.0, *)) supported = YES;
+            return [self switchCellForTableView:tableView identifier:@"CameraZoomMacro" title:@"微信拍摄多焦段与微距"
+                                         action:@selector(cameraZoomMacroChanged:) on:WCDCameraZoomMacroEnabled()
+                                        enabled:supported];
+        }
+        if (indexPath.row == 2) {
+            BOOL supported = NO;
+            if (@available(iOS 16.0, *)) supported = YES;
+            return [self switchCellForTableView:tableView identifier:@"NativePhotoPicker" title:@"系统相册选图"
+                                         action:@selector(nativePhotoPickerChanged:) on:WCDNativePhotoPickerEnabled()
+                                        enabled:supported];
+        }
+        if (indexPath.row == 3) {
+            return [self switchCellForTableView:tableView identifier:@"AutoOriginalImage" title:@"自动勾选原图"
+                                         action:@selector(autoOriginalImageChanged:) on:WCDAutoOriginalImageEnabled()
+                                        enabled:YES];
+        }
+        if (indexPath.row == 4) {
+            return [self switchCellForTableView:tableView identifier:@"AutoLivePhoto" title:@"自动勾选实况"
+                                         action:@selector(autoLivePhotoChanged:) on:WCDAutoLivePhotoEnabled()
+                                        enabled:YES];
+        }
+        if (indexPath.row == 5) {
+            return [self switchCellForTableView:tableView identifier:@"AutoCombineSend" title:@"自动勾选媒体合并"
+                                         action:@selector(autoCombineSendChanged:) on:WCDAutoCombineSendEnabled()
+                                        enabled:YES];
+        }
+        return [self switchCellForTableView:tableView identifier:@"CombineSendMinCountTwo" title:@"允许 2 张起合并发送"
+                                     action:@selector(combineSendMinCountTwoChanged:)
+                                         on:WCDCombineSendMinCountTwoEnabled() enabled:YES];
     }
 
     if (indexPath.row == 0) {
@@ -256,13 +389,37 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     WCDSetPhotoLimitTipEnabled(toggle.isOn);
 }
 
+- (void)cameraModeChanged:(UISegmentedControl *)control {
+    WCDSetCameraModeSetting(control.selectedSegmentIndex == 1 ? WCDCameraModeSystem : WCDCameraModeWeChat);
+}
+
 - (void)cameraZoomMacroChanged:(UISwitch *)toggle {
     WCDSetCameraZoomMacroEnabled(toggle.isOn);
 }
 
+- (void)nativePhotoPickerChanged:(UISwitch *)toggle {
+    WCDSetNativePhotoPickerEnabled(toggle.isOn);
+}
+
+- (void)autoOriginalImageChanged:(UISwitch *)toggle {
+    WCDSetAutoOriginalImageEnabled(toggle.isOn);
+}
+
+- (void)autoLivePhotoChanged:(UISwitch *)toggle {
+    WCDSetAutoLivePhotoEnabled(toggle.isOn);
+}
+
+- (void)autoCombineSendChanged:(UISwitch *)toggle {
+    WCDSetAutoCombineSendEnabled(toggle.isOn);
+}
+
+- (void)combineSendMinCountTwoChanged:(UISwitch *)toggle {
+    WCDSetCombineSendMinCountTwoEnabled(toggle.isOn);
+}
+
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section != 1 || indexPath.row != 0 || self.presentedViewController ||
+    if (indexPath.section != 2 || indexPath.row != 0 || self.presentedViewController ||
         self.collectingDiagnosticSnapshot || self.diagnosticExportURL || self.diagnosticForwarder) return;
 
     WCDLog(@"settings: log export requested via system share");
@@ -307,7 +464,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[file]
                                                                         applicationActivities:nil];
     if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-        UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
+        UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:2]];
         UIView *anchor = cell ?: self.tableView;
         share.popoverPresentationController.sourceView = anchor;
         share.popoverPresentationController.sourceRect = anchor.bounds;

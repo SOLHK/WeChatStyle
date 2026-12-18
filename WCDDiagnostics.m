@@ -1,5 +1,6 @@
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
+#import "WCDMediaPicker.h"
 #import "WCDSettings.h"
 #import <UserNotifications/UserNotifications.h>
 #import <MetricKit/MetricKit.h>
@@ -8,7 +9,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.8.1";
+    return @"1.8.2";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -188,6 +189,10 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
     WCDLog(@"photoLimitTip export setting=%d", WCDPhotoLimitTipEnabled());
     WCDLog(@"cameraZoomMacro export setting=%d hooks=%u hits=%lu", WCDCameraZoomMacroEnabled(),
            WCDCameraExptInstalledHooks(), (unsigned long)WCDCameraExptOverrideHitCount());
+    WCDLog(@"mediaPicker export cameraMode=%@ nativePicker=%d autoOriginal=%d autoLivePhoto=%d autoCombine=%d combineMinTwo=%d hooks=%u",
+           WCDCameraModeSetting() == WCDCameraModeSystem ? @"system" : @"wechat",
+           WCDNativePhotoPickerEnabled(), WCDAutoOriginalImageEnabled(), WCDAutoLivePhotoEnabled(),
+           WCDAutoCombineSendEnabled(), WCDCombineSendMinCountTwoEnabled(), WCDMediaPickerInstalledHooks());
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {
