@@ -7,7 +7,9 @@
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
+#import "WCDMediaPicker.h"
 #import "WCDSettings.h"
+#import "WCDVoiceSearch.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -26,6 +28,23 @@ static IMP WCDOriginalLargeNavigationItem;
 static IMP WCDOriginalFTSDuoNewStyleEnabled;
 static IMP WCDOriginalUsesContactListSearchBarStyle;
 static IMP WCDOriginalMainFrameInviteEntry;
+
+// Camera multi-focal zoom & macro experiment overrides
+static IMP WCDOriginalExptBool;
+static IMP WCDOriginalExptReadOnlyBool;
+static IMP WCDOriginalExptInteger;
+static IMP WCDOriginalExptReadOnlyInteger;
+static IMP WCDOriginalExptFloat;
+static IMP WCDOriginalExptReadOnlyFloat;
+static IMP WCDOriginalExptWithDef;
+static IMP WCDOriginalExptReadOnlyWithDef;
+static IMP WCDOriginalStringExpt;
+static IMP WCDOriginalStringValueExpt;
+static IMP WCDOriginalStringExptReport;
+static IMP WCDOriginalStringExptV2Report;
+static IMP WCDOriginalNumberValueExpt;
+static IMP WCDOriginalNumberExpt;
+static IMP WCDOriginalSightCameraConfigChanged;
 
 // Navigation bar soft-edge backdrop (iOS < 26)
 static Class WCDSoftEdgeViewClass;
@@ -1320,6 +1339,55 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     return [UIColor colorWithWhite:value / 255.0 alpha:1];
 }
 
+@interface WCDNoteGlassBackdropView : UIVisualEffectView
+- (void)stripOverlayTint;
+@end
+
+@implementation WCDNoteGlassBackdropView
+
+- (void)stripOverlayTint {
+    UIView *contentView = self.contentView;
+    for (UIView *sub in self.subviews) {
+        if (sub == contentView) continue;
+        if ([NSStringFromClass(sub.class) containsString:@"Backdrop"]) {
+            NSArray *filters = sub.layer.filters;
+            if (filters.count > 1) {
+                NSMutableArray *gaussianOnly = nil;
+                for (id filter in filters) {
+                    id name = WCDObjectProperty(filter, "name");
+                    if ([name isKindOfClass:NSString.class] &&
+                        [(NSString *)name rangeOfString:@"gaussianBlur" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                        if (!gaussianOnly) gaussianOnly = [NSMutableArray arrayWithCapacity:1];
+                        [gaussianOnly addObject:filter];
+                    }
+                }
+                if (gaussianOnly.count > 0 && gaussianOnly.count != filters.count) {
+                    sub.layer.filters = gaussianOnly;
+                }
+            }
+        } else if (!sub.hidden) {
+            sub.hidden = YES;
+        }
+    }
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self stripOverlayTint];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (self.window) [self stripOverlayTint];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    [self stripOverlayTint];
+}
+
+@end
+
 @interface WCDFlutterBarGroup : UIView
 - (instancetype)initWithOwner:(UIViewController *)owner route:(WCDFlutterBarRoute)route index:(unsigned)index;
 - (BOOL)coversPoint:(CGPoint)point inBar:(UINavigationBar *)bar event:(UIEvent *)event;
@@ -1336,6 +1404,8 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     __weak UIWindow *_lastWindow;
     unsigned _first, _count;
     UIVisualEffectView *_glass;
+    WCDNoteGlassBackdropView *_noteBackdrop;
+    UIView *_noteMarginMask;
     UIButton *_buttons[3];
     CGPoint _source[3];
     UIImage *_lastNoteImage;
@@ -1353,8 +1423,22 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     // The Flutter tree already exposes these controls and their accessibility actions.
     self.accessibilityElementsHidden = YES;
     BOOL nativeButton = WCDIsBrandFlutterBar(route);
+    BOOL note = route == WCDFlutterBarNote;
     if (@available(iOS 26.0, *)) {
         if (!nativeButton) {
+            if (note) {
+                _noteMarginMask = [[UIView alloc] initWithFrame:CGRectZero];
+                _noteMarginMask.userInteractionEnabled = NO;
+                [self addSubview:_noteMarginMask];
+
+                _noteBackdrop = [[WCDNoteGlassBackdropView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleLight]];
+                _noteBackdrop.userInteractionEnabled = NO;
+                _noteBackdrop.clipsToBounds = YES;
+                _noteBackdrop.layer.cornerCurve = kCACornerCurveContinuous;
+                _noteBackdrop.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
+                [_noteBackdrop stripOverlayTint];
+                [self addSubview:_noteBackdrop];
+            }
             UIGlassEffect *material = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
             material.interactive = YES;
             _glass = [[UIVisualEffectView alloc] initWithEffect:material];
@@ -1393,6 +1477,14 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
 
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    UIViewController *owner = _owner;
+    if (owner && previousTraitCollection.userInterfaceStyle != self.traitCollection.userInterfaceStyle) {
+        WCDScheduleFlutterGlass(owner);
+    }
 }
 
 - (void)undoStateChanged:(NSNotification *)notification {
@@ -1444,14 +1536,38 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
                     rtl:(BOOL)rtl background:(UIColor *)color helper:(id)helper {
     UIViewController *owner = _owner;
     UIView *surface = owner.viewIfLoaded;
+    BOOL note = WCDFlutterRoute(owner) == WCDFlutterBarNote;
     BOOL leftSide = (_first == 0) != rtl;
     // Cover the old Flutter ink and its hit area with the same header surface, behind the glass.
+    // Note headers use a translucent soft-edge blur over scrolled media, so keep the group container
+    // transparent and diffuse the underlying Flutter glyphs strictly inside the capsule contour.
     CGFloat left = leftSide ? CGRectGetMinX(available) : CGRectGetMinX(plate);
     CGFloat right = leftSide ? CGRectGetMaxX(plate) : CGRectGetMaxX(available);
     CGRect band = CGRectMake(left, plate.origin.y, right - left, plate.size.height);
     if (!CGRectEqualToRect(self.frame, band)) self.frame = band;
-    if (![self.backgroundColor isEqual:color]) self.backgroundColor = color;
+    UIColor *bandColor = (note && _noteBackdrop) ? UIColor.clearColor : color;
+    if (![self.backgroundColor isEqual:bandColor]) self.backgroundColor = bandColor;
     CGRect glassFrame = CGRectOffset(plate, -band.origin.x, -band.origin.y);
+    if (_noteBackdrop) {
+        if (!CGRectEqualToRect(_noteBackdrop.frame, glassFrame)) _noteBackdrop.frame = glassFrame;
+        CGFloat radius = glassFrame.size.height * 0.5;
+        if (_noteBackdrop.layer.cornerRadius != radius) _noteBackdrop.layer.cornerRadius = radius;
+        [_noteBackdrop stripOverlayTint];
+    }
+    if (_noteMarginMask) {
+        CGFloat outerSpan = leftSide ? glassFrame.origin.x : (band.size.width - CGRectGetMaxX(glassFrame));
+        CGFloat maskWidth = MIN(8.0, MAX(0.0, outerSpan));
+        CGFloat maskHeight = (_first == 0) ? 16.0 : 12.0;
+        CGFloat maskX = leftSide ? (glassFrame.origin.x - maskWidth) : CGRectGetMaxX(glassFrame);
+        CGFloat maskY = floor((band.size.height - maskHeight) * 0.5);
+        CGRect maskFrame = CGRectMake(maskX, maskY, maskWidth, maskHeight);
+        BOOL hideMask = maskWidth <= 0.5;
+        if (_noteMarginMask.hidden != hideMask) _noteMarginMask.hidden = hideMask;
+        if (!hideMask) {
+            if (!CGRectEqualToRect(_noteMarginMask.frame, maskFrame)) _noteMarginMask.frame = maskFrame;
+            if (![_noteMarginMask.backgroundColor isEqual:color]) _noteMarginMask.backgroundColor = color;
+        }
+    }
     if (_glass && !CGRectEqualToRect(_glass.frame, glassFrame)) _glass.frame = glassFrame;
     for (unsigned i = 0; i < _count; i++) {
         _source[i] = points[_first + i];
@@ -1461,7 +1577,6 @@ static UIColor *WCDFlutterBarBackground(id helper, WCDFlutterBarRoute route, UIT
     }
     // WeChat gives its Flutter header backdrop a raised zPosition. Keep both
     // groups above that backdrop, inside the page that UIKit is animating.
-    BOOL note = WCDFlutterRoute(owner) == WCDFlutterBarNote;
     UIView *backdrop = WCDObjectProperty(helper, "navBackgroundView");
     if ((note || !_glass) && backdrop.superview != surface) backdrop = WCDObjectProperty(owner, "navBackgroundView");
     BOOL hasBackdrop = backdrop && backdrop.superview == surface;
@@ -5162,6 +5277,195 @@ static unsigned WCDInstallVisualSwitchHooks(void) {
     return installed;
 }
 
+static BOOL WCDCameraZoomMacroExptOverride(id key, BOOL *outEnabled) {
+    if (!WCDCameraZoomMacroEnabled() || ![key isKindOfClass:NSString.class]) return NO;
+    NSString *name = (NSString *)key;
+    NSUInteger length = name.length;
+    if (length < 29 || length > 53 || ![name hasPrefix:@"clicfg_c"]) return NO;
+    if ([name isEqualToString:@"clicfg_c2c_sight_zoom_factor_control_function_enabled"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_triple_camera"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_new_api_enable"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_switch_function_enabled"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_use_normal_session_enable"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_lens_switch_transition_enable"]) {
+        *outEnabled = YES;
+        WCDRecordCameraExptOverrideHit(name, YES);
+        return YES;
+    }
+    if ([name isEqualToString:@"clicfg_camera_enable_pro_mode"]) {
+        *outEnabled = NO;
+        WCDRecordCameraExptOverrideHit(name, NO);
+        return YES;
+    }
+    return NO;
+}
+
+static id WCDCameraZoomMacroObjectResult(BOOL value, id def) {
+    if ([def isKindOfClass:NSNumber.class]) return value ? @1 : @0;
+    return value ? @"1" : @"0";
+}
+
+static BOOL WCDHookExptBool(id self, SEL selector, id key, BOOL def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
+    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptBool)(self, selector, key, def);
+}
+
+static BOOL WCDHookExptReadOnlyBool(id self, SEL selector, id key, BOOL def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
+    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptReadOnlyBool)(self, selector, key, def);
+}
+
+static NSInteger WCDHookExptInteger(id self, SEL selector, id key, NSInteger def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
+    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptInteger)(self, selector, key, def);
+}
+
+static NSInteger WCDHookExptReadOnlyInteger(id self, SEL selector, id key, NSInteger def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
+    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptReadOnlyInteger)(self, selector, key, def);
+}
+
+static float WCDHookExptFloat(id self, SEL selector, id key, float def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
+    return ((float (*)(id, SEL, id, float))WCDOriginalExptFloat)(self, selector, key, def);
+}
+
+static float WCDHookExptReadOnlyFloat(id self, SEL selector, id key, float def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
+    return ((float (*)(id, SEL, id, float))WCDOriginalExptReadOnlyFloat)(self, selector, key, def);
+}
+
+static id WCDHookExptWithDef(id self, SEL selector, id key, id def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
+    return ((id (*)(id, SEL, id, id))WCDOriginalExptWithDef)(self, selector, key, def);
+}
+
+static id WCDHookExptReadOnlyWithDef(id self, SEL selector, id key, id def) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
+    return ((id (*)(id, SEL, id, id))WCDOriginalExptReadOnlyWithDef)(self, selector, key, def);
+}
+
+static id WCDHookStringExpt(id self, SEL selector, id key) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
+    return ((id (*)(id, SEL, id))WCDOriginalStringExpt)(self, selector, key);
+}
+
+static id WCDHookStringValueExpt(id self, SEL selector, id key) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
+    return ((id (*)(id, SEL, id))WCDOriginalStringValueExpt)(self, selector, key);
+}
+
+static id WCDHookStringExptReport(id self, SEL selector, id key, BOOL needReport) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
+    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptReport)(self, selector, key, needReport);
+}
+
+static id WCDHookStringExptV2Report(id self, SEL selector, id key, BOOL needReport) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
+    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptV2Report)(self, selector, key, needReport);
+}
+
+static id WCDHookNumberValueExpt(id self, SEL selector, id key) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
+    return ((id (*)(id, SEL, id))WCDOriginalNumberValueExpt)(self, selector, key);
+}
+
+static id WCDHookNumberExpt(id self, SEL selector, id key) {
+    BOOL value = NO;
+    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
+    return ((id (*)(id, SEL, id))WCDOriginalNumberExpt)(self, selector, key);
+}
+
+static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
+    BOOL changed = ((BOOL (*)(id, SEL, id))WCDOriginalSightCameraConfigChanged)(self, selector, capture);
+    if (capture && WCDConsumeCameraZoomMacroRebuildNeeded()) {
+        WCDLog(@"cameraExpt: rebuilding capture session after setting change");
+        return YES;
+    }
+    return changed;
+}
+
+static BOOL WCDInstallExpt2ArgMethod(Class cls, SEL selector, IMP replacement, IMP *original,
+                                     const char *result, const char *arg0, const char *arg1) {
+    if (!cls || *original) return NO;
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!WCDMethodMatches(method, result, 4, NULL)) return NO;
+    char actual0[64], actual1[64];
+    method_getArgumentType(method, 2, actual0, sizeof(actual0));
+    method_getArgumentType(method, 3, actual1, sizeof(actual1));
+    if (strcmp(actual0, arg0) || strcmp(actual1, arg1)) return NO;
+    return WCDInstallMethod(cls, selector, replacement, original, result, 4, NULL);
+}
+
+static unsigned WCDInstallCameraExptHooks(void) {
+    Class exptService = NSClassFromString(@"ExptService");
+    if (!exptService) return 0;
+    unsigned installed = 0;
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withBoolDef:"),
+                                          (IMP)WCDHookExptBool, &WCDOriginalExptBool,
+                                          @encode(BOOL), @encode(id), @encode(BOOL));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withBoolDef:"),
+                                          (IMP)WCDHookExptReadOnlyBool, &WCDOriginalExptReadOnlyBool,
+                                          @encode(BOOL), @encode(id), @encode(BOOL));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExpt:withDef:"),
+                                          (IMP)WCDHookExptInteger, &WCDOriginalExptInteger,
+                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExptReadOnly:withDef:"),
+                                          (IMP)WCDHookExptReadOnlyInteger, &WCDOriginalExptReadOnlyInteger,
+                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExpt:withDef:"),
+                                          (IMP)WCDHookExptFloat, &WCDOriginalExptFloat,
+                                          @encode(float), @encode(id), @encode(float));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExptReadOnly:withDef:"),
+                                          (IMP)WCDHookExptReadOnlyFloat, &WCDOriginalExptReadOnlyFloat,
+                                          @encode(float), @encode(id), @encode(float));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withDef:"),
+                                          (IMP)WCDHookExptWithDef, &WCDOriginalExptWithDef,
+                                          @encode(id), @encode(id), @encode(id));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withDef:"),
+                                          (IMP)WCDHookExptReadOnlyWithDef, &WCDOriginalExptReadOnlyWithDef,
+                                          @encode(id), @encode(id), @encode(id));
+    installed += WCDInstallMethod(exptService, sel_registerName("getStringExpt:"),
+                                  (IMP)WCDHookStringExpt, &WCDOriginalStringExpt,
+                                  @encode(id), 3, @encode(id));
+    installed += WCDInstallMethod(exptService, sel_registerName("stringValueForExptKey:"),
+                                  (IMP)WCDHookStringValueExpt, &WCDOriginalStringValueExpt,
+                                  @encode(id), 3, @encode(id));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExpt:andNeedReport:"),
+                                          (IMP)WCDHookStringExptReport, &WCDOriginalStringExptReport,
+                                          @encode(id), @encode(id), @encode(BOOL));
+    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExptV2:andNeedReport:"),
+                                          (IMP)WCDHookStringExptV2Report, &WCDOriginalStringExptV2Report,
+                                          @encode(id), @encode(id), @encode(BOOL));
+    installed += WCDInstallMethod(exptService, sel_registerName("numberValueForExptKey:"),
+                                  (IMP)WCDHookNumberValueExpt, &WCDOriginalNumberValueExpt,
+                                  @encode(id), 3, @encode(id));
+    installed += WCDInstallMethod(exptService, sel_registerName("getNumberExpt:"),
+                                  (IMP)WCDHookNumberExpt, &WCDOriginalNumberExpt,
+                                  @encode(id), 3, @encode(id));
+    Class captureLogic = NSClassFromString(@"SightCaptureLogicF4");
+    if (captureLogic) {
+        installed += WCDInstallMethod(captureLogic, sel_registerName("cameraConfigChanged:"),
+                                      (IMP)WCDHookSightCameraConfigChanged, &WCDOriginalSightCameraConfigChanged,
+                                      @encode(BOOL), 3, @encode(id));
+    }
+    WCDRecordCameraExptInstallCount(installed);
+    return installed;
+}
+
 static unsigned WCDInstallSoftEdgeHooks(void) {
     if (!WCDIsBelowIOS26()) return 0;
     unsigned installed = 0;
@@ -5728,16 +6032,20 @@ static void WCDInstallAllHooks(void) {
     }
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
+    WCDInstallVoiceSearchObservers();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
+    unsigned cameraExptCount = WCDInstallCameraExptHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
     unsigned glassCount = WCDInstallLowIOSGlassHooks();
     unsigned layoutCount = WCDInstallLayoutHooks();
     unsigned contentPopCount = WCDInstallContentPopHooks();
     unsigned settingsCount = WCDInstallSettingsHooks();
-    if (!reportedInstallation || visualCount || softEdgeCount || glassCount || layoutCount ||
-        settingsCount || contentPopCount) {
-        WCDLog(@"Hook installation: visual=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u",
-               visualCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount);
+    unsigned mediaPickerCount = WCDInstallMediaPickerHooks();
+    unsigned voiceSearchCount = WCDInstallVoiceSearchHooks();
+    if (!reportedInstallation || visualCount || cameraExptCount || softEdgeCount || glassCount || layoutCount ||
+        settingsCount || contentPopCount || mediaPickerCount || voiceSearchCount) {
+        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u voiceSearch=%u",
+               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount, voiceSearchCount);
         reportedInstallation = YES;
     }
     if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&
@@ -5761,11 +6069,13 @@ __attribute__((constructor)) static void WCDStart(void) {
     if (strcmp(getprogname(), "WeChat")) return;
     @autoreleasepool {
         unsigned visual = WCDInstallVisualSwitchHooks();
+        unsigned cameraExpt = WCDInstallCameraExptHooks();
         unsigned softEdge = WCDInstallSoftEdgeHooks();
         unsigned glass = WCDInstallLowIOSGlassHooks();
         unsigned layout = WCDInstallLayoutHooks();
-        WCDLog(@"%@ loaded: visual=%u softEdge=%u lowIOSGlass=%u layout=%u",
-               WCDVersion(), visual, softEdge, glass, layout);
+        unsigned voiceSearch = WCDInstallVoiceSearchHooks();
+        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u voiceSearch=%u",
+               WCDVersion(), visual, cameraExpt, softEdge, glass, layout, voiceSearch);
 
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification,
