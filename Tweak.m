@@ -9,6 +9,7 @@
 #import "WCDFrameRate.h"
 #import "WCDMediaPicker.h"
 #import "WCDSettings.h"
+#import "WCDVoiceSearch.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -6031,6 +6032,7 @@ static void WCDInstallAllHooks(void) {
     }
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
+    WCDInstallVoiceSearchObservers();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned cameraExptCount = WCDInstallCameraExptHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
@@ -6039,10 +6041,11 @@ static void WCDInstallAllHooks(void) {
     unsigned contentPopCount = WCDInstallContentPopHooks();
     unsigned settingsCount = WCDInstallSettingsHooks();
     unsigned mediaPickerCount = WCDInstallMediaPickerHooks();
+    unsigned voiceSearchCount = WCDInstallVoiceSearchHooks();
     if (!reportedInstallation || visualCount || cameraExptCount || softEdgeCount || glassCount || layoutCount ||
-        settingsCount || contentPopCount || mediaPickerCount) {
-        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u",
-               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount);
+        settingsCount || contentPopCount || mediaPickerCount || voiceSearchCount) {
+        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u voiceSearch=%u",
+               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount, voiceSearchCount);
         reportedInstallation = YES;
     }
     if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&
@@ -6070,8 +6073,9 @@ __attribute__((constructor)) static void WCDStart(void) {
         unsigned softEdge = WCDInstallSoftEdgeHooks();
         unsigned glass = WCDInstallLowIOSGlassHooks();
         unsigned layout = WCDInstallLayoutHooks();
-        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u",
-               WCDVersion(), visual, cameraExpt, softEdge, glass, layout);
+        unsigned voiceSearch = WCDInstallVoiceSearchHooks();
+        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u voiceSearch=%u",
+               WCDVersion(), visual, cameraExpt, softEdge, glass, layout, voiceSearch);
 
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification,

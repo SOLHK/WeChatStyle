@@ -2,6 +2,7 @@
 #import "WCDFrameRate.h"
 #import "WCDMediaPicker.h"
 #import "WCDSettings.h"
+#import "WCDVoiceSearch.h"
 #import <UserNotifications/UserNotifications.h>
 #import <MetricKit/MetricKit.h>
 #include <stdarg.h>
@@ -9,7 +10,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.8.3";
+    return @"1.8.4";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -193,6 +194,9 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
            WCDCameraModeSetting() == WCDCameraModeSystem ? @"system" : @"wechat",
            WCDNativePhotoPickerEnabled(), WCDAutoOriginalImageEnabled(), WCDAutoLivePhotoEnabled(),
            WCDAutoCombineSendEnabled(), WCDCombineSendMinCountTwoEnabled(), WCDMediaPickerInstalledHooks());
+    WCDLog(@"voiceSearch export setting=%d hooks=%u hits=%lu resChecks=%lu",
+           WCDVoiceSearchAskXiaoWeiEnabled(), WCDVoiceSearchInstalledHooks(),
+           (unsigned long)WCDVoiceSearchOverrideHitCount(), (unsigned long)WCDVoiceSearchResourceCheckCount());
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {

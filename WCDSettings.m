@@ -4,9 +4,11 @@
 #import "WCDDiagnostics.h"
 #import "WCDFrameRate.h"
 #import "WCDSettings.h"
+#import "WCDVoiceSearch.h"
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
 static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
+static NSString *const WCDVoiceSearchAskXiaoWeiPreference = @"im.mjh.wcduostyle.voiceSearchAskXiaoWeiEnabled";
 static NSString *const WCDCameraZoomMacroPreference = @"im.mjh.wcduostyle.cameraZoomMacroEnabled";
 static NSString *const WCDCameraModePreference = @"im.mjh.wcduostyle.cameraMode";
 static NSString *const WCDNativePhotoPickerPreference = @"im.mjh.wcduostyle.nativePhotoPickerEnabled";
@@ -17,6 +19,8 @@ static NSString *const WCDCombineSendMinCountTwoPreference = @"im.mjh.wcduostyle
 static int WCDCameraZoomMacroCached;
 static int WCDCameraZoomMacroRebuildNeeded;
 static dispatch_once_t WCDCameraZoomMacroOnce;
+static int WCDVoiceSearchAskXiaoWeiCached;
+static dispatch_once_t WCDVoiceSearchAskXiaoWeiOnce;
 static unsigned WCDCameraExptHookCount;
 static NSUInteger WCDCameraExptHits;
 
@@ -29,6 +33,30 @@ BOOL WCDPhotoLimitTipEnabled(void) {
 void WCDSetPhotoLimitTipEnabled(BOOL enabled) {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDPhotoLimitTipPreference];
     WCDLog(@"settings: photoLimitTip=%d", enabled);
+}
+
+static void WCDEnsureVoiceSearchAskXiaoWeiLoaded(void) {
+    dispatch_once(&WCDVoiceSearchAskXiaoWeiOnce, ^{
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        BOOL enabled = ![defaults objectForKey:WCDVoiceSearchAskXiaoWeiPreference] ||
+            [defaults boolForKey:WCDVoiceSearchAskXiaoWeiPreference];
+        __atomic_store_n(&WCDVoiceSearchAskXiaoWeiCached, enabled ? 1 : 0, __ATOMIC_RELAXED);
+    });
+}
+
+BOOL WCDVoiceSearchAskXiaoWeiEnabled(void) {
+    WCDEnsureVoiceSearchAskXiaoWeiLoaded();
+    return __atomic_load_n(&WCDVoiceSearchAskXiaoWeiCached, __ATOMIC_RELAXED) != 0;
+}
+
+void WCDSetVoiceSearchAskXiaoWeiEnabled(BOOL enabled) {
+    WCDEnsureVoiceSearchAskXiaoWeiLoaded();
+    __atomic_store_n(&WCDVoiceSearchAskXiaoWeiCached, enabled ? 1 : 0, __ATOMIC_RELAXED);
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDVoiceSearchAskXiaoWeiPreference];
+    WCDLog(@"settings: voiceSearchAskXiaoWei=%d", enabled);
+    if (enabled) {
+        WCDTriggerVoiceSearchResourceCheck();
+    }
 }
 
 static void WCDEnsureCameraZoomMacroLoaded(void) {
@@ -218,7 +246,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) return 3;
+    if (section == 0) return 4;
     if (section == 1) return 7;
     return 2;
 }
@@ -235,7 +263,8 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
         UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
         NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
         NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
-        return [NSString stringWithFormat:@"%@\n%@\n%@", gesture, rate, photoTip];
+        NSString *voiceSearch = @"开启搜索框长按问小微后，强开顶部搜索框长按语音问小微入口，并在启动与回到前台时自动拉取小微资源。";
+        return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", gesture, rate, photoTip, voiceSearch];
     }
     if (section == 1) {
         NSString *camera = @"聊天拍摄相机可在「微信」与「系统」间切换；选「系统」后点击聊天「拍摄」直接调用 iOS 系统相机。";
@@ -292,8 +321,13 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
                                          action:@selector(highRefreshChanged:) on:on
                                         enabled:on || !WCDHighRefreshUnavailableReason(screen)];
         }
-        return [self switchCellForTableView:tableView identifier:@"PhotoLimitTip" title:@"相册部分访问提示"
-                                     action:@selector(photoLimitTipChanged:) on:WCDPhotoLimitTipEnabled() enabled:YES];
+        if (indexPath.row == 2) {
+            return [self switchCellForTableView:tableView identifier:@"PhotoLimitTip" title:@"相册部分访问提示"
+                                         action:@selector(photoLimitTipChanged:) on:WCDPhotoLimitTipEnabled() enabled:YES];
+        }
+        return [self switchCellForTableView:tableView identifier:@"VoiceSearchAskXiaoWei" title:@"搜索框长按问小微"
+                                     action:@selector(voiceSearchAskXiaoWeiChanged:)
+                                         on:WCDVoiceSearchAskXiaoWeiEnabled() enabled:YES];
     }
 
     if (indexPath.section == 1) {
@@ -387,6 +421,10 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 
 - (void)photoLimitTipChanged:(UISwitch *)toggle {
     WCDSetPhotoLimitTipEnabled(toggle.isOn);
+}
+
+- (void)voiceSearchAskXiaoWeiChanged:(UISwitch *)toggle {
+    WCDSetVoiceSearchAskXiaoWeiEnabled(toggle.isOn);
 }
 
 - (void)cameraModeChanged:(UISegmentedControl *)control {

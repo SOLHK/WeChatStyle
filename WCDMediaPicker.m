@@ -11,6 +11,7 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/message.h>
+#import <os/lock.h>
 #include <limits.h>
 #include <math.h>
 #include <string.h>
@@ -41,16 +42,41 @@
 @optional
 - (instancetype)initWithPHAsset:(PHAsset *)asset IsNeedOrigin:(BOOL)isNeedOrigin;
 - (instancetype)initWithAssetId:(NSString *)assetId localFilePath:(NSString *)path isNeedOrigin:(BOOL)isNeedOrigin;
+- (NSString *)assetId;
 - (NSString *)localFilePath;
 - (NSData *)_safeLoadImageData;
 - (UIImage *)_getAssetImage;
+- (BOOL)m_isNeedOriginImage;
 - (void)setM_isNeedOriginImage:(BOOL)need;
+- (BOOL)m_isSupportHeif;
+- (void)setM_isSupportHeif:(BOOL)supportHeif;
 - (BOOL)isGif;
 - (BOOL)isLivePhoto;
+- (BOOL)canUseLivePhoto;
+- (BOOL)m_isUseLivePhoto;
 - (void)setM_isUseLivePhoto:(BOOL)useLivePhoto;
+- (NSString *)m_livePhotoVideoPath;
+- (void)setM_livePhotoVideoPath:(NSString *)path;
+- (double)livePhotoDuration;
+- (void)setLivePhotoDuration:(double)duration;
+- (long long)livePhotoVideoSize;
+- (void)setLivePhotoVideoSize:(long long)size;
+- (BOOL)isImageCompressDeferred;
+- (void)setIsImageCompressDeferred:(BOOL)deferred;
+- (id)albumReportContext;
+- (void)setAlbumReportContext:(id)context;
+- (id)groupInfo;
+- (void)setGroupInfo:(id)groupInfo;
+- (NSString *)revokeBatchId;
+- (void)setRevokeBatchId:(NSString *)batchId;
+- (long long)imageDataType;
+- (void)setImageDataType:(long long)dataType;
 - (BOOL)getIsEdited;
 - (id)getEditImageAttr;
 - (id)m_editImageAttr;
+- (void)setM_editImageAttr:(id)attr;
+- (id)getDrawLayerArray;
+- (void)setEditedImage:(UIImage *)image withDrawLayer:(id)drawLayer withEdited:(BOOL)edited;
 - (AVAsset *)avAsset;
 - (void)setAvAsset:(AVAsset *)avAsset;
 - (UIImage *)getThumbImage;
@@ -63,6 +89,12 @@
 - (void)asyncImageOriginSourceData:(void (^)(NSData *data))completion errorBlock:(void (^)(id error))errorBlock;
 - (void)asyncGetOriginImageDataSizeWithBlock:(void (^)(NSNumber *size))block;
 - (void)asyncGetVideoFileSizeWithBlock:(void (^)(NSNumber *size))block;
+@end
+
+@protocol WCDHostImageExifLogInfo <NSObject>
+@optional
+- (void)setIsLivePhoto:(BOOL)isLivePhoto;
+- (void)setHasLivePhotoInfo:(BOOL)hasLivePhotoInfo;
 @end
 
 @protocol WCDHostAssetConfig <NSObject>
@@ -307,7 +339,181 @@ typedef void (^WCDAssetErrorBlock)(id error);
 typedef void (^WCDAssetFaceCountBlock)(NSInteger faceCount);
 typedef void (^WCDAssetSizeBlock)(NSNumber *size);
 typedef void (^WCDAssetExifBlock)(id info);
+typedef void (^WCDAssetBoolBlock)(BOOL flag);
+typedef void (^WCDAssetLivePhotoURLBlock)(NSURL *url);
+typedef void (^WCDAssetLivePhotoInfoBlock)(id info);
 typedef void (^WCDAssetVideoSuccessBlock)(AVAsset *avAsset, NSURL *url);
+typedef void (^WCDAssetVideoBlock)(AVAsset *avAsset, NSURL *url);
+
+static Class WCDLocalImageAssetClass(void);
+static Class WCDLocalVideoAssetClass(void);
+
+static os_unfair_lock WCDLocalRegistryLock = OS_UNFAIR_LOCK_INIT;
+static NSMutableDictionary<NSString *, NSDictionary *> *WCDLocalRegistryMap;
+static BOOL WCDLocalRegistryLoaded;
+
+static NSURL *WCDLocalPickerDirectoryURL(BOOL create) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSURL *cacheDir = [fm URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+    NSURL *pickerDir = [cacheDir URLByAppendingPathComponent:@"WCDNativePicker" isDirectory:YES];
+    if (create && pickerDir) {
+        [fm createDirectoryAtURL:pickerDir withIntermediateDirectories:YES attributes:nil error:NULL];
+    }
+    return pickerDir;
+}
+
+static NSString *WCDLocalRegistryFilePath(void) {
+    NSURL *dir = WCDLocalPickerDirectoryURL(YES);
+    return dir ? [dir URLByAppendingPathComponent:@"registry.plist"].path : nil;
+}
+
+static void WCDLocalRegistryEnsureLoadedLocked(void) {
+    if (WCDLocalRegistryLoaded) return;
+    WCDLocalRegistryLoaded = YES;
+    WCDLocalRegistryMap = [NSMutableDictionary dictionary];
+    NSString *plistPath = WCDLocalRegistryFilePath();
+    if (!plistPath.length) return;
+    NSDictionary *disk = [NSDictionary dictionaryWithContentsOfFile:plistPath];
+    if (![disk isKindOfClass:NSDictionary.class]) return;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    for (id key in disk) {
+        id value = disk[key];
+        if (![key isKindOfClass:NSString.class] || ![value isKindOfClass:NSDictionary.class]) continue;
+        NSString *path = ((NSDictionary *)value)[@"path"];
+        if ([path isKindOfClass:NSString.class] && path.length && [fm fileExistsAtPath:path]) {
+            WCDLocalRegistryMap[(NSString *)key] = (NSDictionary *)value;
+        }
+    }
+}
+
+static void WCDLocalRegistryPersistLocked(void) {
+    NSString *plistPath = WCDLocalRegistryFilePath();
+    if (!plistPath.length) return;
+    if (WCDLocalRegistryMap.count > 256) {
+        NSArray<NSString *> *sortedKeys = [WCDLocalRegistryMap keysSortedByValueUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+            double ta = [a[@"ts"] doubleValue];
+            double tb = [b[@"ts"] doubleValue];
+            if (ta < tb) return NSOrderedAscending;
+            if (ta > tb) return NSOrderedDescending;
+            return NSOrderedSame;
+        }];
+        NSUInteger toRemove = WCDLocalRegistryMap.count - 256;
+        for (NSUInteger i = 0; i < toRemove && i < sortedKeys.count; i++) {
+            [WCDLocalRegistryMap removeObjectForKey:sortedKeys[i]];
+        }
+    }
+    NSDictionary *snapshot = [WCDLocalRegistryMap copy];
+    [snapshot writeToFile:plistPath atomically:YES];
+}
+
+static void WCDRegisterLocalAsset(NSString *assetId, NSString *filePath, BOOL isVideo,
+                                  NSString *liveVideoPath, double liveDuration, long long liveVideoSize) {
+    if (!assetId.length || !filePath.length) return;
+    NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithDictionary:@{
+        @"path": filePath,
+        @"video": @(isVideo),
+        @"ts": @(CFAbsoluteTimeGetCurrent()),
+    }];
+    if (!isVideo && liveVideoPath.length) {
+        entry[@"livePath"] = liveVideoPath;
+        if (liveDuration > 0.0) entry[@"liveDur"] = @(liveDuration);
+        if (liveVideoSize > 0) entry[@"liveSize"] = @(liveVideoSize);
+    }
+    os_unfair_lock_lock(&WCDLocalRegistryLock);
+    WCDLocalRegistryEnsureLoadedLocked();
+    WCDLocalRegistryMap[assetId] = [entry copy];
+    WCDLocalRegistryPersistLocked();
+    os_unfair_lock_unlock(&WCDLocalRegistryLock);
+}
+
+static void WCDUnregisterLocalAsset(NSString *assetId) {
+    if (!assetId.length) return;
+    os_unfair_lock_lock(&WCDLocalRegistryLock);
+    WCDLocalRegistryEnsureLoadedLocked();
+    if (WCDLocalRegistryMap[assetId]) {
+        [WCDLocalRegistryMap removeObjectForKey:assetId];
+        WCDLocalRegistryPersistLocked();
+    }
+    os_unfair_lock_unlock(&WCDLocalRegistryLock);
+}
+
+static id WCDCreateRegisteredLocalAssetForIdentifier(NSString *identifier) {
+    if (![identifier isKindOfClass:NSString.class] || !identifier.length) return nil;
+    NSDictionary *entry = nil;
+    os_unfair_lock_lock(&WCDLocalRegistryLock);
+    WCDLocalRegistryEnsureLoadedLocked();
+    entry = WCDLocalRegistryMap[identifier];
+    os_unfair_lock_unlock(&WCDLocalRegistryLock);
+
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *filePath = nil;
+    BOOL isVideo = NO;
+    NSString *livePath = nil;
+    double liveDur = 0.0;
+    long long liveSize = 0;
+
+    if ([entry isKindOfClass:NSDictionary.class]) {
+        NSString *p = entry[@"path"];
+        if ([p isKindOfClass:NSString.class] && p.length && [fm fileExistsAtPath:p]) {
+            filePath = p;
+            isVideo = [entry[@"video"] boolValue];
+            NSString *lp = entry[@"livePath"];
+            if ([lp isKindOfClass:NSString.class] && lp.length && [fm fileExistsAtPath:lp]) {
+                livePath = lp;
+                liveDur = [entry[@"liveDur"] doubleValue];
+                liveSize = [entry[@"liveSize"] longLongValue];
+            }
+        }
+    }
+
+    if (!filePath.length) {
+        NSURL *pickerDir = WCDLocalPickerDirectoryURL(NO);
+        NSString *dirPath = pickerDir.path;
+        if (dirPath.length && [identifier hasPrefix:dirPath] &&
+            ![identifier.lastPathComponent isEqualToString:@"registry.plist"] &&
+            [fm fileExistsAtPath:identifier]) {
+            filePath = identifier;
+            UTType *ut = identifier.pathExtension.length
+                ? [UTType typeWithFilenameExtension:identifier.pathExtension]
+                : nil;
+            isVideo = (ut && ([ut conformsToType:UTTypeMovie] || [ut conformsToType:UTTypeVideo]));
+        }
+    }
+
+    if (!filePath.length) return nil;
+
+    if (isVideo) {
+        Class cls = WCDLocalVideoAssetClass();
+        if (!cls) return nil;
+        id asset = [[cls alloc] initWithAssetId:identifier localFilePath:filePath isNeedOrigin:NO];
+        if (asset && [asset respondsToSelector:@selector(setAvAsset:)]) {
+            AVURLAsset *avAsset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:filePath] options:nil];
+            if (avAsset) {
+                [((id<WCDHostAsset>)asset) setAvAsset:avAsset];
+            }
+        }
+        return asset;
+    }
+
+    Class cls = WCDLocalImageAssetClass();
+    if (!cls) return nil;
+    id asset = [[cls alloc] initWithAssetId:identifier localFilePath:filePath isNeedOrigin:NO];
+    if (asset && livePath.length) {
+        if ([asset respondsToSelector:@selector(setM_livePhotoVideoPath:)]) {
+            [((id<WCDHostAsset>)asset) setM_livePhotoVideoPath:livePath];
+        }
+        if (liveDur > 0.0 && [asset respondsToSelector:@selector(setLivePhotoDuration:)]) {
+            [((id<WCDHostAsset>)asset) setLivePhotoDuration:liveDur];
+        }
+        if (liveSize > 0 && [asset respondsToSelector:@selector(setLivePhotoVideoSize:)]) {
+            [((id<WCDHostAsset>)asset) setLivePhotoVideoSize:liveSize];
+        }
+        if ([asset respondsToSelector:@selector(setM_isUseLivePhoto:)]) {
+            [((id<WCDHostAsset>)asset) setM_isUseLivePhoto:YES];
+        }
+    }
+    return asset;
+}
 
 static dispatch_queue_t WCDLocalAssetQueue(void) {
     Class ctxClass = NSClassFromString(@"MMContext");
@@ -751,10 +957,166 @@ static void WCDLocalImageOriginDataIMP(id self, SEL selector, BOOL isKeepUserEdi
     [((id<WCDHostAsset>)self) asyncImageOriginSourceData:completion errorBlock:errorBlock];
 }
 
+static NSString *WCDLocalAssetFileNameIMP(id self, SEL selector) {
+    NSString *path = WCDLocalFilePath(self);
+    if (path.lastPathComponent.length) return path.lastPathComponent;
+    return path ?: @"";
+}
+
+static void WCDCopyCommonAssetProperties(id src, id dst) {
+    if (!src || !dst) return;
+    id<WCDHostAsset> s = (id<WCDHostAsset>)src;
+    id<WCDHostAsset> d = (id<WCDHostAsset>)dst;
+    if ([src respondsToSelector:@selector(m_isNeedOriginImage)] &&
+        [dst respondsToSelector:@selector(setM_isNeedOriginImage:)]) {
+        [d setM_isNeedOriginImage:[s m_isNeedOriginImage]];
+    }
+    if ([src respondsToSelector:@selector(m_isSupportHeif)] &&
+        [dst respondsToSelector:@selector(setM_isSupportHeif:)]) {
+        [d setM_isSupportHeif:[s m_isSupportHeif]];
+    }
+    if ([src respondsToSelector:@selector(isImageCompressDeferred)] &&
+        [dst respondsToSelector:@selector(setIsImageCompressDeferred:)]) {
+        [d setIsImageCompressDeferred:[s isImageCompressDeferred]];
+    }
+    if ([src respondsToSelector:@selector(albumReportContext)] &&
+        [dst respondsToSelector:@selector(setAlbumReportContext:)]) {
+        [d setAlbumReportContext:[s albumReportContext]];
+    }
+    if ([src respondsToSelector:@selector(groupInfo)] &&
+        [dst respondsToSelector:@selector(setGroupInfo:)]) {
+        [d setGroupInfo:[s groupInfo]];
+    }
+    if ([src respondsToSelector:@selector(revokeBatchId)] &&
+        [dst respondsToSelector:@selector(setRevokeBatchId:)]) {
+        [d setRevokeBatchId:[s revokeBatchId]];
+    }
+    if ([src respondsToSelector:@selector(m_livePhotoVideoPath)] &&
+        [dst respondsToSelector:@selector(setM_livePhotoVideoPath:)]) {
+        [d setM_livePhotoVideoPath:[s m_livePhotoVideoPath]];
+    }
+    if ([src respondsToSelector:@selector(livePhotoDuration)] &&
+        [dst respondsToSelector:@selector(setLivePhotoDuration:)]) {
+        [d setLivePhotoDuration:[s livePhotoDuration]];
+    }
+    if ([src respondsToSelector:@selector(livePhotoVideoSize)] &&
+        [dst respondsToSelector:@selector(setLivePhotoVideoSize:)]) {
+        [d setLivePhotoVideoSize:[s livePhotoVideoSize]];
+    }
+    if ([src respondsToSelector:@selector(m_isUseLivePhoto)] &&
+        [dst respondsToSelector:@selector(setM_isUseLivePhoto:)]) {
+        BOOL useLive = [s m_isUseLivePhoto];
+        if (useLive && [dst respondsToSelector:@selector(canUseLivePhoto)]) {
+            useLive = [d canUseLivePhoto];
+        }
+        [d setM_isUseLivePhoto:useLive];
+    }
+}
+
+static NS_RETURNS_RETAINED id WCDLocalImageCopyWithZoneIMP(id self, SEL selector, NSZone *zone) {
+    Class cls = object_getClass(self);
+    NSString *assetId = [self respondsToSelector:@selector(assetId)] ? [((id<WCDHostAsset>)self) assetId] : nil;
+    NSString *path = WCDLocalFilePath(self);
+    BOOL needOrigin = [self respondsToSelector:@selector(m_isNeedOriginImage)]
+        ? [((id<WCDHostAsset>)self) m_isNeedOriginImage]
+        : NO;
+    id copy = [[cls alloc] initWithAssetId:(assetId ?: @"")
+                             localFilePath:(path ?: @"")
+                              isNeedOrigin:needOrigin];
+    if (!copy) return nil;
+    WCDCopyCommonAssetProperties(self, copy);
+    if ([self respondsToSelector:@selector(imageDataType)] &&
+        [copy respondsToSelector:@selector(setImageDataType:)]) {
+        [((id<WCDHostAsset>)copy) setImageDataType:[((id<WCDHostAsset>)self) imageDataType]];
+    }
+    if ([self respondsToSelector:@selector(getIsEdited)] && [((id<WCDHostAsset>)self) getIsEdited]) {
+        id editAttr = nil;
+        if ([self respondsToSelector:@selector(getEditImageAttr)]) {
+            editAttr = [((id<WCDHostAsset>)self) getEditImageAttr];
+        } else if ([self respondsToSelector:@selector(m_editImageAttr)]) {
+            editAttr = [((id<WCDHostAsset>)self) m_editImageAttr];
+        }
+        if (editAttr && [copy respondsToSelector:@selector(setM_editImageAttr:)]) {
+            [((id<WCDHostAsset>)copy) setM_editImageAttr:editAttr];
+        } else {
+            UIImage *edited = WCDLocalEditedImage(self);
+            if (edited && [copy respondsToSelector:@selector(setEditedImage:withDrawLayer:withEdited:)]) {
+                id layers = [self respondsToSelector:@selector(getDrawLayerArray)]
+                    ? [((id<WCDHostAsset>)self) getDrawLayerArray]
+                    : nil;
+                [((id<WCDHostAsset>)copy) setEditedImage:edited withDrawLayer:layers withEdited:YES];
+            }
+        }
+    }
+    return copy;
+}
+
+static NSString *WCDLocalLivePhotoVideoPath(id asset) {
+    if (!asset || ![asset respondsToSelector:@selector(m_livePhotoVideoPath)]) return nil;
+    id path = [((id<WCDHostAsset>)asset) m_livePhotoVideoPath];
+    return ([path isKindOfClass:NSString.class] && ((NSString *)path).length > 0) ? (NSString *)path : nil;
+}
+
+static BOOL WCDLocalImageIsLivePhotoIMP(id self, SEL selector) {
+    NSString *videoPath = WCDLocalLivePhotoVideoPath(self);
+    return videoPath.length > 0 && [NSFileManager.defaultManager fileExistsAtPath:videoPath];
+}
+
+static BOOL WCDLocalImageCanUseLivePhotoIMP(id self, SEL selector) {
+    if (!WCDLocalImageIsLivePhotoIMP(self, selector)) return NO;
+    if ([self respondsToSelector:@selector(getIsEdited)] && [((id<WCDHostAsset>)self) getIsEdited]) {
+        return NO;
+    }
+    return YES;
+}
+
+static long long WCDLocalImageLivePhotoVideoSizeIMP(id self, SEL selector) {
+    if ([self respondsToSelector:@selector(livePhotoVideoSize)]) {
+        long long cached = [((id<WCDHostAsset>)self) livePhotoVideoSize];
+        if (cached > 0) return cached;
+    }
+    NSString *videoPath = WCDLocalLivePhotoVideoPath(self);
+    return WCDLocalFileSize(videoPath).longLongValue;
+}
+
+static void WCDLocalImageAsyncGetLivePhotoVideoIMP(id self, SEL selector,
+                                                   WCDAssetLivePhotoURLBlock successBlock,
+                                                   WCDAssetErrorBlock errorBlock) {
+    NSString *videoPath = WCDLocalLivePhotoVideoPath(self);
+    BOOL valid = videoPath.length > 0 && [NSFileManager.defaultManager fileExistsAtPath:videoPath];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (valid) {
+            if (successBlock) {
+                successBlock([NSURL fileURLWithPath:videoPath]);
+            }
+        } else {
+            if (errorBlock) {
+                errorBlock(WCDLocalFetchError());
+            }
+        }
+    });
+}
+
+static void WCDLocalImageFetchLivePhotoInfoIMP(id self, SEL selector,
+                                               WCDAssetLivePhotoInfoBlock resultBlock,
+                                               WCDAssetErrorBlock errorBlock) {
+    if (resultBlock) {
+        resultBlock(nil);
+    }
+}
+
 static void WCDLocalImageExifLogInfoIMP(id self, SEL selector, WCDAssetExifBlock block) {
     if (!block) return;
     Class exifClass = NSClassFromString(@"MMImageExifLogInfo");
     id info = exifClass ? [[exifClass alloc] init] : nil;
+    if (info && WCDLocalImageIsLivePhotoIMP(self, selector)) {
+        if ([info respondsToSelector:@selector(setIsLivePhoto:)]) {
+            [((id<WCDHostImageExifLogInfo>)info) setIsLivePhoto:YES];
+        }
+        if ([info respondsToSelector:@selector(setHasLivePhotoInfo:)]) {
+            [((id<WCDHostImageExifLogInfo>)info) setHasLivePhotoInfo:YES];
+        }
+    }
     if (NSThread.isMainThread) {
         block(info);
     } else {
@@ -781,6 +1143,27 @@ static Class WCDLocalImageAssetClass(void) {
             return;
         }
         Class refClass = NSClassFromString(@"MMAssetForPHAssetFramework") ?: NSClassFromString(@"MMAsset");
+        WCDAddRuntimeMethod(sub, refClass,
+                            @selector(copyWithZone:),
+                            (IMP)WCDLocalImageCopyWithZoneIMP, "@24@0:8^{_NSZone=}16");
+        WCDAddRuntimeMethod(sub, baseClass,
+                            sel_registerName("assetFileName"),
+                            (IMP)WCDLocalAssetFileNameIMP, "@16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("isLivePhoto"),
+                            (IMP)WCDLocalImageIsLivePhotoIMP, "B16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("canUseLivePhoto"),
+                            (IMP)WCDLocalImageCanUseLivePhotoIMP, "B16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("getLivePhotoVideoSizeFromMetadata"),
+                            (IMP)WCDLocalImageLivePhotoVideoSizeIMP, "q16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("asyncGetLivePhotoVideoWithSuccess:errorBlock:"),
+                            (IMP)WCDLocalImageAsyncGetLivePhotoVideoIMP, "v32@0:8@?16@?24");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("fetchLivePhotoInfoWithResultBlock:errorBlock:"),
+                            (IMP)WCDLocalImageFetchLivePhotoInfoIMP, "v32@0:8@?16@?24");
         WCDAddRuntimeMethod(sub, refClass,
                             sel_registerName("getHighResolutionImageWithCompressConfig:ProcessBlock:ResultBlock:ErrorBlock:FaceCountBlock:"),
                             (IMP)WCDLocalImageGetHighResIMP, "v56@0:8@16@?24@?32@?40@?48");
@@ -905,6 +1288,56 @@ static UIImage *WCDLocalVideoAssetImageIMP(id self, SEL selector) {
     return ((UIImage *(*)(struct objc_super *, SEL))objc_msgSendSuper)(&superInfo, selector);
 }
 
+static NS_RETURNS_RETAINED id WCDLocalVideoCopyWithZoneIMP(id self, SEL selector, NSZone *zone) {
+    Class cls = object_getClass(self);
+    NSString *assetId = [self respondsToSelector:@selector(assetId)] ? [((id<WCDHostAsset>)self) assetId] : nil;
+    NSString *path = WCDLocalFilePath(self);
+    BOOL needOrigin = [self respondsToSelector:@selector(m_isNeedOriginImage)]
+        ? [((id<WCDHostAsset>)self) m_isNeedOriginImage]
+        : NO;
+    id copy = [[cls alloc] initWithAssetId:(assetId ?: @"")
+                             localFilePath:(path ?: @"")
+                              isNeedOrigin:needOrigin];
+    if (!copy) return nil;
+    WCDCopyCommonAssetProperties(self, copy);
+    AVAsset *avAsset = [self respondsToSelector:@selector(avAsset)] ? [((id<WCDHostAsset>)self) avAsset] : nil;
+    if (avAsset && [copy respondsToSelector:@selector(setAvAsset:)]) {
+        [((id<WCDHostAsset>)copy) setAvAsset:avAsset];
+    }
+    return copy;
+}
+
+static void WCDLocalVideoAsyncGetWithBlockIMP(id self, SEL selector, WCDAssetVideoBlock block) {
+    WCDLocalVideoAsyncGetAssetIMP(self, selector, NO, block, ^(__unused id error) {
+        if (block) block(nil, nil);
+    });
+}
+
+static void WCDLocalVideoAsyncGetOriginWithBlockIMP(id self, SEL selector, BOOL isNeedOrigin, WCDAssetVideoBlock block) {
+    WCDLocalVideoAsyncGetAssetIMP(self, selector, isNeedOrigin, block, ^(__unused id error) {
+        if (block) block(nil, nil);
+    });
+}
+
+static BOOL WCDLocalReturnNOIMP(id self, SEL selector) {
+    return NO;
+}
+
+static NSNumber *WCDLocalReturnNoNumberIMP(id self, SEL selector) {
+    return @NO;
+}
+
+static void WCDLocalAsyncReturnNOIMP(id self, SEL selector, WCDAssetBoolBlock block) {
+    if (!block) return;
+    if (NSThread.isMainThread) {
+        block(NO);
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            block(NO);
+        });
+    }
+}
+
 static unsigned long long WCDLocalVideoOriginSizeIMP(id self, SEL selector) {
     return WCDLocalFileSize(WCDLocalFilePath(self)).unsignedLongLongValue;
 }
@@ -926,6 +1359,12 @@ static Class WCDLocalVideoAssetClass(void) {
             return;
         }
         Class refClass = NSClassFromString(@"MMAssetForPHAssetFramework") ?: NSClassFromString(@"MMAsset");
+        WCDAddRuntimeMethod(sub, refClass,
+                            @selector(copyWithZone:),
+                            (IMP)WCDLocalVideoCopyWithZoneIMP, "@24@0:8^{_NSZone=}16");
+        WCDAddRuntimeMethod(sub, baseClass,
+                            sel_registerName("assetFileName"),
+                            (IMP)WCDLocalAssetFileNameIMP, "@16@0:8");
         WCDAddRuntimeMethod(sub, baseClass,
                             sel_registerName("_getAssetImage"),
                             (IMP)WCDLocalVideoAssetImageIMP, "@16@0:8");
@@ -938,6 +1377,27 @@ static Class WCDLocalVideoAssetClass(void) {
         WCDAddRuntimeMethod(sub, baseClass,
                             sel_registerName("asyncGetVideoAsset:successBlock:errorBlock:"),
                             (IMP)WCDLocalVideoAsyncGetAssetIMP, "v36@0:8B16@?20@?28");
+        WCDAddRuntimeMethod(sub, baseClass,
+                            sel_registerName("asyncGetVideoAssetWithBlock:"),
+                            (IMP)WCDLocalVideoAsyncGetWithBlockIMP, "v24@0:8@?16");
+        WCDAddRuntimeMethod(sub, baseClass,
+                            sel_registerName("asyncGetVideoAsset:withBlock:"),
+                            (IMP)WCDLocalVideoAsyncGetOriginWithBlockIMP, "v28@0:8B16@?20");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("isSlowMotionVideo"),
+                            (IMP)WCDLocalReturnNOIMP, "B16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("isTimeLapseVideo"),
+                            (IMP)WCDLocalReturnNOIMP, "B16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("isSpatialVideoFromMetadata"),
+                            (IMP)WCDLocalReturnNoNumberIMP, "@16@0:8");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("asyncGetIsSpatial:"),
+                            (IMP)WCDLocalAsyncReturnNOIMP, "v24@0:8@?16");
+        WCDAddRuntimeMethod(sub, refClass,
+                            sel_registerName("asyncCheckVideoIsInCloud:"),
+                            (IMP)WCDLocalAsyncReturnNOIMP, "v24@0:8@?16");
         WCDAddRuntimeMethod(sub, refClass,
                             sel_registerName("getVideoFileSizeFromMetadata"),
                             (IMP)WCDLocalImageFileSizeIMP, "@16@0:8");
@@ -973,6 +1433,8 @@ static Class WCDLocalVideoAssetClass(void) {
 @property (nonatomic, strong) UIImage *thumbnail;
 @property (nonatomic, strong) NSNumber *byteSize;
 @property (nonatomic, strong) NSURL *localFile;
+@property (nonatomic, strong) NSURL *liveVideoFile;
+@property (nonatomic, copy) NSString *registeredAssetID;
 @property (nonatomic, assign) BOOL original;
 @property (nonatomic, assign) BOOL video;
 @property (nonatomic, assign) BOOL attempted;
@@ -1175,6 +1637,185 @@ static Class WCDLocalVideoAssetClass(void) {
 
 static NSString *const WCDPickerStripCellID = @"WCDPickerStripCell";
 static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePicker.twoThirds";
+
+static void WCDCancelActiveProgresses(NSMutableArray<NSProgress *> *loads, BOOL clearList) {
+    for (NSProgress *progress in loads) {
+        if (!progress.isFinished && !progress.isCancelled) {
+            [progress cancel];
+        }
+    }
+    if (clearList) {
+        [loads removeAllObjects];
+    }
+}
+
+static BOOL WCDValidateLivePhotoVideoURL(NSURL *videoURL, double *outDuration, long long *outSize) {
+    if (!videoURL.isFileURL) return NO;
+    NSNumber *sizeNum = WCDLocalFileSize(videoURL.path);
+    if (!sizeNum || sizeNum.longLongValue <= 0) return NO;
+    AVURLAsset *avAsset = [AVURLAsset URLAssetWithURL:videoURL options:nil];
+    if ([avAsset tracksWithMediaType:AVMediaTypeVideo].count == 0) return NO;
+    CMTime dur = avAsset.duration;
+    double seconds = (CMTIME_IS_NUMERIC(dur) && dur.timescale > 0) ? CMTimeGetSeconds(dur) : 0.0;
+    if (!isfinite(seconds) || seconds <= 0.0) seconds = 0.0;
+    if (outDuration) *outDuration = seconds;
+    if (outSize) *outSize = sizeNum.longLongValue;
+    return YES;
+}
+
+static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
+                                     NSURL *pickerDir,
+                                     NSMutableArray<NSProgress *> *loads,
+                                     void (^completion)(NSURL *liveVideoURL, double duration, long long videoSize)) {
+    if (!provider || !pickerDir || !completion) {
+        if (completion) completion(nil, 0.0, 0);
+        return;
+    }
+    BOOL hasBundle = [provider hasItemConformingToTypeIdentifier:@"com.apple.live-photo-bundle"];
+    BOOL canLoadObj = [provider canLoadObjectOfClass:PHLivePhoto.class];
+    if (!hasBundle && !canLoadObj) {
+        completion(nil, 0.0, 0);
+        return;
+    }
+
+    __block int32_t finished = 0;
+    __block NSProgress *activeProgress = nil;
+    void (^finishOnce)(NSURL *, double, long long, NSProgress *) = ^(NSURL *videoURL, double dur, long long size, NSProgress *prog) {
+        BOOL already = (__atomic_exchange_n(&finished, 1, __ATOMIC_ACQ_REL) != 0);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (prog) {
+                [loads removeObject:prog];
+            } else if (activeProgress) {
+                if (!activeProgress.isFinished && !activeProgress.isCancelled) {
+                    [activeProgress cancel];
+                }
+                [loads removeObject:activeProgress];
+                activeProgress = nil;
+            }
+            if (already) {
+                if (videoURL) {
+                    [NSFileManager.defaultManager removeItemAtURL:videoURL error:NULL];
+                }
+                return;
+            }
+            activeProgress = nil;
+            completion(videoURL, dur, size);
+        });
+    };
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        finishOnce(nil, 0.0, 0, nil);
+    });
+
+    void (^tryPHLivePhoto)(void) = ^{
+        if (!canLoadObj || __atomic_load_n(&finished, __ATOMIC_ACQUIRE)) {
+            finishOnce(nil, 0.0, 0, nil);
+            return;
+        }
+        __block NSProgress *objProgress = nil;
+        objProgress = [provider loadObjectOfClass:PHLivePhoto.class
+                                completionHandler:^(id<NSItemProviderReading> object, __unused NSError *err) {
+            if (![(id)object isKindOfClass:PHLivePhoto.class]) {
+                finishOnce(nil, 0.0, 0, objProgress);
+                return;
+            }
+            NSArray<PHAssetResource *> *resources = [PHAssetResource assetResourcesForLivePhoto:(PHLivePhoto *)object];
+            PHAssetResource *paired = nil;
+            for (PHAssetResource *res in resources) {
+                if (res.type == PHAssetResourceTypeFullSizePairedVideo) {
+                    paired = res;
+                    break;
+                }
+                if (res.type == PHAssetResourceTypePairedVideo && !paired) {
+                    paired = res;
+                }
+            }
+            if (!paired) {
+                finishOnce(nil, 0.0, 0, objProgress);
+                return;
+            }
+            NSString *ext = paired.originalFilename.pathExtension.length ? paired.originalFilename.pathExtension : @"mov";
+            NSString *name = [[NSString stringWithFormat:@"%@_live", NSUUID.UUID.UUIDString] stringByAppendingPathExtension:ext];
+            NSURL *destURL = [pickerDir URLByAppendingPathComponent:name];
+            if (!destURL) {
+                finishOnce(nil, 0.0, 0, objProgress);
+                return;
+            }
+            PHAssetResourceRequestOptions *opts = [[PHAssetResourceRequestOptions alloc] init];
+            opts.networkAccessAllowed = YES;
+            [PHAssetResourceManager.defaultManager writeDataForAssetResource:paired
+                                                                      toFile:destURL
+                                                                     options:opts
+                                                           completionHandler:^(NSError *writeErr) {
+                double dur = 0.0;
+                long long size = 0;
+                if (!writeErr && WCDValidateLivePhotoVideoURL(destURL, &dur, &size)) {
+                    finishOnce(destURL, dur, size, objProgress);
+                } else {
+                    [NSFileManager.defaultManager removeItemAtURL:destURL error:NULL];
+                    finishOnce(nil, 0.0, 0, objProgress);
+                }
+            }];
+        }];
+        if (objProgress) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!__atomic_load_n(&finished, __ATOMIC_ACQUIRE)) {
+                    activeProgress = objProgress;
+                    [loads addObject:objProgress];
+                }
+            });
+        }
+    };
+
+    if (hasBundle) {
+        __block NSProgress *bundleProgress = nil;
+        bundleProgress = [provider loadFileRepresentationForTypeIdentifier:@"com.apple.live-photo-bundle"
+                                                         completionHandler:^(NSURL *bundleURL, NSError *err) {
+            NSURL *copiedVideo = nil;
+            double dur = 0.0;
+            long long size = 0;
+            if (bundleURL && !err) {
+                NSFileManager *fm = NSFileManager.defaultManager;
+                NSArray<NSURL *> *contents = [fm contentsOfDirectoryAtURL:bundleURL
+                                               includingPropertiesForKeys:nil
+                                                                  options:NSDirectoryEnumerationSkipsHiddenFiles
+                                                                    error:NULL];
+                for (NSURL *entry in contents) {
+                    NSString *ext = entry.pathExtension.lowercaseString;
+                    UTType *ut = ext.length ? [UTType typeWithFilenameExtension:ext] : nil;
+                    if ([ext isEqualToString:@"mov"] || [ext isEqualToString:@"mp4"] || [ext isEqualToString:@"m4v"] ||
+                        (ut && ([ut conformsToType:UTTypeMovie] || [ut conformsToType:UTTypeVideo]))) {
+                        NSString *name = [[NSString stringWithFormat:@"%@_live", NSUUID.UUID.UUIDString]
+                            stringByAppendingPathExtension:(ext.length ? ext : @"mov")];
+                        NSURL *destURL = [pickerDir URLByAppendingPathComponent:name];
+                        if (destURL && [fm copyItemAtURL:entry toURL:destURL error:NULL]) {
+                            if (WCDValidateLivePhotoVideoURL(destURL, &dur, &size)) {
+                                copiedVideo = destURL;
+                                break;
+                            }
+                            [fm removeItemAtURL:destURL error:NULL];
+                        }
+                    }
+                }
+            }
+            if (copiedVideo) {
+                finishOnce(copiedVideo, dur, size, bundleProgress);
+            } else {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (bundleProgress) [loads removeObject:bundleProgress];
+                    if (activeProgress == bundleProgress) activeProgress = nil;
+                    tryPHLivePhoto();
+                });
+            }
+        }];
+        if (bundleProgress && !__atomic_load_n(&finished, __ATOMIC_ACQUIRE)) {
+            activeProgress = bundleProgress;
+            [loads addObject:bundleProgress];
+        }
+    } else {
+        tryPHLivePhoto();
+    }
+}
 
 @implementation WCDNativePickerSession
 
@@ -2047,9 +2688,18 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
     }
 
     for (WCDPickerItem *oldItem in self.items) {
-        if (oldItem.localFile && ![nextItems containsObject:oldItem]) {
-            [NSFileManager.defaultManager removeItemAtURL:oldItem.localFile error:NULL];
-            [self.importedFiles removeObject:oldItem.localFile];
+        if (![nextItems containsObject:oldItem]) {
+            if (oldItem.localFile) {
+                [NSFileManager.defaultManager removeItemAtURL:oldItem.localFile error:NULL];
+                [self.importedFiles removeObject:oldItem.localFile];
+            }
+            if (oldItem.liveVideoFile) {
+                [NSFileManager.defaultManager removeItemAtURL:oldItem.liveVideoFile error:NULL];
+                [self.importedFiles removeObject:oldItem.liveVideoFile];
+            }
+            if (oldItem.registeredAssetID.length) {
+                WCDUnregisterLocalAsset(oldItem.registeredAssetID);
+            }
         }
     }
 
@@ -2103,6 +2753,69 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
             }
         }];
     }
+}
+
+- (void)finishLocalImportForTarget:(WCDPickerItem *)target
+                         copiedURL:(NSURL *)copiedURL
+                          fileSize:(NSNumber *)fileSize
+                  preloadedAVAsset:(AVURLAsset *)preloadedAVAsset
+                      liveVideoURL:(NSURL *)liveVideoURL
+                      liveDuration:(double)liveDuration
+                     liveVideoSize:(long long)liveVideoSize {
+    if (self.cancelled || self.finished || self.handedOff || ![self.items containsObject:target]) {
+        if (copiedURL) [NSFileManager.defaultManager removeItemAtURL:copiedURL error:NULL];
+        if (liveVideoURL) [NSFileManager.defaultManager removeItemAtURL:liveVideoURL error:NULL];
+        if (!self.finished) {
+            self.metadataBusy = NO;
+            [self prepareNextItem];
+        }
+        return;
+    }
+
+    self.metadataBusy = NO;
+    if (copiedURL) {
+        [self.importedFiles addObject:copiedURL];
+        if (liveVideoURL) {
+            [self.importedFiles addObject:liveVideoURL];
+        }
+        NSString *assetID = target.result.assetIdentifier.length
+            ? target.result.assetIdentifier
+            : NSUUID.UUID.UUIDString;
+        Class localClass = target.video ? WCDLocalVideoAssetClass() : WCDLocalImageAssetClass();
+        if (localClass) {
+            id mmAsset = [[localClass alloc] initWithAssetId:assetID
+                                               localFilePath:copiedURL.path
+                                                isNeedOrigin:target.original];
+            if (target.video && preloadedAVAsset &&
+                [mmAsset respondsToSelector:@selector(setAvAsset:)]) {
+                [((id<WCDHostAsset>)mmAsset) setAvAsset:preloadedAVAsset];
+            }
+            if (!target.video && liveVideoURL) {
+                if ([mmAsset respondsToSelector:@selector(setM_livePhotoVideoPath:)]) {
+                    [((id<WCDHostAsset>)mmAsset) setM_livePhotoVideoPath:liveVideoURL.path];
+                }
+                if (liveDuration > 0.0 && [mmAsset respondsToSelector:@selector(setLivePhotoDuration:)]) {
+                    [((id<WCDHostAsset>)mmAsset) setLivePhotoDuration:liveDuration];
+                }
+                if (liveVideoSize > 0 && [mmAsset respondsToSelector:@selector(setLivePhotoVideoSize:)]) {
+                    [((id<WCDHostAsset>)mmAsset) setLivePhotoVideoSize:liveVideoSize];
+                }
+                if ([mmAsset respondsToSelector:@selector(setM_isUseLivePhoto:)]) {
+                    [((id<WCDHostAsset>)mmAsset) setM_isUseLivePhoto:YES];
+                }
+            }
+            target.asset = mmAsset;
+            target.registeredAssetID = assetID;
+            WCDRegisterLocalAsset(assetID, copiedURL.path, target.video,
+                                  liveVideoURL.path, liveDuration, liveVideoSize);
+        }
+        target.byteSize = fileSize;
+        target.localFile = copiedURL;
+        target.liveVideoFile = liveVideoURL;
+        [self applyOriginal:target.original toItem:target];
+        [self setNeedsRefresh];
+    }
+    [self prepareNextItem];
 }
 
 - (void)prepareNextItem {
@@ -2200,24 +2913,29 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
         return;
     }
 
-    NSProgress *progress =
+    __block int32_t loadHandled = 0;
+    __block NSProgress *progress = nil;
+    progress =
         [provider loadFileRepresentationForTypeIdentifier:chosenTypeID
                                         completionHandler:^(NSURL *url, NSError *error) {
+            if (__atomic_exchange_n(&loadHandled, 1, __ATOMIC_ACQ_REL)) return;
+
             NSURL *copiedURL = nil;
+            NSURL *pickerDir = nil;
             NSNumber *fileSize = nil;
             AVURLAsset *preloadedAVAsset = nil;
 
             if (url && !error) {
                 NSFileManager *fm = NSFileManager.defaultManager;
-                NSURL *cacheDir = [fm URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
-                NSURL *pickerDir = [cacheDir URLByAppendingPathComponent:@"WCDNativePicker" isDirectory:YES];
-                if (pickerDir && [fm createDirectoryAtURL:pickerDir withIntermediateDirectories:YES attributes:nil error:NULL]) {
+                pickerDir = WCDLocalPickerDirectoryURL(YES);
+                if (pickerDir) {
                     NSArray<NSURL *> *entries =
                         [fm contentsOfDirectoryAtURL:pickerDir
                           includingPropertiesForKeys:@[NSURLContentModificationDateKey]
                                              options:NSDirectoryEnumerationSkipsHiddenFiles
                                                error:NULL];
                     for (NSURL *entry in entries) {
+                        if ([entry.lastPathComponent isEqualToString:@"registry.plist"]) continue;
                         id modDate = nil;
                         if ([entry getResourceValue:&modDate forKey:NSURLContentModificationDateKey error:NULL] &&
                             [modDate isKindOfClass:NSDate.class] &&
@@ -2245,12 +2963,19 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
                     }
                 }
             } else if (error) {
-                WCDLog(@"mediaPicker: native file export failed video=%d type=%@ err=%@",
-                       target.video, chosenTypeID, error.localizedDescription ?: @"unknown");
+                WCDNativePickerSession *maybeSelf = weakSelf;
+                BOOL suppressCancel = (!maybeSelf || maybeSelf.cancelled || maybeSelf.finished || maybeSelf.handedOff);
+                if (!suppressCancel) {
+                    WCDLog(@"mediaPicker: native file export failed video=%d type=%@ err=%@",
+                           target.video, chosenTypeID, error.localizedDescription ?: @"unknown");
+                }
             }
 
             dispatch_async(dispatch_get_main_queue(), ^{
                 WCDNativePickerSession *strongSelf = weakSelf;
+                if (strongSelf && progress) {
+                    [strongSelf.loads removeObject:progress];
+                }
                 if (!strongSelf || strongSelf.cancelled || strongSelf.finished || strongSelf.handedOff ||
                     ![strongSelf.items containsObject:target]) {
                     if (copiedURL) {
@@ -2263,32 +2988,43 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
                     return;
                 }
 
-                strongSelf.metadataBusy = NO;
-                if (copiedURL) {
-                    [strongSelf.importedFiles addObject:copiedURL];
-                    NSString *assetID = target.result.assetIdentifier.length
-                        ? target.result.assetIdentifier
-                        : NSUUID.UUID.UUIDString;
-                    Class localClass = target.video ? WCDLocalVideoAssetClass() : WCDLocalImageAssetClass();
-                    if (localClass) {
-                        id mmAsset = [[localClass alloc] initWithAssetId:assetID
-                                                           localFilePath:copiedURL.path
-                                                            isNeedOrigin:target.original];
-                        if (target.video && preloadedAVAsset &&
-                            [mmAsset respondsToSelector:@selector(setAvAsset:)]) {
-                            [((id<WCDHostAsset>)mmAsset) setAvAsset:preloadedAVAsset];
+                BOOL tryLive = (copiedURL != nil &&
+                                pickerDir != nil &&
+                                !target.video &&
+                                WCDAutoLivePhotoEnabled() &&
+                                !WCDLocalPathIsGIF(copiedURL.path) &&
+                                ([provider hasItemConformingToTypeIdentifier:@"com.apple.live-photo-bundle"] ||
+                                 [provider canLoadObjectOfClass:PHLivePhoto.class]));
+                if (tryLive) {
+                    WCDExtractLivePhotoVideo(provider, pickerDir, strongSelf.loads,
+                                             ^(NSURL *liveVideoURL, double liveDuration, long long liveVideoSize) {
+                        WCDNativePickerSession *liveSelf = weakSelf;
+                        if (!liveSelf) {
+                            if (copiedURL) [NSFileManager.defaultManager removeItemAtURL:copiedURL error:NULL];
+                            if (liveVideoURL) [NSFileManager.defaultManager removeItemAtURL:liveVideoURL error:NULL];
+                            return;
                         }
-                        target.asset = mmAsset;
-                    }
-                    target.byteSize = fileSize;
-                    target.localFile = copiedURL;
-                    [strongSelf applyOriginal:target.original toItem:target];
-                    [strongSelf setNeedsRefresh];
+                        [liveSelf finishLocalImportForTarget:target
+                                                   copiedURL:copiedURL
+                                                    fileSize:fileSize
+                                            preloadedAVAsset:preloadedAVAsset
+                                                liveVideoURL:liveVideoURL
+                                                liveDuration:liveDuration
+                                               liveVideoSize:liveVideoSize];
+                    });
+                    return;
                 }
-                [strongSelf prepareNextItem];
+
+                [strongSelf finishLocalImportForTarget:target
+                                             copiedURL:copiedURL
+                                              fileSize:fileSize
+                                      preloadedAVAsset:preloadedAVAsset
+                                          liveVideoURL:nil
+                                          liveDuration:0.0
+                                         liveVideoSize:0];
             });
         }];
-    if (progress) {
+    if (progress && !__atomic_load_n(&loadHandled, __ATOMIC_ACQUIRE)) {
         [self.loads addObject:progress];
     }
 }
@@ -2376,13 +3112,18 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
 
     NSUInteger localCount = 0;
     NSUInteger videoCount = 0;
+    NSUInteger liveCount = 0;
     for (WCDPickerItem *item in self.items) {
         if (item.localFile) localCount++;
         if (item.video) videoCount++;
+        if (item.asset && [item.asset respondsToSelector:@selector(isLivePhoto)] &&
+            [((id<WCDHostAsset>)item.asset) isLivePhoto]) {
+            liveCount++;
+        }
     }
-    WCDLog(@"mediaPicker: native send count=%lu local=%lu video=%lu orig=%d combine=%d min=%lu",
+    WCDLog(@"mediaPicker: native send count=%lu local=%lu video=%lu live=%lu orig=%d combine=%d min=%lu",
            (unsigned long)infos.count, (unsigned long)localCount, (unsigned long)videoCount,
-           globalOriginal, useCombine, (unsigned long)[self combineMinCount]);
+           (unsigned long)liveCount, globalOriginal, useCombine, (unsigned long)[self combineMinCount]);
 
     [self updatePresentation];
     [self refreshControls];
@@ -2416,10 +3157,7 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
     self.cancelled = YES;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushPendingResults) object:nil];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(prepareNextItem) object:nil];
-    for (NSProgress *progress in self.loads) {
-        [progress cancel];
-    }
-    [self.loads removeAllObjects];
+    WCDCancelActiveProgresses(self.loads, YES);
     [self.officialPicker cancelImagePicker];
     [self dismissOwnedModal];
 }
@@ -2441,11 +3179,13 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
     if (self.finished) return;
     self.finished = YES;
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
-    for (NSProgress *progress in self.loads) {
-        [progress cancel];
-    }
-    [self.loads removeAllObjects];
+    WCDCancelActiveProgresses(self.loads, YES);
     if (!self.handedOff) {
+        for (WCDPickerItem *item in self.items) {
+            if (item.registeredAssetID.length) {
+                WCDUnregisterLocalAsset(item.registeredAssetID);
+            }
+        }
         for (NSURL *url in self.importedFiles) {
             [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
         }
@@ -2469,9 +3209,7 @@ static NSString *const WCDPickerTwoThirdsDetentID = @"im.mjh.wcduostyle.nativePi
 }
 
 - (void)dealloc {
-    for (NSProgress *progress in _loads) {
-        [progress cancel];
-    }
+    WCDCancelActiveProgresses(_loads, NO);
     if (!_handedOff) {
         for (NSURL *url in _importedFiles) {
             [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
@@ -2890,6 +3628,8 @@ static void WCDApplyAutoLivePhotoOnSelectedAssets(id photoPicker) {
     for (id asset in assets) {
         if ([asset respondsToSelector:@selector(isLivePhoto)] &&
             [((id<WCDHostAsset>)asset) isLivePhoto] &&
+            (![asset respondsToSelector:@selector(canUseLivePhoto)] ||
+             [((id<WCDHostAsset>)asset) canUseLivePhoto]) &&
             [asset respondsToSelector:@selector(setM_isUseLivePhoto:)]) {
             [((id<WCDHostAsset>)asset) setM_isUseLivePhoto:YES];
         }
@@ -2925,6 +3665,8 @@ static IMP WCDOriginalPreviewReactiveSend;
 static IMP WCDOriginalPreviewSetCombineHidden;
 static IMP WCDOriginalCapturePreviewReloadBottomBar;
 static IMP WCDOriginalCombineMinCount;
+static IMP WCDOriginalAssetWithUrl;
+static IMP WCDOriginalAssetWithLocalIdentifier;
 
 static void WCDHookOpenCamera(id self, SEL selector) {
     if (WCDCameraModeSetting() == WCDCameraModeSystem && WCDTryOpenSystemCamera(self)) {
@@ -3121,6 +3863,18 @@ static int WCDHookCombineMinCount(id self, SEL selector) {
     return ((int (*)(id, SEL))WCDOriginalCombineMinCount)(self, selector);
 }
 
+static id WCDHookAssetWithUrl(id self, SEL selector, NSString *url) {
+    id localAsset = WCDCreateRegisteredLocalAssetForIdentifier(url);
+    if (localAsset) return localAsset;
+    return ((id (*)(id, SEL, NSString *))WCDOriginalAssetWithUrl)(self, selector, url);
+}
+
+static id WCDHookAssetWithLocalIdentifier(id self, SEL selector, NSString *identifier) {
+    id localAsset = WCDCreateRegisteredLocalAssetForIdentifier(identifier);
+    if (localAsset) return localAsset;
+    return ((id (*)(id, SEL, NSString *))WCDOriginalAssetWithLocalIdentifier)(self, selector, identifier);
+}
+
 #pragma mark - Hook Registration
 
 static BOOL WCDMediaArgMatches(char actual, char expected) {
@@ -3249,6 +4003,12 @@ unsigned WCDInstallMediaPickerHooks(void) {
     Class combineSendMeta = object_getClass(NSClassFromString(@"MsgMediaGroupCombineSendView"));
     installed += WCDInstallMediaMethod(combineSendMeta, sel_registerName("minCount"),
                                        (IMP)WCDHookCombineMinCount, &WCDOriginalCombineMinCount, "INT", "");
+
+    Class assetForAllVersionMeta = object_getClass(NSClassFromString(@"MMAssetForAllVersion"));
+    installed += WCDInstallMediaMethod(assetForAllVersionMeta, sel_registerName("AssetWithUrl:"),
+                                       (IMP)WCDHookAssetWithUrl, &WCDOriginalAssetWithUrl, "@", "@");
+    installed += WCDInstallMediaMethod(assetForAllVersionMeta, sel_registerName("assetWithLocalIdentifier:"),
+                                       (IMP)WCDHookAssetWithLocalIdentifier, &WCDOriginalAssetWithLocalIdentifier, "@", "@");
 
     if (installed) {
         __atomic_fetch_add(&WCDMediaHookCount, installed, __ATOMIC_RELAXED);
