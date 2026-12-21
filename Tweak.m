@@ -962,6 +962,12 @@ static void WCDHookUIButtonSetFrame(id self, SEL selector, CGRect frame) {
                     CGRect target = CGRectMake(pillRectInBar.origin.x + xInPill,
                                                floor((sv.bounds.size.height - frame.size.height) * 0.5),
                                                frame.size.width, frame.size.height);
+                    // Other input helpers can reapply the same frame on every layout.
+                    // Keep the setter chain, but don't traverse and rewrite the whole bar again.
+                    if (CGRectEqualToRect(btn.frame, target)) {
+                        ((void (*)(id, SEL, CGRect))WCDOriginalUIButtonSetFrame)(self, selector, target);
+                        return;
+                    }
                     [UIView performWithoutAnimation:^{
                         ((void (*)(id, SEL, CGRect))WCDOriginalUIButtonSetFrame)(self, selector, target);
                     }];
@@ -2931,12 +2937,16 @@ static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
     // can have a single navigation entry, including a container hosting this page.
     BOOL pushed = stack.lastObject == controller &&
                   [stack.firstObject isKindOfClass:NSClassFromString(@"FTSHomeViewController")];
-    if (!pushed && stack.count != 1) return NO;
+    // Add Friend -> Official Accounts uses the same full-screen H5 view for
+    // history, suggestions and results, but sits deeper in MainFrameNavigationController.
+    BOOL fromAddFriend = stack.count >= 2 && stack.lastObject == controller &&
+        [stack[stack.count - 2] isKindOfClass:NSClassFromString(@"AddFriendEntryViewController")];
+    if (!pushed && !fromAddFriend && stack.count != 1) return NO;
     if (WCDBoolProperty(controller, "isHalfPage", NO) ||
         WCDBoolProperty(controller, "isEmbeddedInHalfScreenContainer", NO) ||
         WCDBoolProperty(controller, "isEmbeddedInCircleToSearch", NO) ||
         WCDIsServiceSearch(controller)) return NO;
-    return pushed || (!WCDMatchesAccountSearch(controller, NO) &&
+    return pushed || fromAddFriend || (!WCDMatchesAccountSearch(controller, NO) &&
                       [WCDViewProperty(controller, "currentResultView") isKindOfClass:NSClassFromString(@"WKWebSearchView")]);
 }
 
@@ -3078,14 +3088,12 @@ static void WCDUpdateFloatingSearchBackVisibility(UIView *plate, UIViewControlle
 
 static void WCDUpdateFloatingSearchBackForView(UIView *view) {
     if (!view || WCDUpdatingFloatingRail) return;
+    // Generic WCGlassEffectView also lays out in chats and lists. The page
+    // sweep already binds its actual back plates, so skip unrelated responders.
+    BOOL bound = objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey) != nil;
+    if (!bound && ![view isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")]) return;
     UIViewController *owner = WCDFindSearchOwnerForView(view);
-    if (!owner) return;
-    if (objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey) ||
-        [view isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")] ||
-        view == WCDViewProperty(owner, "duoBackGlassView") ||
-        view == WCDViewProperty(owner, "duoCardNavBarBackGlassView")) {
-        WCDUpdateFloatingSearchBackVisibility(view, owner);
-    }
+    if (owner) WCDUpdateFloatingSearchBackVisibility(view, owner);
 }
 
 static void WCDScanFloatingSearchBackInRoot(UIView *root, UIView *bar, UIView *web,
@@ -3094,7 +3102,7 @@ static void WCDScanFloatingSearchBackInRoot(UIView *root, UIView *bar, UIView *w
     if (!root || depth == 0) return;
     Class plateClass = NSClassFromString(@"WCSearchDuoNavButtonPlate");
     for (UIView *sub in root.subviews) {
-        if (sub == bar || sub == web || (bar && [sub isDescendantOfView:bar]) || (web && [sub isDescendantOfView:web])) continue;
+        if (sub == bar || sub == web || sub == owner.viewIfLoaded) continue;
         if ([sub isKindOfClass:UIScrollView.class]) continue;
         if (plateClass && [sub isKindOfClass:plateClass]) {
             WCDBindSearchPlateOwner(sub, owner);
@@ -3473,7 +3481,6 @@ static void WCDHookWebSearchViewLayout(UIView *web, SEL selector) {
     if (WCDAdjustingSearchWeb) return;
     WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
     if (!link.owner) return;
-    WCDHideFloatingSearchBackRail(link.owner);
     CGRect current = web.frame;
     BOOL pushed = NO;
     CGRect clamped = WCDClampSearchWebFrame(web, link.owner, current, &pushed);
@@ -3694,6 +3701,96 @@ static void WCDHookWebSearchBarLayout(id self, SEL selector) {
 
 static BOOL WCDHookWebSearchCapsuleEnabled(id self, SEL selector) {
     return YES;
+}
+
+static IMP WCDOriginalFinderTabsLayout, WCDOriginalFinderTabsCompact;
+
+// The regular three-tab layout assumes 24pt gaps even when both glass
+// button groups occupy the navigation row. Let WeChat lay out smaller gaps,
+// hit regions and the moving underline together.
+static BOOL WCDFinderCompactTabs(UIView *tabs, SEL selector) {
+    if (((BOOL (*)(id, SEL))WCDOriginalFinderTabsCompact)(tabs, selector)) return YES;
+    UIWindow *window = tabs.window;
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+        CGRectGetHeight(window.bounds) <= CGRectGetWidth(window.bounds)) return NO;
+    NSArray *buttons = WCDObjectProperty(tabs, "tabButtons");
+    if (![buttons isKindOfClass:NSArray.class] || buttons.count != 3) return NO;
+    CGFloat needed = 2 * 24.0 + 2 * 8.0;
+    for (UIView *button in buttons) needed += CGRectGetWidth(button.bounds);
+    return needed > CGRectGetWidth(tabs.bounds);
+}
+
+static void WCDLayoutFinderTabs(UIView *tabs, SEL selector) {
+    UIView *parent = tabs.superview;
+    UINavigationBar *bar = nil;
+    for (UIView *view = parent; view; view = view.superview) {
+        if ([view isKindOfClass:UINavigationBar.class]) { bar = (UINavigationBar *)view; break; }
+    }
+    UIWindow *window = tabs.window;
+    if (window && window.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+        CGRectGetHeight(window.bounds) > CGRectGetWidth(window.bounds) && bar &&
+        bar.topItem.titleView && [tabs isDescendantOfView:bar.topItem.titleView] &&
+        CGAffineTransformIsIdentity(tabs.transform)) {
+        CGFloat mid = CGRectGetMidX(bar.bounds);
+        CGRect slot = [parent convertRect:parent.bounds toView:bar];
+        CGFloat left = CGRectGetMinX(slot), right = CGRectGetMaxX(slot);
+        for (NSArray *items in @[bar.topItem.leftBarButtonItems ?: @[], bar.topItem.rightBarButtonItems ?: @[]]) {
+            for (UIBarButtonItem *item in items) {
+                UIView *button = item.customView;
+                if (!WCDViewIsVisibleIn(button, bar) || CGRectIsEmpty(button.bounds)) continue;
+                CGRect rect = [button convertRect:button.bounds toView:bar];
+                if (CGRectGetMaxX(rect) < mid) left = MAX(left, CGRectGetMaxX(rect) + 6.0);
+                if (CGRectGetMinX(rect) > mid) right = MIN(right, CGRectGetMinX(rect) - 6.0);
+            }
+        }
+        CGFloat half = floor(MIN(mid - left, right - mid));
+        if (half > 0) {
+            CGRect frame = tabs.frame;
+            frame.origin.x = [bar convertPoint:CGPointMake(mid - half, 0) toView:parent].x;
+            frame.size.width = 2.0 * half;
+            if (!WCDRectsNearlyEqual(frame, tabs.frame)) tabs.frame = frame;
+        }
+    }
+    ((void (*)(id, SEL))WCDOriginalFinderTabsLayout)(tabs, selector);
+}
+
+static IMP WCDOriginalOrderInsets;
+
+static void WCDOrderInsets(UIViewController *page, SEL selector, UIEdgeInsets *insets, CGFloat *y, CGFloat *height) {
+    ((void (*)(id, SEL, UIEdgeInsets *, CGFloat *, CGFloat *))WCDOriginalOrderInsets)(page, selector, insets, y, height);
+    if (!y || !height || *y <= 0 || *height <= 0) return;
+    UINavigationController *nav = page.navigationController;
+    UIWindow *window = page.viewIfLoaded.window;
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+        CGRectGetWidth(window.bounds) >= CGRectGetHeight(window.bounds) ||
+        nav.topViewController != page || nav.navigationBarHidden || nav.viewControllers.count < 2 ||
+        !WCDBoolProperty(page, "pageNavBarPresentationActive", NO)) return;
+
+    NSString *title = page.title;
+    if (![title isEqualToString:@"订单"] && ![title isEqualToString:@"訂單"]) {
+        if (title.length) return;
+        NSString *path = WCDObjectProperty(page, "getCurrentPagePath");
+        if (![path isKindOfClass:NSString.class] ||
+            !([path localizedCaseInsensitiveContainsString:@"order/list"] ||
+              [path localizedCaseInsensitiveContainsString:@"orderlist"] ||
+              [path localizedCaseInsensitiveContainsString:@"order_list"])) return;
+    }
+    // With a back-only glass bar the order list draws its own heading. Reserve
+    // the status area once, keeping the bottom of the web viewport unchanged.
+    UINavigationBar *bar = nav.navigationBar;
+    UIView *parent = WCDViewProperty(page, "webView").superview;
+    if (!parent || !WCDViewIsVisibleIn(bar, window) || CGRectIsEmpty(bar.bounds)) return;
+    CGRect row = [bar convertRect:bar.bounds toView:parent];
+    UIView *nativeTitle = page.navigationItem.titleView;
+    UILabel *label = (UILabel *)WCDViewProperty(nativeTitle, "label");
+    BOOL titled = [label isKindOfClass:UILabel.class] && label.text.length && WCDViewIsVisibleIn(label, bar);
+    if (!nativeTitle && page.navigationItem.title.length) titled = YES;
+    CGFloat top = MAX(0.0, titled ? CGRectGetMaxY(row) : CGRectGetMinY(row));
+    CGFloat extra = *y - top;
+    if (extra > 0.5 && fabs(extra - CGRectGetHeight(row)) <= 8.0) {
+        *y = top;
+        *height += extra;
+    }
 }
 
 static void WCDHookContactsImportCellLayout(id self, SEL selector) {
@@ -5758,6 +5855,25 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(void), 2, NULL);
 
     if (!WCDIsBelowIOS26()) {
+        Class finderTabs = NSClassFromString(@"WCFinderTimelineNaviTabsView");
+        installed += WCDInstallMethod(finderTabs, sel_registerName("isSmallPhoneCase"),
+                                      (IMP)WCDFinderCompactTabs, &WCDOriginalFinderTabsCompact, @encode(BOOL), 2, NULL);
+        installed += WCDInstallMethod(finderTabs, @selector(layoutSubviews),
+                                      (IMP)WCDLayoutFinderTabs, &WCDOriginalFinderTabsLayout, @encode(void), 2, NULL);
+        Class webApp = NSClassFromString(@"WAWebViewController");
+        SEL calcInsets = sel_registerName("calcCurrentWebViewInset:y:height:");
+        Method calc = class_getInstanceMethod(webApp, calcInsets);
+        if (WCDMethodMatches(calc, @encode(void), 5, NULL)) {
+            char insetType[64], yType[16], heightType[16];
+            method_getArgumentType(calc, 2, insetType, sizeof(insetType));
+            method_getArgumentType(calc, 3, yType, sizeof(yType));
+            method_getArgumentType(calc, 4, heightType, sizeof(heightType));
+            if (!strcmp(insetType, @encode(UIEdgeInsets *)) && !strcmp(yType, @encode(CGFloat *)) &&
+                !strcmp(heightType, @encode(CGFloat *))) {
+                installed += WCDInstallMethod(webApp, calcInsets, (IMP)WCDOrderInsets, &WCDOriginalOrderInsets,
+                                              @encode(void), 5, NULL);
+            }
+        }
         installed += WCDInstallMethod(NSClassFromString(@"ilinkMultiSelectContactsViewController"),
                                       @selector(tableView:willDisplayCell:forRowAtIndexPath:),
                                       (IMP)WCDInviteDisplayCell, &WCDOriginalInviteDisplayCell, @encode(void), 5, NULL);

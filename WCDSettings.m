@@ -231,7 +231,21 @@ static BOOL WCDNeedsWeChatShareHandoff(UIActivityType type) {
 
 static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result, const char *arguments);
 
+typedef NS_ENUM(NSInteger, WCDSettingsPage) {
+    WCDSettingsRoot, WCDSettingsGeneral, WCDSettingsMedia, WCDSettingsDiagnostics
+};
+
+static NSString *WCDPageTitle(WCDSettingsPage page) {
+    switch (page) {
+        case WCDSettingsGeneral: return @"通用设置";
+        case WCDSettingsMedia: return @"拍摄与相册";
+        case WCDSettingsDiagnostics: return @"日志与版本";
+        case WCDSettingsRoot: return WCDSettingsTitle;
+    }
+}
+
 @interface WCDSettingsViewController : UITableViewController
+@property (nonatomic) WCDSettingsPage page;
 @property (nonatomic, strong) NSURL *diagnosticExportURL;
 @property (nonatomic, strong) id<WCDLogForwarder> diagnosticForwarder;
 @property (nonatomic) BOOL collectingDiagnosticSnapshot;
@@ -246,39 +260,37 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = WCDSettingsTitle;
+    self.title = WCDPageTitle(self.page);
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 4;
+    return self.page == WCDSettingsRoot ? 2 : 1;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) return 4;
-    if (section == 1) return 7;
-    if (section == 3) return WCDAuthorLinks().count;
+    if (self.page == WCDSettingsRoot) return section == 0 ? 3 : WCDAuthorLinks().count;
+    if (self.page == WCDSettingsGeneral) return 4;
+    if (self.page == WCDSettingsMedia) return 7;
     return 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (section == 1) return @"拍摄与相册";
-    if (section == 3) return @"作者信息";
-    return nil;
+    return self.page == WCDSettingsRoot && section == 1 ? @"作者信息" : nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == 3) return @"插件免费使用，赞赏完全自愿。";
-    if (section == 0) {
+    if (self.page == WCDSettingsRoot && section == 1) return @"插件免费使用，赞赏完全自愿。";
+    if (self.page == WCDSettingsGeneral) {
         NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
         if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
         UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
         NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
         NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
-        NSString *voiceSearch = @"开启搜索框长按问小微后，强开顶部搜索框长按语音问小微入口，并在启动与回到前台时自动拉取小微资源。";
+        NSString *voiceSearch = @"开启后，长按顶部搜索框即可语音问小微。微信启动或回到前台时会按需检查小微资源。";
         return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", gesture, rate, photoTip, voiceSearch];
     }
-    if (section == 1) {
+    if (self.page == WCDSettingsMedia) {
         NSString *camera = @"聊天拍摄相机可在「微信」与「系统」间切换；选「系统」后点击聊天「拍摄」直接调用 iOS 系统相机。";
         NSString *zoom = @"微信拍摄多焦段与微距需要 iOS 18 或更新版本。";
         if (@available(iOS 18.0, *)) {
@@ -319,18 +331,19 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (indexPath.section == 3) {
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"AuthorLink"];
+    if (self.page == WCDSettingsRoot) {
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"Link"];
         if (!cell) {
-            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"AuthorLink"];
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"Link"];
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             cell.textLabel.numberOfLines = 0;
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         }
-        cell.textLabel.text = WCDAuthorLinks()[indexPath.row][0];
+        cell.textLabel.text = indexPath.section == 0 ? WCDPageTitle(WCDSettingsGeneral + indexPath.row)
+                                                   : WCDAuthorLinks()[indexPath.row][0];
         return cell;
     }
-    if (indexPath.section == 0) {
+    if (self.page == WCDSettingsGeneral) {
         if (indexPath.row == 0) {
             BOOL supported = NO;
             if (@available(iOS 26.0, *)) supported = YES;
@@ -353,7 +366,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
                                          on:WCDVoiceSearchAskXiaoWeiEnabled() enabled:YES];
     }
 
-    if (indexPath.section == 1) {
+    if (self.page == WCDSettingsMedia) {
         if (indexPath.row == 0) {
             UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"CameraMode"];
             if (!cell) {
@@ -480,12 +493,19 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section == 3) {
+    if (self.page == WCDSettingsRoot && indexPath.section == 0) {
+        WCDSettingsViewController *detail = [[WCDSettingsViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
+        detail.page = WCDSettingsGeneral + indexPath.row;
+        detail.hidesBottomBarWhenPushed = YES;
+        [self.navigationController pushViewController:detail animated:YES];
+        return;
+    }
+    if (self.page == WCDSettingsRoot) {
         NSURL *url = [NSURL URLWithString:WCDAuthorLinks()[indexPath.row][1]];
         [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
         return;
     }
-    if (indexPath.section != 2 || indexPath.row != 0 || self.presentedViewController ||
+    if (self.page != WCDSettingsDiagnostics || indexPath.row != 0 || self.presentedViewController ||
         self.collectingDiagnosticSnapshot || self.diagnosticExportURL || self.diagnosticForwarder) return;
 
     WCDLog(@"settings: log export requested via system share");
@@ -530,7 +550,7 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
     UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[file]
                                                                         applicationActivities:nil];
     if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-        UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:2]];
+        UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
         UIView *anchor = cell ?: self.tableView;
         share.popoverPresentationController.sourceView = anchor;
         share.popoverPresentationController.sourceRect = anchor.bounds;
@@ -694,6 +714,7 @@ static void WCDOpenSettings(UIViewController *controller, SEL selector) {
     UINavigationController *nav = controller.navigationController;
     if (nav.topViewController != controller || controller.presentedViewController || nav.transitionCoordinator) return;
     WCDSettingsViewController *settings = [[WCDSettingsViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    settings.hidesBottomBarWhenPushed = YES;
     [nav pushViewController:settings animated:YES];
     WCDLog(@"settings: opened");
 }

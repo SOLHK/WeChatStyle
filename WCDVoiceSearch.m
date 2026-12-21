@@ -3,6 +3,7 @@
 #import "WCDDiagnostics.h"
 #import "WCDSettings.h"
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #include <string.h>
 
@@ -20,14 +21,15 @@ static NSUInteger WCDVoiceSearchHits;
 static NSUInteger WCDVoiceSearchResChecks;
 
 static BOOL WCDHookChatBotBetaToolsEnabled(id self, SEL selector, NSUInteger feature) {
-    if (feature == WCDVoiceSearchAskXiaoWeiFeatureID && WCDVoiceSearchAskXiaoWeiEnabled()) {
+    BOOL enabled = ((BOOL (*)(id, SEL, NSUInteger))WCDOriginalChatBotBetaToolsEnabled)(self, selector, feature);
+    if (!enabled && feature == WCDVoiceSearchAskXiaoWeiFeatureID && WCDVoiceSearchAskXiaoWeiEnabled()) {
         NSUInteger previous = __atomic_fetch_add(&WCDVoiceSearchHits, 1, __ATOMIC_RELAXED);
         if (previous == 0) {
             WCDLog(@"voiceSearch: active feature=%lu", (unsigned long)feature);
         }
         return YES;
     }
-    return ((BOOL (*)(id, SEL, NSUInteger))WCDOriginalChatBotBetaToolsEnabled)(self, selector, feature);
+    return enabled;
 }
 
 void WCDTriggerVoiceSearchResourceCheck(void) {
@@ -51,11 +53,18 @@ void WCDTriggerVoiceSearchResourceCheck(void) {
     id service = [context getService:resCheckClass];
     if (!service) return;
 
+    // Activation also fires after permission sheets and short interruptions.
+    static __weak id lastService;
+    static CFTimeInterval lastCheck;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (service == lastService && now - lastCheck < 300.0) return;
     SEL action = sel_registerName("checkClientVersionRes");
     NSMethodSignature *signature = [service methodSignatureForSelector:action];
     if (signature.numberOfArguments != 2 || strcmp(signature.methodReturnType, @encode(void)) != 0) {
         return;
     }
+    lastService = service;
+    lastCheck = now;
     ((void (*)(id, SEL))objc_msgSend)(service, action);
     NSUInteger previous = __atomic_fetch_add(&WCDVoiceSearchResChecks, 1, __ATOMIC_RELAXED);
     if (previous == 0) {
@@ -69,7 +78,7 @@ void WCDInstallVoiceSearchObservers(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             WCDTriggerVoiceSearchResourceCheck();
         });
-        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillEnterForegroundNotification
                                                         object:nil
                                                          queue:NSOperationQueue.mainQueue
                                                     usingBlock:^(__unused NSNotification *note) {

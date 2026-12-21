@@ -464,6 +464,17 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
 - (void)updatePage:(UIViewController *)page {
     UINavigationController *nav = self.navigation;
+    // The VoIP page arbitrates its own exit pan with Flutter. Don't install a
+    // second pan or re-enable a system recognizer the call UI has disabled.
+    if (WCDOriginalChatBotReceiveTouch && [page isKindOfClass:NSClassFromString(@"ChatBotFlutterVoIPViewController")]) {
+        id handler = WCDContentPopHostObject(page, "rightPanPopGestureHandler");
+        UIGestureRecognizer *pan = WCDContentPopHostObject(handler, "panGesture");
+        if ([pan isKindOfClass:UIGestureRecognizer.class] && pan.view == page.viewIfLoaded) {
+            if (self.page != page || self.fallback) [self stop];
+            self.page = page;
+            return;
+        }
+    }
     UIGestureRecognizer *edge = nav.interactivePopGestureRecognizer;
     UIGestureRecognizer *content = nil;
     if (@available(iOS 26.0, *)) {
