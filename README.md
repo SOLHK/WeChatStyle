@@ -8,7 +8,7 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-当前源码版本为 **WeChatStyle 1.8.5**，优化系统相册勾选「原图」时的响应速度，修复底部已选照片缩略图显示为空白的问题。
+当前源码版本为 **WeChatStyle 1.8.6**。设置页的「作者信息」提供 Naloia 官网、微信赞赏码与支付宝收款链接。插件免费使用，赞赏完全自愿。
 
 GitHub 已发布的安装包为 **WeChatStyle 1.7.2**。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.7.2)
 
