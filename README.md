@@ -2,7 +2,7 @@
 
 ## 官方频道
 
-[Telegram 频道：Naloiafeed](https://t.me/Naloiafeed)
+[Naloia 官网](https://naloia.com/) · [Telegram 频道：Naloiafeed](https://t.me/Naloiafeed)
 
 最新版本和更新内容优先在 Telegram 频道发布，GitHub 仓库将在后续同步更新。
 
@@ -14,11 +14,11 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 
 ## 安装
 
-当前源码版本为 **WeChatStyle 1.8.4**，修复开启自动原图/实况后系统相册本地图片与本地视频无法发送的问题，并整合搜索框长按问小微功能。
+当前源码版本为 **WeChatStyle 1.8.6**，修复开启自动原图/实况后系统相册本地图片与本地视频无法发送的问题，并整合搜索框长按问小微功能。
 
-**WeChatStyle 1.8.4** 提供 arm64 / arm64e 双架构独立插件。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.8.4)
+**WeChatStyle 1.8.6** 提供 arm64 / arm64e 双架构独立插件。[查看发布说明](https://github.com/SOLHK/WeChatStyle/releases/tag/v1.8.6)
 
-- [下载 WeChatStyle_1.8.4.dylib](https://github.com/SOLHK/WeChatStyle/releases/download/v1.8.4/WeChatStyle_1.8.4.dylib)
+- [下载 WeChatStyle_1.8.6.dylib](https://github.com/SOLHK/WeChatStyle/releases/download/v1.8.6/WeChatStyle_1.8.6.dylib)
 - [下载 1.7.3 越狱安装包](https://github.com/SOLHK/WeChatStyle/releases/download/v1.7.3/WeChatStyle-1.7.3.zip)，内含三种环境的 `.deb` 和 1.7.3 dylib。
 
 可按下表选择历史安装包，也可按下文构建。
@@ -28,6 +28,8 @@ iOS 26 及以上默认启用内容区滑动返回。在聊天、设置、联系�
 | RootHide | `_roothide.deb` |
 | Rootless | `_rootless.deb` |
 | Rootful | `_rootful.deb` |
+
+1.8.6 在「作者信息」中加入官网与赞赏入口。1.8.5 修复原图选项的响应及已选照片缩略图显示。
 
 ## 构建
 

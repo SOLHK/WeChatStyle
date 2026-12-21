@@ -1,4 +1,4 @@
-name: Build WeChatStyle 1.8.4 dylib
+name: Build WeChatStyle 1.8.6 dylib
 
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(awk -F': ' '/^Version:/{print $2; exit}' control)"
-          test "$version" = "1.8.4"
+          test "$version" = "1.8.6"
           make THEOS="$HOME/theos" THEOS_PACKAGE_SCHEME= WCD_OBFUSCATE=0
           dylib="$(find .theos/obj -type f -name 'WCDuoStyle.dylib' -print -quit)"
           test -n "$dylib"
@@ -47,7 +47,7 @@ jobs:
       - name: Upload dylib only
         uses: actions/upload-artifact@v4
         with:
-          name: WeChatStyle-1.8.4-dylib
-          path: dist/1.8.4/WeChatStyle_1.8.4.dylib
+          name: WeChatStyle-1.8.6-dylib
+          path: dist/1.8.6/WeChatStyle_1.8.6.dylib
           if-no-files-found: error
           retention-days: 14

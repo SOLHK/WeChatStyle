@@ -7,6 +7,15 @@
 #import "WCDVoiceSearch.h"
 
 static NSString *const WCDSettingsTitle = @"WeChatStyle";
+
+static NSArray<NSArray<NSString *> *> *WCDAuthorLinks(void) {
+    return @[
+        @[@"官方网站 · naloia.com", @"https://naloia.com/"],
+        @[@"请作者喝咖啡 · 微信", @"https://naloia.com/images/wechat-reward.jpg"],
+        @[@"请作者喝咖啡 · 支付宝", @"https://qr.alipay.com/fkx15746koeaejfjaavko8f"]
+    ];
+}
+
 static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
 static NSString *const WCDVoiceSearchAskXiaoWeiPreference = @"im.mjh.wcduostyle.voiceSearchAskXiaoWeiEnabled";
 static NSString *const WCDCameraZoomMacroPreference = @"im.mjh.wcduostyle.cameraZoomMacroEnabled";
@@ -242,21 +251,24 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 3;
+    return 4;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     if (section == 0) return 4;
     if (section == 1) return 7;
+    if (section == 3) return WCDAuthorLinks().count;
     return 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     if (section == 1) return @"拍摄与相册";
+    if (section == 3) return @"作者信息";
     return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (section == 3) return @"插件免费使用，赞赏完全自愿。";
     if (section == 0) {
         NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
         if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
@@ -307,6 +319,17 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 3) {
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"AuthorLink"];
+        if (!cell) {
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"AuthorLink"];
+            cell.textLabel.adjustsFontForContentSizeCategory = YES;
+            cell.textLabel.numberOfLines = 0;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        }
+        cell.textLabel.text = WCDAuthorLinks()[indexPath.row][0];
+        return cell;
+    }
     if (indexPath.section == 0) {
         if (indexPath.row == 0) {
             BOOL supported = NO;
@@ -457,6 +480,11 @@ static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.section == 3) {
+        NSURL *url = [NSURL URLWithString:WCDAuthorLinks()[indexPath.row][1]];
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+        return;
+    }
     if (indexPath.section != 2 || indexPath.row != 0 || self.presentedViewController ||
         self.collectingDiagnosticSnapshot || self.diagnosticExportURL || self.diagnosticForwarder) return;
 
