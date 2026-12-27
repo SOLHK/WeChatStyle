@@ -6,6 +6,7 @@
 #import "TopInsetMath.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDExperiments.h"
 #import "WCDFrameRate.h"
 #import "WCDMediaPicker.h"
 #import "WCDSettings.h"
@@ -29,7 +30,7 @@ static IMP WCDOriginalFTSDuoNewStyleEnabled;
 static IMP WCDOriginalUsesContactListSearchBarStyle;
 static IMP WCDOriginalMainFrameInviteEntry;
 
-// Camera multi-focal zoom & macro experiment overrides
+// WeChat experiment overrides
 static IMP WCDOriginalExptBool;
 static IMP WCDOriginalExptReadOnlyBool;
 static IMP WCDOriginalExptInteger;
@@ -71,6 +72,8 @@ static IMP WCDOriginalFlutterDidAppear, WCDOriginalFlutterDidDisappear, WCDOrigi
 static IMP WCDOriginalFlutterBarHitTest;
 static IMP WCDOriginalFlutterRightImage, WCDOriginalFlutterBackground, WCDOriginalFlutterStatusHeight;
 static IMP WCDOriginalMomentsBarItems, WCDOriginalMomentsYearTop;
+static IMP WCDOriginalMomentsCommitTitle;
+static char WCDMomentsCommitViewKey;
 static char WCDNativeNavigationItemKey, WCDMomentsYearBackdropKey;
 
 static Class WCDBarItemCustomViewClass;
@@ -512,6 +515,7 @@ static UIView *WCDHookGlassEffectFactory(id self, SEL selector, UIView *contentV
 }
 
 static BOOL WCDBarItemSuppressesGlass(UIView *view) {
+    if (objc_getAssociatedObject(view, &WCDMomentsCommitViewKey)) return YES;
     if (WCDIsBelowIOS26() || !view) return NO;
     SEL itemSel = sel_registerName("barButtonItem");
     if (![view respondsToSelector:itemSel]) return NO;
@@ -1062,6 +1066,42 @@ static id WCDObjectProperty(id object, const char *name) {
 static void WCDHookMomentsBarItems(UIViewController *owner, SEL selector) {
     objc_setAssociatedObject(owner.navigationItem, &WCDNativeNavigationItemKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     ((void (*)(id, SEL))WCDOriginalMomentsBarItems)(owner, selector);
+}
+
+@protocol WCDCommitButtonAppearance
+- (void)setWeakStyle:(BOOL)weak;
+- (void)setDisableBGColor:(UIColor *)color;
+@end
+
+static void WCDHookMomentsCommitTitle(UIViewController *owner, SEL selector) {
+    // WeChat recreates the item when the audience changes. Keep its title, target and touch area.
+    ((void (*)(id, SEL))WCDOriginalMomentsCommitTitle)(owner, selector);
+    UIBarButtonItem *item = owner.navigationItem.rightBarButtonItem;
+    UIButton<WCDCommitButtonAppearance> *button = WCDObjectProperty(item, "m_btn");
+    if (![button isKindOfClass:UIButton.class]) return;
+
+    UIColor *text = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? UIColor.whiteColor : UIColor.blackColor;
+    }];
+    // MMNavigationStandardButton rebuilds the bar style and colors from these properties on layout.
+    if ([button respondsToSelector:@selector(setWeakStyle:)]) [button setWeakStyle:YES];
+    if ([button respondsToSelector:@selector(setDisableBGColor:)]) [button setDisableBGColor:UIColor.clearColor];
+    button.backgroundColor = UIColor.clearColor;
+    [button setTitleColor:text forState:UIControlStateNormal];
+    [button setTitleColor:text forState:UIControlStateDisabled];
+    item.style = UIBarButtonItemStylePlain;
+    item.tintColor = text;
+    SEL hide = sel_registerName("setNavigationLiquidGlassItemScopeHidden:");
+    if (WCDMethodMatches(class_getInstanceMethod(object_getClass(item), hide), @encode(void), 3, @encode(BOOL))) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(item, hide, YES);
+    } else if (@available(iOS 26.0, *)) {
+        item.hidesSharedBackground = YES;
+    }
+    UIView *wrapper = item.customView;
+    if (wrapper) {
+        objc_setAssociatedObject(wrapper, &WCDMomentsCommitViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [WCDOwnedGlass(wrapper) removeFromSuperview];
+    }
 }
 
 static CGFloat WCDHookMomentsYearTop(UIView *list, SEL selector) {
@@ -5332,6 +5372,9 @@ static void WCDInvalidateLayout(UIViewController *controller) {
 
 static unsigned WCDInstallVisualSwitchHooks(void) {
     unsigned installed = 0;
+    installed += WCDInstallMethod(NSClassFromString(@"WCNewCommitViewController"), sel_registerName("updateCommitBtnTitle"),
+                                  (IMP)WCDHookMomentsCommitTitle, &WCDOriginalMomentsCommitTitle,
+                                  @encode(void), 2, NULL);
     Class uiConfig = NSClassFromString(@"WCUIConfig");
     if (uiConfig) {
         Class uiConfigMeta = object_getClass(uiConfig);
@@ -5375,23 +5418,26 @@ static unsigned WCDInstallVisualSwitchHooks(void) {
 }
 
 static BOOL WCDCameraZoomMacroExptOverride(id key, BOOL *outEnabled) {
-    if (!WCDCameraZoomMacroEnabled() || ![key isKindOfClass:NSString.class]) return NO;
+    if (![key isKindOfClass:NSString.class]) return NO;
     NSString *name = (NSString *)key;
     NSUInteger length = name.length;
     if (length < 29 || length > 53 || ![name hasPrefix:@"clicfg_c"]) return NO;
-    if ([name isEqualToString:@"clicfg_c2c_sight_zoom_factor_control_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_triple_camera"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_new_api_enable"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_switch_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_use_normal_session_enable"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_lens_switch_transition_enable"]) {
-        *outEnabled = YES;
-        WCDRecordCameraExptOverrideHit(name, YES);
+    if ([name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_triple_camera"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_lens_switch_transition_enable"] ||
+        [name isEqualToString:@"clicfg_camera_enable_pro_mode"]) {
+        BOOL enabled = WCDExperimentValue(name) != 0;
+        if (!enabled && (!WCDCameraZoomMacroEnabled() || ![name isEqualToString:@"clicfg_camera_enable_pro_mode"])) return NO;
+        *outEnabled = enabled;
+        WCDRecordCameraExptOverrideHit(name, enabled);
         return YES;
     }
-    if ([name isEqualToString:@"clicfg_camera_enable_pro_mode"]) {
-        *outEnabled = NO;
-        WCDRecordCameraExptOverrideHit(name, NO);
+    if (!WCDCameraZoomMacroEnabled()) return NO;
+    if ([name isEqualToString:@"clicfg_c2c_sight_zoom_factor_control_function_enabled"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_new_api_enable"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_switch_function_enabled"] ||
+        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_use_normal_session_enable"]) {
+        *outEnabled = YES;
+        WCDRecordCameraExptOverrideHit(name, YES);
         return YES;
     }
     return NO;
@@ -5405,18 +5451,22 @@ static id WCDCameraZoomMacroObjectResult(BOOL value, id def) {
 static BOOL WCDHookExptBool(id self, SEL selector, id key, BOOL def) {
     BOOL value = NO;
     if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
+    if (WCDExptServiceValue(key)) return YES;
     return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptBool)(self, selector, key, def);
 }
 
 static BOOL WCDHookExptReadOnlyBool(id self, SEL selector, id key, BOOL def) {
     BOOL value = NO;
     if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
+    if (WCDExptServiceValue(key)) return YES;
     return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptReadOnlyBool)(self, selector, key, def);
 }
 
 static NSInteger WCDHookExptInteger(id self, SEL selector, id key, NSInteger def) {
     BOOL value = NO;
     if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
+    NSInteger selected = WCDExptServiceValue(key);
+    if (selected) return selected;
     return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptInteger)(self, selector, key, def);
 }
 
@@ -5465,6 +5515,8 @@ static id WCDHookStringValueExpt(id self, SEL selector, id key) {
 static id WCDHookStringExptReport(id self, SEL selector, id key, BOOL needReport) {
     BOOL value = NO;
     if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
+    NSInteger selected = WCDExptServiceValue(key);
+    if (selected) return @(selected).stringValue;
     return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptReport)(self, selector, key, needReport);
 }
 
@@ -5495,19 +5547,8 @@ static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
     return changed;
 }
 
-static BOOL WCDInstallExpt2ArgMethod(Class cls, SEL selector, IMP replacement, IMP *original,
-                                     const char *result, const char *arg0, const char *arg1) {
-    if (!cls || *original) return NO;
-    Method method = class_getInstanceMethod(cls, selector);
-    if (!WCDMethodMatches(method, result, 4, NULL)) return NO;
-    char actual0[64], actual1[64];
-    method_getArgumentType(method, 2, actual0, sizeof(actual0));
-    method_getArgumentType(method, 3, actual1, sizeof(actual1));
-    if (strcmp(actual0, arg0) || strcmp(actual1, arg1)) return NO;
-    return WCDInstallMethod(cls, selector, replacement, original, result, 4, NULL);
-}
-
 static unsigned WCDInstallCameraExptHooks(void) {
+    WCDInstallSpecialExperimentHooks();
     Class exptService = NSClassFromString(@"ExptService");
     if (!exptService) return 0;
     unsigned installed = 0;
@@ -6184,6 +6225,7 @@ static void WCDInstallAllHooks(void) {
 __attribute__((constructor)) static void WCDStart(void) {
     if (strcmp(getprogname(), "WeChat")) return;
     @autoreleasepool {
+        WCDLoadExperiments();
         unsigned visual = WCDInstallVisualSwitchHooks();
         unsigned cameraExpt = WCDInstallCameraExptHooks();
         unsigned softEdge = WCDInstallSoftEdgeHooks();

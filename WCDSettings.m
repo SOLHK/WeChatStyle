@@ -2,6 +2,7 @@
 #import "RuntimeHook.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDExperiments.h"
 #import "WCDFrameRate.h"
 #import "WCDSettings.h"
 #import "WCDVoiceSearch.h"
@@ -93,6 +94,7 @@ void WCDSetCameraZoomMacroEnabled(BOOL enabled) {
         __atomic_store_n(&WCDCameraZoomMacroRebuildNeeded, 1, __ATOMIC_RELAXED);
     }
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDCameraZoomMacroPreference];
+    WCDLoadExperiments();
     WCDLog(@"settings: cameraZoomMacro=%d", enabled);
 }
 
@@ -231,17 +233,10 @@ static BOOL WCDNeedsWeChatShareHandoff(UIActivityType type) {
 
 static BOOL WCDSettingsMethodMatches(Class cls, SEL selector, const char *result, const char *arguments);
 
-typedef NS_ENUM(NSInteger, WCDSettingsPage) {
-    WCDSettingsRoot, WCDSettingsGeneral, WCDSettingsMedia, WCDSettingsDiagnostics
-};
-
-static NSString *WCDPageTitle(WCDSettingsPage page) {
-    switch (page) {
-        case WCDSettingsGeneral: return @"通用设置";
-        case WCDSettingsMedia: return @"拍摄与相册";
-        case WCDSettingsDiagnostics: return @"日志与版本";
-        case WCDSettingsRoot: return WCDSettingsTitle;
-    }
+static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger section) {
+    const WCDSettingsCategory *category = &WCDSettingsCategories[page];
+    if (!category->groups || !category->groups[section].items) return NULL;
+    return &category->groups[section];
 }
 
 @interface WCDSettingsViewController : UITableViewController
@@ -260,27 +255,35 @@ static NSString *WCDPageTitle(WCDSettingsPage page) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = WCDPageTitle(self.page);
+    self.title = WCDSettingsCategories[self.page].title;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return self.page == WCDSettingsRoot ? 2 : 1;
+    if (self.page == WCDSettingsRoot) return 2;
+    return self.page == WCDSettingsDiagnostics ? 1 : WCDSettingsCategories[self.page].count;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (self.page == WCDSettingsRoot) return section == 0 ? 3 : WCDAuthorLinks().count;
+    if (self.page == WCDSettingsRoot) return section == 0 ? WCDSettingsDiagnostics : (NSInteger)WCDAuthorLinks().count;
+    const WCDExperimentGroup *group = WCDGroup(self.page, section);
+    if (group) return group->count;
     if (self.page == WCDSettingsGeneral) return 4;
     if (self.page == WCDSettingsMedia) return 7;
     return 2;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return self.page == WCDSettingsRoot && section == 1 ? @"作者信息" : nil;
+    if (self.page == WCDSettingsRoot && section == 1) return @"作者信息";
+    const WCDExperimentGroup *group = WCDGroup(self.page, section);
+    return group ? group->title : nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (self.page == WCDSettingsRoot && section == 0) return @"灰度选项关闭时沿用微信原设置。部分选项需重启微信后生效。";
     if (self.page == WCDSettingsRoot && section == 1) return @"插件免费使用，赞赏完全自愿。";
+    const WCDExperimentGroup *group = WCDGroup(self.page, section);
+    if (group) return group->footer;
     if (self.page == WCDSettingsGeneral) {
         NSString *gesture = @"内容区滑动返回需要 iOS 26 或更新版本。";
         if (@available(iOS 26.0, *)) gesture = @"从屏幕中间向右拖动可返回上一级，向回拖可取消。";
@@ -339,8 +342,32 @@ static NSString *WCDPageTitle(WCDSettingsPage page) {
             cell.textLabel.numberOfLines = 0;
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         }
-        cell.textLabel.text = indexPath.section == 0 ? WCDPageTitle(WCDSettingsGeneral + indexPath.row)
+        cell.textLabel.text = indexPath.section == 0 ? WCDSettingsCategories[WCDSettingsGeneral + indexPath.row].title
                                                    : WCDAuthorLinks()[indexPath.row][0];
+        return cell;
+    }
+    const WCDExperimentGroup *group = WCDGroup(self.page, indexPath.section);
+    if (group) {
+        const WCDExperiment *item = &group->items[indexPath.row];
+        NSInteger value = WCDExperimentValue(item->key);
+        NSArray<NSString *> *choices = WCDExperimentChoices(item->key);
+        if (!choices) {
+            UITableViewCell *cell = [self switchCellForTableView:tableView identifier:item->key title:item->title
+                                                         action:@selector(experimentChanged:) on:value != 0
+                                                        enabled:WCDExperimentSupported(item->key)];
+            cell.accessoryView.accessibilityIdentifier = item->key;
+            return cell;
+        }
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ExperimentChoice"];
+        if (!cell) {
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"ExperimentChoice"];
+            cell.textLabel.numberOfLines = 0;
+            cell.textLabel.adjustsFontForContentSizeCategory = YES;
+            cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        }
+        cell.textLabel.text = item->title;
+        cell.detailTextLabel.text = choices[value];
         return cell;
     }
     if (self.page == WCDSettingsGeneral) {
@@ -467,8 +494,23 @@ static NSString *WCDPageTitle(WCDSettingsPage page) {
     WCDSetCameraModeSetting(control.selectedSegmentIndex == 1 ? WCDCameraModeSystem : WCDCameraModeWeChat);
 }
 
+- (void)refreshExperimentSwitches {
+    for (NSIndexPath *path in self.tableView.indexPathsForVisibleRows) {
+        const WCDExperimentGroup *group = WCDGroup(self.page, path.section);
+        if (!group) continue;
+        UISwitch *toggle = (UISwitch *)[self.tableView cellForRowAtIndexPath:path].accessoryView;
+        if ([toggle isKindOfClass:UISwitch.class]) toggle.on = WCDExperimentValue(group->items[path.row].key) != 0;
+    }
+}
+
+- (void)experimentChanged:(UISwitch *)toggle {
+    WCDSetExperimentValue(toggle.accessibilityIdentifier, toggle.isOn);
+    if (self.page == WCDSettingsChat) [self refreshExperimentSwitches];
+}
+
 - (void)cameraZoomMacroChanged:(UISwitch *)toggle {
     WCDSetCameraZoomMacroEnabled(toggle.isOn);
+    [self refreshExperimentSwitches];
 }
 
 - (void)nativePhotoPickerChanged:(UISwitch *)toggle {
@@ -503,6 +545,26 @@ static NSString *WCDPageTitle(WCDSettingsPage page) {
     if (self.page == WCDSettingsRoot) {
         NSURL *url = [NSURL URLWithString:WCDAuthorLinks()[indexPath.row][1]];
         [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+        return;
+    }
+    const WCDExperimentGroup *group = WCDGroup(self.page, indexPath.section);
+    if (group) {
+        const WCDExperiment *item = &group->items[indexPath.row];
+        NSArray<NSString *> *choices = WCDExperimentChoices(item->key);
+        if (!choices || self.presentedViewController) return;
+        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:item->title message:nil
+                                                                preferredStyle:UIAlertControllerStyleActionSheet];
+        for (NSUInteger index = 0; index < choices.count; ++index) {
+            [sheet addAction:[UIAlertAction actionWithTitle:choices[index] style:UIAlertActionStyleDefault
+                                                   handler:^(__unused UIAlertAction *action) {
+                WCDSetExperimentValue(item->key, index);
+                [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
+            }]];
+        }
+        [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+        sheet.popoverPresentationController.sourceView = tableView;
+        sheet.popoverPresentationController.sourceRect = [tableView rectForRowAtIndexPath:indexPath];
+        [self presentViewController:sheet animated:YES completion:nil];
         return;
     }
     if (self.page != WCDSettingsDiagnostics || indexPath.row != 0 || self.presentedViewController ||
