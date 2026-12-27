@@ -3,6 +3,7 @@
 #import "WCDDiagnostics.h"
 #import "WCDVoiceSearch.h"
 #import <os/lock.h>
+#import <objc/runtime.h>
 #include <float.h>
 #include <math.h>
 
@@ -82,8 +83,10 @@ id WCDValidatedExperimentValue(const WCDExperiment *item, id value) {
     WCDReadPath path;
     NSString *source;
     NSUInteger hits;
-    SEL lastReader;
-    SEL rejectedReader;
+    // arm64e selector ivars are address-discriminated. The runtime owns
+    // the immutable selector names for the lifetime of this process.
+    const char *lastReader;
+    const char *rejectedReader;
 }
 @end
 @implementation WCDOverrideEntry
@@ -130,11 +133,11 @@ id WCDObjectOverride(id key, WCDReadPath path, SEL selector, id fallback) {
     if (!entry) return nil;
     if (!WCDCompatiblePath(entry->path, path) ||
         (fallback && ![fallback isKindOfClass:([entry->value isKindOfClass:NSString.class] ? NSString.class : NSNumber.class)])) {
-        if (!__atomic_exchange_n(&entry->rejectedReader, selector, __ATOMIC_RELAXED))
+        if (!__atomic_exchange_n(&entry->rejectedReader, sel_getName(selector), __ATOMIC_RELAXED))
             WCDLog(@"experiment fallback key=%@ reader=%@ reason=incompatible type or path", key, NSStringFromSelector(selector));
         return nil;
     }
-    __atomic_store_n(&entry->lastReader, selector, __ATOMIC_RELAXED);
+    __atomic_store_n(&entry->lastReader, sel_getName(selector), __ATOMIC_RELAXED);
     NSUInteger previous = __atomic_fetch_add(&entry->hits, 1, __ATOMIC_RELAXED);
     if (previous == 0) {
         WCDLog(@"experiment hit key=%@ reader=%@", key, NSStringFromSelector(selector));
@@ -350,12 +353,12 @@ NSString *WCDExperimentDiagnostics(void) {
     NSMutableString *summary = [NSMutableString stringWithString:@"实验配置（命中只代表读取，未验证服务权限）\n"];
     for (NSString *key in [active.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
         WCDOverrideEntry *entry = active[key];
-        SEL last = __atomic_load_n(&entry->lastReader, __ATOMIC_RELAXED);
-        SEL rejected = __atomic_load_n(&entry->rejectedReader, __ATOMIC_RELAXED);
-        if (rejected) [summary appendFormat:@"%@ 类型或读取路径不匹配 · %@\n", key, NSStringFromSelector(rejected)];
+        const char *last = __atomic_load_n(&entry->lastReader, __ATOMIC_RELAXED);
+        const char *rejected = __atomic_load_n(&entry->rejectedReader, __ATOMIC_RELAXED);
+        if (rejected) [summary appendFormat:@"%@ 类型或读取路径不匹配 · %@\n", key, [NSString stringWithUTF8String:rejected]];
         [summary appendFormat:@"%@ hits=%lu reader=%@%@\n", key,
             (unsigned long)__atomic_load_n(&entry->hits, __ATOMIC_RELAXED),
-            last ? NSStringFromSelector(last) : @"未观察到读取", entry->source ? @" linked" : @""];
+            last ? [NSString stringWithUTF8String:last] : @"未观察到读取", entry->source ? @" linked" : @""];
     }
     for (NSString *key in [issues.allKeys sortedArrayUsingSelector:@selector(compare:)])
         [summary appendFormat:@"%@ 跟随微信 · %@\n", key, issues[key]];
