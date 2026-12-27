@@ -8,8 +8,6 @@ typedef NS_ENUM(NSInteger, WCDCameraMode) {
 
 BOOL WCDPhotoLimitTipEnabled(void);
 void WCDSetPhotoLimitTipEnabled(BOOL enabled);
-BOOL WCDVoiceSearchAskXiaoWeiEnabled(void);
-void WCDSetVoiceSearchAskXiaoWeiEnabled(BOOL enabled);
 BOOL WCDCameraZoomMacroEnabled(void);
 void WCDSetCameraZoomMacroEnabled(BOOL enabled);
 WCDCameraMode WCDCameraModeSetting(void);

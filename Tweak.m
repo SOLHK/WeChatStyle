@@ -30,21 +30,6 @@ static IMP WCDOriginalFTSDuoNewStyleEnabled;
 static IMP WCDOriginalUsesContactListSearchBarStyle;
 static IMP WCDOriginalMainFrameInviteEntry;
 
-// WeChat experiment overrides
-static IMP WCDOriginalExptBool;
-static IMP WCDOriginalExptReadOnlyBool;
-static IMP WCDOriginalExptInteger;
-static IMP WCDOriginalExptReadOnlyInteger;
-static IMP WCDOriginalExptFloat;
-static IMP WCDOriginalExptReadOnlyFloat;
-static IMP WCDOriginalExptWithDef;
-static IMP WCDOriginalExptReadOnlyWithDef;
-static IMP WCDOriginalStringExpt;
-static IMP WCDOriginalStringValueExpt;
-static IMP WCDOriginalStringExptReport;
-static IMP WCDOriginalStringExptV2Report;
-static IMP WCDOriginalNumberValueExpt;
-static IMP WCDOriginalNumberExpt;
 static IMP WCDOriginalSightCameraConfigChanged;
 
 // Navigation bar soft-edge backdrop (iOS < 26)
@@ -5417,127 +5402,6 @@ static unsigned WCDInstallVisualSwitchHooks(void) {
     return installed;
 }
 
-static BOOL WCDCameraZoomMacroExptOverride(id key, BOOL *outEnabled) {
-    if (![key isKindOfClass:NSString.class]) return NO;
-    NSString *name = (NSString *)key;
-    NSUInteger length = name.length;
-    if (length < 29 || length > 53 || ![name hasPrefix:@"clicfg_c"]) return NO;
-    if ([name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_triple_camera"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_lens_switch_transition_enable"] ||
-        [name isEqualToString:@"clicfg_camera_enable_pro_mode"]) {
-        BOOL enabled = WCDExperimentValue(name) != 0;
-        if (!enabled && (!WCDCameraZoomMacroEnabled() || ![name isEqualToString:@"clicfg_camera_enable_pro_mode"])) return NO;
-        *outEnabled = enabled;
-        WCDRecordCameraExptOverrideHit(name, enabled);
-        return YES;
-    }
-    if (!WCDCameraZoomMacroEnabled()) return NO;
-    if ([name isEqualToString:@"clicfg_c2c_sight_zoom_factor_control_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_new_api_enable"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_switch_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_use_normal_session_enable"]) {
-        *outEnabled = YES;
-        WCDRecordCameraExptOverrideHit(name, YES);
-        return YES;
-    }
-    return NO;
-}
-
-static id WCDCameraZoomMacroObjectResult(BOOL value, id def) {
-    if ([def isKindOfClass:NSNumber.class]) return value ? @1 : @0;
-    return value ? @"1" : @"0";
-}
-
-static BOOL WCDHookExptBool(id self, SEL selector, id key, BOOL def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
-    if (WCDExptServiceValue(key)) return YES;
-    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptBool)(self, selector, key, def);
-}
-
-static BOOL WCDHookExptReadOnlyBool(id self, SEL selector, id key, BOOL def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
-    if (WCDExptServiceValue(key)) return YES;
-    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptReadOnlyBool)(self, selector, key, def);
-}
-
-static NSInteger WCDHookExptInteger(id self, SEL selector, id key, NSInteger def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
-    NSInteger selected = WCDExptServiceValue(key);
-    if (selected) return selected;
-    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptInteger)(self, selector, key, def);
-}
-
-static NSInteger WCDHookExptReadOnlyInteger(id self, SEL selector, id key, NSInteger def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
-    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptReadOnlyInteger)(self, selector, key, def);
-}
-
-static float WCDHookExptFloat(id self, SEL selector, id key, float def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
-    return ((float (*)(id, SEL, id, float))WCDOriginalExptFloat)(self, selector, key, def);
-}
-
-static float WCDHookExptReadOnlyFloat(id self, SEL selector, id key, float def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
-    return ((float (*)(id, SEL, id, float))WCDOriginalExptReadOnlyFloat)(self, selector, key, def);
-}
-
-static id WCDHookExptWithDef(id self, SEL selector, id key, id def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
-    return ((id (*)(id, SEL, id, id))WCDOriginalExptWithDef)(self, selector, key, def);
-}
-
-static id WCDHookExptReadOnlyWithDef(id self, SEL selector, id key, id def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
-    return ((id (*)(id, SEL, id, id))WCDOriginalExptReadOnlyWithDef)(self, selector, key, def);
-}
-
-static id WCDHookStringExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id))WCDOriginalStringExpt)(self, selector, key);
-}
-
-static id WCDHookStringValueExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id))WCDOriginalStringValueExpt)(self, selector, key);
-}
-
-static id WCDHookStringExptReport(id self, SEL selector, id key, BOOL needReport) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    NSInteger selected = WCDExptServiceValue(key);
-    if (selected) return @(selected).stringValue;
-    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptReport)(self, selector, key, needReport);
-}
-
-static id WCDHookStringExptV2Report(id self, SEL selector, id key, BOOL needReport) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptV2Report)(self, selector, key, needReport);
-}
-
-static id WCDHookNumberValueExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
-    return ((id (*)(id, SEL, id))WCDOriginalNumberValueExpt)(self, selector, key);
-}
-
-static id WCDHookNumberExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
-    return ((id (*)(id, SEL, id))WCDOriginalNumberExpt)(self, selector, key);
-}
-
 static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
     BOOL changed = ((BOOL (*)(id, SEL, id))WCDOriginalSightCameraConfigChanged)(self, selector, capture);
     if (capture && WCDConsumeCameraZoomMacroRebuildNeeded()) {
@@ -5548,52 +5412,9 @@ static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
 }
 
 static unsigned WCDInstallCameraExptHooks(void) {
-    WCDInstallSpecialExperimentHooks();
-    Class exptService = NSClassFromString(@"ExptService");
-    if (!exptService) return 0;
-    unsigned installed = 0;
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withBoolDef:"),
-                                          (IMP)WCDHookExptBool, &WCDOriginalExptBool,
-                                          @encode(BOOL), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withBoolDef:"),
-                                          (IMP)WCDHookExptReadOnlyBool, &WCDOriginalExptReadOnlyBool,
-                                          @encode(BOOL), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExpt:withDef:"),
-                                          (IMP)WCDHookExptInteger, &WCDOriginalExptInteger,
-                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyInteger, &WCDOriginalExptReadOnlyInteger,
-                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExpt:withDef:"),
-                                          (IMP)WCDHookExptFloat, &WCDOriginalExptFloat,
-                                          @encode(float), @encode(id), @encode(float));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyFloat, &WCDOriginalExptReadOnlyFloat,
-                                          @encode(float), @encode(id), @encode(float));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withDef:"),
-                                          (IMP)WCDHookExptWithDef, &WCDOriginalExptWithDef,
-                                          @encode(id), @encode(id), @encode(id));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyWithDef, &WCDOriginalExptReadOnlyWithDef,
-                                          @encode(id), @encode(id), @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("getStringExpt:"),
-                                  (IMP)WCDHookStringExpt, &WCDOriginalStringExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("stringValueForExptKey:"),
-                                  (IMP)WCDHookStringValueExpt, &WCDOriginalStringValueExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExpt:andNeedReport:"),
-                                          (IMP)WCDHookStringExptReport, &WCDOriginalStringExptReport,
-                                          @encode(id), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExptV2:andNeedReport:"),
-                                          (IMP)WCDHookStringExptV2Report, &WCDOriginalStringExptV2Report,
-                                          @encode(id), @encode(id), @encode(BOOL));
-    installed += WCDInstallMethod(exptService, sel_registerName("numberValueForExptKey:"),
-                                  (IMP)WCDHookNumberValueExpt, &WCDOriginalNumberValueExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("getNumberExpt:"),
-                                  (IMP)WCDHookNumberExpt, &WCDOriginalNumberExpt,
-                                  @encode(id), 3, @encode(id));
+    unsigned installed = WCDInstallExperimentHooks();
+    static BOOL loaded;
+    if (!loaded || installed) { WCDLoadExperiments(); loaded = YES; }
     Class captureLogic = NSClassFromString(@"SightCaptureLogicF4");
     if (captureLogic) {
         installed += WCDInstallMethod(captureLogic, sel_registerName("cameraConfigChanged:"),
@@ -6190,6 +6011,8 @@ static void WCDInstallAllHooks(void) {
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
     WCDInstallVoiceSearchObservers();
+    if ([NSUserDefaults.standardUserDefaults dictionaryForKey:@"im.mjh.wcduostyle.experiments"][@"clicfg_c2c_sight_take_photo_opt_use_4k_enable"])
+        WCDCheckCaptureCapabilities();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned cameraExptCount = WCDInstallCameraExptHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
@@ -6198,11 +6021,10 @@ static void WCDInstallAllHooks(void) {
     unsigned contentPopCount = WCDInstallContentPopHooks();
     unsigned settingsCount = WCDInstallSettingsHooks();
     unsigned mediaPickerCount = WCDInstallMediaPickerHooks();
-    unsigned voiceSearchCount = WCDInstallVoiceSearchHooks();
     if (!reportedInstallation || visualCount || cameraExptCount || softEdgeCount || glassCount || layoutCount ||
-        settingsCount || contentPopCount || mediaPickerCount || voiceSearchCount) {
-        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u voiceSearch=%u",
-               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount, voiceSearchCount);
+        settingsCount || contentPopCount || mediaPickerCount) {
+        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u",
+               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount);
         reportedInstallation = YES;
     }
     if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&
@@ -6225,15 +6047,13 @@ static void WCDInstallAllHooks(void) {
 __attribute__((constructor)) static void WCDStart(void) {
     if (strcmp(getprogname(), "WeChat")) return;
     @autoreleasepool {
-        WCDLoadExperiments();
         unsigned visual = WCDInstallVisualSwitchHooks();
         unsigned cameraExpt = WCDInstallCameraExptHooks();
         unsigned softEdge = WCDInstallSoftEdgeHooks();
         unsigned glass = WCDInstallLowIOSGlassHooks();
         unsigned layout = WCDInstallLayoutHooks();
-        unsigned voiceSearch = WCDInstallVoiceSearchHooks();
-        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u voiceSearch=%u",
-               WCDVersion(), visual, cameraExpt, softEdge, glass, layout, voiceSearch);
+        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u",
+               WCDVersion(), visual, cameraExpt, softEdge, glass, layout);
 
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification,

@@ -1,13 +1,11 @@
 #import "WCDVoiceSearch.h"
 #import "RuntimeHook.h"
 #import "WCDDiagnostics.h"
-#import "WCDSettings.h"
+#import "WCDExperiments.h"
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #include <string.h>
-
-static const NSUInteger WCDVoiceSearchAskXiaoWeiFeatureID = 19;
 
 @protocol WCDVoiceSearchHostContext <NSObject>
 @optional
@@ -15,25 +13,10 @@ static const NSUInteger WCDVoiceSearchAskXiaoWeiFeatureID = 19;
 - (id)getService:(Class)serviceClass;
 @end
 
-static IMP WCDOriginalChatBotBetaToolsEnabled;
-static unsigned WCDVoiceSearchHookCount;
-static NSUInteger WCDVoiceSearchHits;
 static NSUInteger WCDVoiceSearchResChecks;
 
-static BOOL WCDHookChatBotBetaToolsEnabled(id self, SEL selector, NSUInteger feature) {
-    BOOL enabled = ((BOOL (*)(id, SEL, NSUInteger))WCDOriginalChatBotBetaToolsEnabled)(self, selector, feature);
-    if (!enabled && feature == WCDVoiceSearchAskXiaoWeiFeatureID && WCDVoiceSearchAskXiaoWeiEnabled()) {
-        NSUInteger previous = __atomic_fetch_add(&WCDVoiceSearchHits, 1, __ATOMIC_RELAXED);
-        if (previous == 0) {
-            WCDLog(@"voiceSearch: active feature=%lu", (unsigned long)feature);
-        }
-        return YES;
-    }
-    return enabled;
-}
-
 void WCDTriggerVoiceSearchResourceCheck(void) {
-    if (!WCDVoiceSearchAskXiaoWeiEnabled()) return;
+    if (!WCDNeedsXiaoWeiResources()) return;
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
             WCDTriggerVoiceSearchResourceCheck();
@@ -43,15 +26,17 @@ void WCDTriggerVoiceSearchResourceCheck(void) {
 
     Class contextClass = NSClassFromString(@"MMContext");
     Class resCheckClass = NSClassFromString(@"CBTUDRResCheckService");
-    if (!contextClass || !resCheckClass || ![contextClass respondsToSelector:@selector(currentContext)]) {
+    if (!resCheckClass || !WCDMethodMatches(class_getClassMethod(contextClass, @selector(currentContext)), "@", 2, NULL)) {
+        WCDLog(@"xiaowei: missing resource service or context");
         return;
     }
     id<WCDVoiceSearchHostContext> context = [((Class<WCDVoiceSearchHostContext>)contextClass) currentContext];
-    if (!context || ![context respondsToSelector:@selector(getService:)]) {
+    if (!context || !WCDMethodMatches(class_getInstanceMethod(object_getClass(context), @selector(getService:)), "@", 3, "#")) {
+        WCDLog(@"xiaowei: current service context unavailable");
         return;
     }
     id service = [context getService:resCheckClass];
-    if (!service) return;
+    if (!service) { WCDLog(@"xiaowei: resource service unavailable"); return; }
 
     // Activation also fires after permission sheets and short interruptions.
     static __weak id lastService;
@@ -61,6 +46,7 @@ void WCDTriggerVoiceSearchResourceCheck(void) {
     SEL action = sel_registerName("checkClientVersionRes");
     NSMethodSignature *signature = [service methodSignatureForSelector:action];
     if (signature.numberOfArguments != 2 || strcmp(signature.methodReturnType, @encode(void)) != 0) {
+        WCDLog(@"xiaowei: resource check signature mismatch");
         return;
     }
     lastService = service;
@@ -85,26 +71,6 @@ void WCDInstallVoiceSearchObservers(void) {
             WCDTriggerVoiceSearchResourceCheck();
         }];
     });
-}
-
-unsigned WCDInstallVoiceSearchHooks(void) {
-    unsigned installed = 0;
-    Class chatBotMgr = NSClassFromString(@"ChatBotMgr");
-    if (WCDInstallMethod(chatBotMgr, sel_registerName("isBetaToolsEnabledForFeature:"),
-                         (IMP)WCDHookChatBotBetaToolsEnabled, &WCDOriginalChatBotBetaToolsEnabled,
-                         @encode(BOOL), 3, @encode(NSUInteger))) {
-        installed = 1;
-        __atomic_fetch_add(&WCDVoiceSearchHookCount, 1, __ATOMIC_RELAXED);
-    }
-    return installed;
-}
-
-unsigned WCDVoiceSearchInstalledHooks(void) {
-    return __atomic_load_n(&WCDVoiceSearchHookCount, __ATOMIC_RELAXED);
-}
-
-NSUInteger WCDVoiceSearchOverrideHitCount(void) {
-    return __atomic_load_n(&WCDVoiceSearchHits, __ATOMIC_RELAXED);
 }
 
 NSUInteger WCDVoiceSearchResourceCheckCount(void) {

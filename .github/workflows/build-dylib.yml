@@ -1,53 +1,91 @@
-name: Build WeChatStyle 1.8.9 dylib
+name: Build WeChatStyle 1.9.0
 
 on:
   push:
-    branches:
-      - test
+    branches: [test]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: wechatstyle-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-dylib:
+    if: github.ref == 'refs/heads/test'
     runs-on: macos-26
+    timeout-minutes: 20
     steps:
-      - name: Checkout test branch
-        uses: actions/checkout@v4
+      - name: Check out triggering commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: test
+          persist-credentials: false
 
-      - name: Install Theos and build tools
+      - name: Exercise configuration and hook contracts
         shell: bash
         run: |
           set -euo pipefail
-          brew install ldid
-          git clone --depth 1 --recurse-submodules https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(awk '/^Version:/{print $2}' control)" = 1.9.0
+          grep -Fq 'return @"1.9.0";' WCDDiagnostics.m
+          xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter -I. \
+            tests/Experiments.m WCDExperiments.m WCDExperimentCatalog.m WCDExperimentHooks.m \
+            -framework Foundation -o "$RUNNER_TEMP/WeChatStyleTests"
+          "$RUNNER_TEMP/WeChatStyleTests"
 
-      - name: Build standalone dylib (no Debian package)
+      - name: Install Theos and packaging tools
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          set -euo pipefail
+          brew install ldid dpkg
+          fetch_theos() {
+            local dir="$1" repo="$2" commit="$3"
+            git init -q "$dir"
+            git -C "$dir" remote add origin "https://github.com/$repo.git"
+            git -C "$dir" fetch -q --depth 1 origin "$commit"
+            git -C "$dir" checkout -q --detach "$commit"
+            git -C "$dir" submodule update --init --recursive --depth 1 --jobs 4
+          }
+          fetch_theos "$HOME/theos" theos/theos 90af1a6c481f59c42fe2c8ea5a69dcc7a26d197a
+          fetch_theos "$HOME/theos-roothide" roothide/theos 038e89b60f86d3a680417554acc19aca51b8f07d
+
+      - name: Build and verify all package variants
         shell: bash
         env:
           WCD_OBFUSCATE: "0"
         run: |
           set -euo pipefail
-          version="$(awk -F': ' '/^Version:/{print $2; exit}' control)"
-          test "$version" = "1.8.9"
-          make THEOS="$HOME/theos" THEOS_PACKAGE_SCHEME= WCD_OBFUSCATE=0
-          dylib="$(find .theos/obj -type f -name 'WCDuoStyle.dylib' -print -quit)"
-          test -n "$dylib"
-          mkdir -p "dist/$version"
-          cp "$dylib" "dist/$version/WeChatStyle_${version}.dylib"
-          test -s "dist/$version/WeChatStyle_${version}.dylib"
-          file "dist/$version/WeChatStyle_${version}.dylib"
-          shasum -a 256 "dist/$version/WeChatStyle_${version}.dylib"
+          ./scripts/build-local.sh
+          version="$(awk '/^Version:/{print $2}' control)"
+          cd "dist/$version"
+          for scheme in roothide rootless rootful; do
+            deb="WeChatStyle_${version}_${scheme}.deb"
+            case "$scheme" in
+              roothide) arch=iphoneos-arm64e; prefix=; package=im.mjh.wcduostyle.roothide ;;
+              rootless) arch=iphoneos-arm64; prefix=var/jb/; package=im.mjh.wcduostyle ;;
+              rootful) arch=iphoneos-arm; prefix=; package=im.mjh.wcduostyle ;;
+            esac
+            test "$(dpkg-deb -f "$deb" Version)" = "$version"
+            test "$(dpkg-deb -f "$deb" Package)" = "$package"
+            test "$(dpkg-deb -f "$deb" Architecture)" = "$arch"
+            dpkg-deb -x "$deb" "$RUNNER_TEMP/$scheme"
+            root="$RUNNER_TEMP/$scheme/${prefix}Library/MobileSubstrate/DynamicLibraries"
+            test -s "$root/WCDuoStyle.plist"
+            lipo -verify_arch arm64 arm64e "$root/WCDuoStyle.dylib"
+          done
+          cmp "WeChatStyle_${version}.dylib" "$root/WCDuoStyle.dylib"
+          echo "$GITHUB_SHA" > source-commit.txt
+          shasum -a 256 *.dylib *.deb > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
 
-      - name: Upload dylib only
-        uses: actions/upload-artifact@v4
+      - name: Upload packages and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: WeChatStyle-1.8.9-dylib
-          path: dist/1.8.9/WeChatStyle_1.8.9.dylib
+          name: WeChatStyle-1.9.0
+          path: dist/1.9.0/
           if-no-files-found: error
           retention-days: 14

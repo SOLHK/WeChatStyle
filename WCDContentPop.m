@@ -5,6 +5,7 @@
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
 #import "WCDPanTransition.h"
+#import "WCDExperiments.h"
 
 static NSString *const WCDContentPopPreference = @"im.mjh.wcduostyle.contentPopEnabled";
 static IMP WCDOriginalViewDidAppear;
@@ -404,6 +405,18 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
     return scroll.contentOffset.x < end - 1;
 }
 
+// The feed helper arbitrates horizontal pages, photo zoom, dismiss and
+// interactive navigation. Leave that entire decision to its native pan.
+static BOOL WCDFinderOwnsPan(UIViewController *page) {
+    if (![WCDExperimentValue(WCDFinderBackKey) boolValue]) return NO;
+    if ([page isKindOfClass:NSClassFromString(@"WCFinderFeedDetailViewController")] ||
+        [page isKindOfClass:NSClassFromString(@"WCFinderFeedListViewController")]) return YES;
+    id helper = WCDContentPopHostObject(page, "finderTransitionHelper");
+    if (![helper isKindOfClass:NSClassFromString(@"WCFinderFeedListTransitionHelper")]) return NO;
+    UIGestureRecognizer *full = WCDContentPopHostObject(helper, "fullAreaPanGesture");
+    return [full isKindOfClass:UIPanGestureRecognizer.class] && full.enabled && full.view;
+}
+
 @implementation WCDContentPopState
 
 - (instancetype)init {
@@ -544,6 +557,7 @@ static BOOL WCDScrollCanGoBack(UIScrollView *scroll) {
 
 - (BOOL)canReturnFrom:(UIViewController *)page {
     UINavigationController *nav = self.navigation;
+    if (WCDFinderOwnsPan(page)) return NO;
     if (self.backup && WCDBackupReturnPending(page)) return NO;
     if (self.drag || self.previewAnimator || !WCDContentPopEnabled() || !page.viewIfLoaded.window || page.presentedViewController ||
         nav.presentedViewController || page.isBeingDismissed || nav.isBeingDismissed ||
@@ -879,6 +893,11 @@ static void WCDRefreshContentPop(UIViewController *controller) {
         (state.backup && (WCDPanIsTracking(state.contentRecognizer) || WCDPanIsTracking(state.fallback))) ||
         (state.hostPanAction && (state.fallback.state == UIGestureRecognizerStateBegan ||
                                                state.fallback.state == UIGestureRecognizerStateChanged))) return;
+    if (WCDFinderOwnsPan(top)) {
+        if (state.page && !state.previewAnimator && !WCDPanIsTracking(state.contentRecognizer) &&
+            !WCDPanIsTracking(state.fallback)) [state stop];
+        return;
+    }
     if (!hostDismissAction && !modal && nav.viewControllers.count < 2) {
         [state stop];
         return;

@@ -11,9 +11,9 @@ TARGET_CXX = $(CURDIR)/scripts/hikari-clang.py
 endif
 
 TWEAK_NAME = WCDuoStyle
-WCDuoStyle_FILES = Tweak.m WCDSettings.m WCDExperiments.m WCDContentPop.m WCDPanTransition.m WCDFrameRate.m WCDHostFrameRate.m WCDDiagnostics.m WCDMediaPicker.m WCDVoiceSearch.m
+WCDuoStyle_FILES = Tweak.m WCDSettings.m WCDExperiments.m WCDExperimentCatalog.m WCDExperimentHooks.m WCDExperimentDevice.m WCDContentPop.m WCDPanTransition.m WCDFrameRate.m WCDHostFrameRate.m WCDDiagnostics.m WCDMediaPicker.m WCDVoiceSearch.m
 WCDuoStyle_CFLAGS = -fobjc-arc -Wall -Wextra -Werror -Wno-unused-parameter -Wno-deprecated-declarations
-WCDuoStyle_FRAMEWORKS = Foundation UIKit QuartzCore UserNotifications MetricKit Photos PhotosUI UniformTypeIdentifiers AVFoundation CoreMedia ImageIO
+WCDuoStyle_FRAMEWORKS = Foundation UIKit QuartzCore UserNotifications MetricKit Photos PhotosUI UniformTypeIdentifiers AVFoundation AVKit CoreMedia ImageIO
 
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 WCDuoStyle_LDFLAGS += -Wl,-rpath,@loader_path/.jbroot/Library/Frameworks -Wl,-rpath,@loader_path/.jbroot/usr/lib

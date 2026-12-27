@@ -18,7 +18,6 @@ static NSArray<NSArray<NSString *> *> *WCDAuthorLinks(void) {
 }
 
 static NSString *const WCDPhotoLimitTipPreference = @"im.mjh.wcduostyle.photoLimitTipEnabled";
-static NSString *const WCDVoiceSearchAskXiaoWeiPreference = @"im.mjh.wcduostyle.voiceSearchAskXiaoWeiEnabled";
 static NSString *const WCDCameraZoomMacroPreference = @"im.mjh.wcduostyle.cameraZoomMacroEnabled";
 static NSString *const WCDCameraModePreference = @"im.mjh.wcduostyle.cameraMode";
 static NSString *const WCDNativePhotoPickerPreference = @"im.mjh.wcduostyle.nativePhotoPickerEnabled";
@@ -29,8 +28,6 @@ static NSString *const WCDCombineSendMinCountTwoPreference = @"im.mjh.wcduostyle
 static int WCDCameraZoomMacroCached;
 static int WCDCameraZoomMacroRebuildNeeded;
 static dispatch_once_t WCDCameraZoomMacroOnce;
-static int WCDVoiceSearchAskXiaoWeiCached;
-static dispatch_once_t WCDVoiceSearchAskXiaoWeiOnce;
 static unsigned WCDCameraExptHookCount;
 static NSUInteger WCDCameraExptHits;
 
@@ -43,30 +40,6 @@ BOOL WCDPhotoLimitTipEnabled(void) {
 void WCDSetPhotoLimitTipEnabled(BOOL enabled) {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDPhotoLimitTipPreference];
     WCDLog(@"settings: photoLimitTip=%d", enabled);
-}
-
-static void WCDEnsureVoiceSearchAskXiaoWeiLoaded(void) {
-    dispatch_once(&WCDVoiceSearchAskXiaoWeiOnce, ^{
-        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-        BOOL enabled = ![defaults objectForKey:WCDVoiceSearchAskXiaoWeiPreference] ||
-            [defaults boolForKey:WCDVoiceSearchAskXiaoWeiPreference];
-        __atomic_store_n(&WCDVoiceSearchAskXiaoWeiCached, enabled ? 1 : 0, __ATOMIC_RELAXED);
-    });
-}
-
-BOOL WCDVoiceSearchAskXiaoWeiEnabled(void) {
-    WCDEnsureVoiceSearchAskXiaoWeiLoaded();
-    return __atomic_load_n(&WCDVoiceSearchAskXiaoWeiCached, __ATOMIC_RELAXED) != 0;
-}
-
-void WCDSetVoiceSearchAskXiaoWeiEnabled(BOOL enabled) {
-    WCDEnsureVoiceSearchAskXiaoWeiLoaded();
-    __atomic_store_n(&WCDVoiceSearchAskXiaoWeiCached, enabled ? 1 : 0, __ATOMIC_RELAXED);
-    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:WCDVoiceSearchAskXiaoWeiPreference];
-    WCDLog(@"settings: voiceSearchAskXiaoWei=%d", enabled);
-    if (enabled) {
-        WCDTriggerVoiceSearchResourceCheck();
-    }
 }
 
 static void WCDEnsureCameraZoomMacroLoaded(void) {
@@ -257,6 +230,15 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
     [super viewDidLoad];
     self.title = WCDSettingsCategories[self.page].title;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+    if (self.page == WCDSettingsMedia) {
+        WCDCheckCaptureCapabilities();
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(capabilitiesChanged:)
+                                                  name:@"WCDCaptureCapabilitiesChanged" object:nil];
+    }
+}
+
+- (void)capabilitiesChanged:(NSNotification *)notification {
+    [self.tableView reloadData];
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -268,7 +250,7 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
     if (self.page == WCDSettingsRoot) return section == 0 ? WCDSettingsDiagnostics : (NSInteger)WCDAuthorLinks().count;
     const WCDExperimentGroup *group = WCDGroup(self.page, section);
     if (group) return group->count;
-    if (self.page == WCDSettingsGeneral) return 4;
+    if (self.page == WCDSettingsGeneral) return 3;
     if (self.page == WCDSettingsMedia) return 7;
     return 2;
 }
@@ -280,7 +262,7 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (self.page == WCDSettingsRoot && section == 0) return @"灰度选项关闭时沿用微信原设置。部分选项需重启微信后生效。";
+    if (self.page == WCDSettingsRoot && section == 0) return @"选择「微信默认」撤销覆盖。微信会缓存部分配置，调整后请完全退出并重启微信。读取命中不代表账号或系统已授权。";
     if (self.page == WCDSettingsRoot && section == 1) return @"插件免费使用，赞赏完全自愿。";
     const WCDExperimentGroup *group = WCDGroup(self.page, section);
     if (group) return group->footer;
@@ -290,8 +272,7 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
         UIScreen *screen = self.view.window.windowScene.screen ?: UIScreen.mainScreen;
         NSString *rate = WCDHighRefreshUnavailableReason(screen) ?: @"开启高刷新率后，微信在前台请求 120 Hz。实际刷新率受系统和温度影响。";
         NSString *photoTip = @"关闭相册部分访问提示后，选图页与相册列表不再显示「仅访问部分照片」横幅。";
-        NSString *voiceSearch = @"开启后，长按顶部搜索框即可语音问小微。微信启动或回到前台时会按需检查小微资源。";
-        return [NSString stringWithFormat:@"%@\n%@\n%@\n%@", gesture, rate, photoTip, voiceSearch];
+        return [NSString stringWithFormat:@"%@\n%@\n%@", gesture, rate, photoTip];
     }
     if (self.page == WCDSettingsMedia) {
         NSString *camera = @"聊天拍摄相机可在「微信」与「系统」间切换；选「系统」后点击聊天「拍摄」直接调用 iOS 系统相机。";
@@ -349,25 +330,21 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
     const WCDExperimentGroup *group = WCDGroup(self.page, indexPath.section);
     if (group) {
         const WCDExperiment *item = &group->items[indexPath.row];
-        NSInteger value = WCDExperimentValue(item->key);
-        NSArray<NSString *> *choices = WCDExperimentChoices(item->key);
-        if (!choices) {
-            UITableViewCell *cell = [self switchCellForTableView:tableView identifier:item->key title:item->title
-                                                         action:@selector(experimentChanged:) on:value != 0
-                                                        enabled:WCDExperimentSupported(item->key)];
-            cell.accessoryView.accessibilityIdentifier = item->key;
-            return cell;
-        }
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"ExperimentChoice"];
         if (!cell) {
-            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"ExperimentChoice"];
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"ExperimentChoice"];
             cell.textLabel.numberOfLines = 0;
+            cell.detailTextLabel.numberOfLines = 0;
             cell.textLabel.adjustsFontForContentSizeCategory = YES;
             cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
             cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         }
+        NSString *reason = WCDExperimentReason(item->key);
         cell.textLabel.text = item->title;
-        cell.detailTextLabel.text = choices[value];
+        cell.textLabel.textColor = reason ? UIColor.secondaryLabelColor : UIColor.labelColor;
+        cell.detailTextLabel.textColor = reason ? UIColor.systemOrangeColor : UIColor.secondaryLabelColor;
+        cell.detailTextLabel.text = WCDExperimentDetail(item);
+        cell.accessibilityIdentifier = item->key;
         return cell;
     }
     if (self.page == WCDSettingsGeneral) {
@@ -384,13 +361,8 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
                                          action:@selector(highRefreshChanged:) on:on
                                         enabled:on || !WCDHighRefreshUnavailableReason(screen)];
         }
-        if (indexPath.row == 2) {
-            return [self switchCellForTableView:tableView identifier:@"PhotoLimitTip" title:@"相册部分访问提示"
-                                         action:@selector(photoLimitTipChanged:) on:WCDPhotoLimitTipEnabled() enabled:YES];
-        }
-        return [self switchCellForTableView:tableView identifier:@"VoiceSearchAskXiaoWei" title:@"搜索框长按问小微"
-                                     action:@selector(voiceSearchAskXiaoWeiChanged:)
-                                         on:WCDVoiceSearchAskXiaoWeiEnabled() enabled:YES];
+        return [self switchCellForTableView:tableView identifier:@"PhotoLimitTip" title:@"相册部分访问提示"
+                                     action:@selector(photoLimitTipChanged:) on:WCDPhotoLimitTipEnabled() enabled:YES];
     }
 
     if (self.page == WCDSettingsMedia) {
@@ -486,35 +458,49 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
     WCDSetPhotoLimitTipEnabled(toggle.isOn);
 }
 
-- (void)voiceSearchAskXiaoWeiChanged:(UISwitch *)toggle {
-    WCDSetVoiceSearchAskXiaoWeiEnabled(toggle.isOn);
-}
-
 - (void)cameraModeChanged:(UISegmentedControl *)control {
     WCDSetCameraModeSetting(control.selectedSegmentIndex == 1 ? WCDCameraModeSystem : WCDCameraModeWeChat);
+    WCDLoadExperiments();
+    [self.tableView reloadData];
 }
 
-- (void)refreshExperimentSwitches {
-    for (NSIndexPath *path in self.tableView.indexPathsForVisibleRows) {
-        const WCDExperimentGroup *group = WCDGroup(self.page, path.section);
-        if (!group) continue;
-        UISwitch *toggle = (UISwitch *)[self.tableView cellForRowAtIndexPath:path].accessoryView;
-        if ([toggle isKindOfClass:UISwitch.class]) toggle.on = WCDExperimentValue(group->items[path.row].key) != 0;
+- (void)applyExperiment:(const WCDExperiment *)item value:(id)value {
+    if (!WCDSetExperiment(item, value)) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"参数无效" message:@"请检查参数类型和范围。"
+                                                                  preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
     }
+    if (self.page == WCDSettingsAI) WCDTriggerVoiceSearchResourceCheck();
+    [self.tableView reloadData];
 }
 
-- (void)experimentChanged:(UISwitch *)toggle {
-    WCDSetExperimentValue(toggle.accessibilityIdentifier, toggle.isOn);
-    if (self.page == WCDSettingsChat) [self refreshExperimentSwitches];
+- (void)editParameter:(const WCDExperiment *)item {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:item->title message:@"请输入自定义参数"
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = [WCDExperimentValue(item->key) description];
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.smartQuotesType = UITextSmartQuotesTypeNo;
+    }];
+    __weak UIAlertController *editor = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"保存" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [self applyExperiment:item value:editor.textFields.firstObject.text];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)cameraZoomMacroChanged:(UISwitch *)toggle {
     WCDSetCameraZoomMacroEnabled(toggle.isOn);
-    [self refreshExperimentSwitches];
+    [self.tableView reloadData];
 }
 
 - (void)nativePhotoPickerChanged:(UISwitch *)toggle {
     WCDSetNativePhotoPickerEnabled(toggle.isOn);
+    WCDLoadExperiments();
+    [self.tableView reloadData];
 }
 
 - (void)autoOriginalImageChanged:(UISwitch *)toggle {
@@ -550,15 +536,20 @@ static const WCDExperimentGroup *WCDGroup(WCDSettingsPage page, NSInteger sectio
     const WCDExperimentGroup *group = WCDGroup(self.page, indexPath.section);
     if (group) {
         const WCDExperiment *item = &group->items[indexPath.row];
-        NSArray<NSString *> *choices = WCDExperimentChoices(item->key);
-        if (!choices || self.presentedViewController) return;
-        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:item->title message:nil
+        if (self.presentedViewController) return;
+        NSArray<NSString *> *choices = WCDExperimentChoices(item);
+        NSArray *values = WCDExperimentValues(item);
+        NSString *reason = WCDExperimentReason(item->key);
+        NSString *message = [NSString stringWithFormat:@"%@\n%@\n%@\n更改后请重启微信。",
+                             reason ?: WCDExperimentDetail(item), item->key, WCDReadPathName(item)];
+        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:item->title message:message
                                                                 preferredStyle:UIAlertControllerStyleActionSheet];
         for (NSUInteger index = 0; index < choices.count; ++index) {
+            if (reason && index) continue; // always allow clearing a saved but unsupported preference
             [sheet addAction:[UIAlertAction actionWithTitle:choices[index] style:UIAlertActionStyleDefault
                                                    handler:^(__unused UIAlertAction *action) {
-                WCDSetExperimentValue(item->key, index);
-                [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
+                if (index < values.count) [self applyExperiment:item value:values[index]];
+                else [self editParameter:item];
             }]];
         }
         [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];

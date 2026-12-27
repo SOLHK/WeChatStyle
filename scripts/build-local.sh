@@ -54,10 +54,16 @@ for scheme in "$@"; do
     printf '%s\n' "$delivery"
 
     if [ "$scheme" = "rootful" ]; then
-        dylib=$(find "$build/.theos/obj" -type f -name 'WCDuoStyle.dylib' -print -quit)
-        test -n "$dylib"
+        dylib="$build/.theos/_/Library/MobileSubstrate/DynamicLibraries/WCDuoStyle.dylib"
+        test -s "$dylib"
         dylib_out="$root/dist/$version/WeChatStyle_${version}.dylib"
         cp "$dylib" "$dylib_out"
         printf '%s\n' "$dylib_out"
+        for arch in arm64 arm64e; do
+            thin="$root/dist/$version/WeChatStyle_${version}_${arch}.dylib"
+            lipo "$dylib_out" -thin "$arch" -output "$thin"
+            test "$(lipo -archs "$thin")" = "$arch"
+            printf '%s\n' "$thin"
+        done
     fi
 done

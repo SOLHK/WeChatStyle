@@ -2,6 +2,7 @@
 #import "RuntimeHook.h"
 #import "WCDDiagnostics.h"
 #import "WCDSettings.h"
+#import "WCDExperiments.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 #import <ImageIO/ImageIO.h>
@@ -3826,11 +3827,15 @@ static void WCDHookInternalDismissPicker(id self, SEL selector, id picker) {
 }
 
 static BOOL WCDHookInstantScene(id self, SEL selector, id picker) {
-    if (((BOOL (*)(id, SEL, id))WCDOriginalInstantScene)(self, selector, picker)) return YES;
+    BOOL host = ((BOOL (*)(id, SEL, id))WCDOriginalInstantScene)(self, selector, picker);
     WCDNativePickerSession *session = [WCDNativePhotoPicker activeSessionForImageController:self];
-    // WeChat 8.0.81 uses this same predicate for synchronous file-size checks,
-    // capturing reply context and dismissing only after any transfer confirmation.
-    return session.handedOff && session.instantOriginal && session.officialPicker == picker;
+    if (!session || session.officialPicker != picker) return host;
+    // This predicate also controls synchronous sizes and reply capture. Do
+    // not promote unprepared PHPicker video, Live Photo or mixed batches.
+    NSNumber *policy = WCDExperimentValue(WCDInstantDismissKey);
+    BOOL ready = session.handedOff && session.instantOriginal;
+    if (policy) return policy.boolValue && ready;
+    return host || ready;
 }
 
 static void WCDHookInstantDismissPicker(id self, SEL selector, id picker) {
