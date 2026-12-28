@@ -2,7 +2,7 @@ name: Build WeChatStyle 1.9.0
 
 on:
   push:
-    branches: [test]
+    branches: [test, 'ai/*']
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build-dylib:
-    if: github.ref == 'refs/heads/test'
+    if: github.ref == 'refs/heads/test' || startsWith(github.ref, 'refs/heads/ai/')
     runs-on: macos-26
     timeout-minutes: 20
     steps:
