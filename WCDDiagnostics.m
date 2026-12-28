@@ -3,6 +3,7 @@
 #import "WCDMediaPicker.h"
 #import "WCDSettings.h"
 #import "WCDVoiceSearch.h"
+#import "WCDExperiments.h"
 #import <UserNotifications/UserNotifications.h>
 #import <MetricKit/MetricKit.h>
 #include <stdarg.h>
@@ -10,7 +11,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.8.6";
+    return @"1.9.0";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {
@@ -194,9 +195,8 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
            WCDCameraModeSetting() == WCDCameraModeSystem ? @"system" : @"wechat",
            WCDNativePhotoPickerEnabled(), WCDAutoOriginalImageEnabled(), WCDAutoLivePhotoEnabled(),
            WCDAutoCombineSendEnabled(), WCDCombineSendMinCountTwoEnabled(), WCDMediaPickerInstalledHooks());
-    WCDLog(@"voiceSearch export setting=%d hooks=%u hits=%lu resChecks=%lu",
-           WCDVoiceSearchAskXiaoWeiEnabled(), WCDVoiceSearchInstalledHooks(),
-           (unsigned long)WCDVoiceSearchOverrideHitCount(), (unsigned long)WCDVoiceSearchResourceCheckCount());
+    WCDLog(@"xiaowei export resourcesNeeded=%d resChecks=%lu",
+           WCDNeedsXiaoWeiResources(), (unsigned long)WCDVoiceSearchResourceCheckCount());
     NSMutableArray<NSString *> *entries = WCDDiagnosticEntries();
     NSString *events;
     @synchronized (entries) {
@@ -209,9 +209,9 @@ static NSURL *WCDWriteDiagnosticExport(NSError **error) {
     NSString *previous = [NSString stringWithContentsOfURL:WCDDiagnosticCache(@"WeChatStyle-previous.txt") encoding:NSUTF8StringEncoding error:NULL];
     NSString *hang = [NSDictionary dictionaryWithContentsOfURL:WCDDiagnosticCache(@"WeChatStyle-system-hang.plist")][@"report"];
     NSString *log = [NSString stringWithFormat:
-        @"WeChatStyle %@\nWeChat %@ (%@)\niOS %@\nExported %@\n\nCurrent session\n%@\n\nPrevious recorded session\n%@\n\nLatest system hang report\n%@\n",
+        @"WeChatStyle %@\nWeChat %@ (%@)\niOS %@\nExported %@\n\n%@\nCurrent session\n%@\n\nPrevious recorded session\n%@\n\nLatest system hang report\n%@\n",
         WCDVersion(), hostVersion, hostBuild, NSProcessInfo.processInfo.operatingSystemVersionString,
-        NSDate.date, events, previous ?: @"Unavailable", hang ?: @"No system hang report received"];
+        NSDate.date, WCDExperimentDiagnostics(), events, previous ?: @"Unavailable", hang ?: @"No system hang report received"];
 
     NSString *name = [NSString stringWithFormat:@"WeChatStyle-%@-%@.txt", WCDVersion(),
                       [NSUUID.UUID.UUIDString substringToIndex:8]];

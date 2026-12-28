@@ -2,6 +2,7 @@
 #import "RuntimeHook.h"
 #import "WCDDiagnostics.h"
 #import "WCDSettings.h"
+#import "WCDExperiments.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 #import <ImageIO/ImageIO.h>
@@ -243,6 +244,8 @@ static char WCDAutoCombineAppliedKey;
 static char WCDLocalImageSizeCacheKey;
 static char WCDLocalImageUTICacheKey;
 static char WCDLocalImageGifCacheKey;
+static char WCDLocalThumbKey;
+static char WCDLocalByteSizeKey;
 
 static unsigned WCDMediaHookCount;
 static int WCDNativeCombineHandoffDepth;
@@ -473,10 +476,10 @@ static id WCDCreateRegisteredLocalAssetForIdentifier(NSString *identifier) {
         }
     }
 
-    if (!filePath.length) {
+    if (!filePath.length && identifier.isAbsolutePath) {
         NSURL *pickerDir = WCDLocalPickerDirectoryURL(NO);
         NSString *dirPath = pickerDir.path;
-        if (dirPath.length && [identifier hasPrefix:dirPath] &&
+        if (dirPath.length && [identifier.stringByDeletingLastPathComponent isEqualToString:dirPath] &&
             ![identifier.lastPathComponent isEqualToString:@"registry.plist"] &&
             [fm fileExistsAtPath:identifier]) {
             filePath = identifier;
@@ -755,7 +758,7 @@ static CGSize WCDLocalImageSizeIMP(id self, SEL selector) {
 }
 
 static NSNumber *WCDLocalImageFileSizeIMP(id self, SEL selector) {
-    return WCDLocalFileSize(WCDLocalFilePath(self));
+    return objc_getAssociatedObject(self, &WCDLocalByteSizeKey) ?: WCDLocalFileSize(WCDLocalFilePath(self));
 }
 
 static void WCDLocalAssetAsyncFileSizeIMP(id self, SEL selector, WCDAssetSizeBlock block) {
@@ -778,6 +781,8 @@ static UIImage *WCDLocalImageThumbIMP(id self, SEL selector) {
     if (edited) {
         return WCDLocalDownscaleImage(WCDLocalNormalizeOrientation(edited), CGSizeMake(240.0, 240.0));
     }
+    UIImage *cached = objc_getAssociatedObject(self, &WCDLocalThumbKey);
+    if (cached) return cached;
     Class superCls = class_getSuperclass(object_getClass(self));
     if (!superCls) return nil;
     struct objc_super superInfo = { self, superCls };
@@ -789,6 +794,8 @@ static UIImage *WCDLocalImageThumbWithSizeIMP(id self, SEL selector, CGSize size
     if (edited) {
         return WCDLocalDownscaleImage(WCDLocalNormalizeOrientation(edited), size);
     }
+    UIImage *cached = objc_getAssociatedObject(self, &WCDLocalThumbKey);
+    if (cached && MAX(size.width, size.height) <= 168.0) return WCDLocalDownscaleImage(cached, size);
     Class superCls = class_getSuperclass(object_getClass(self));
     if (!superCls) return nil;
     struct objc_super superInfo = { self, superCls };
@@ -844,14 +851,23 @@ static void WCDLocalImageGetHighResIMP(id self, SEL selector, id config,
                         if (!decoded && [self respondsToSelector:@selector(_getAssetImage)]) {
                             decoded = [((id<WCDHostAsset>)self) _getAssetImage];
                         }
-                        UIImage *normalized = WCDLocalNormalizeOrientation(decoded);
-                        if (normalized) {
-                            if (wantOrigin) {
+                        // Keep original bytes and orientation metadata when the host accepts the format.
+                        BOOL passthrough = wantOrigin && WCDLocalDataIsJPEG(rawData);
+                        if (wantOrigin && !passthrough) {
+                            NSString *uti = WCDLocalImageUTIIMP(self, NULL);
+                            passthrough = [uti isEqualToString:UTTypePNG.identifier] ||
+                                (([uti isEqualToString:UTTypeHEIC.identifier] || [uti isEqualToString:UTTypeHEIF.identifier]) &&
+                                 [self respondsToSelector:@selector(m_isSupportHeif)] && [((id<WCDHostAsset>)self) m_isSupportHeif]);
+                        }
+                        if (passthrough) {
+                            outImage = decoded;
+                            outData = rawData;
+                        } else {
+                            UIImage *normalized = WCDLocalNormalizeOrientation(decoded);
+                            if (normalized && wantOrigin) {
                                 outImage = normalized;
-                                outData = WCDLocalDataIsJPEG(rawData)
-                                    ? rawData
-                                    : (UIImageJPEGRepresentation(normalized, 0.95) ?: rawData);
-                            } else {
+                                outData = UIImageJPEGRepresentation(normalized, 0.95) ?: rawData;
+                            } else if (normalized) {
                                 CGSize originSize = CGSizeMake(normalized.size.width * normalized.scale,
                                                                normalized.size.height * normalized.scale);
                                 CGSize targetSize = originSize;
@@ -1032,6 +1048,10 @@ static NS_RETURNS_RETAINED id WCDLocalImageCopyWithZoneIMP(id self, SEL selector
                               isNeedOrigin:needOrigin];
     if (!copy) return nil;
     WCDCopyCommonAssetProperties(self, copy);
+    objc_setAssociatedObject(copy, &WCDLocalThumbKey, objc_getAssociatedObject(self, &WCDLocalThumbKey),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(copy, &WCDLocalByteSizeKey, objc_getAssociatedObject(self, &WCDLocalByteSizeKey),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if ([self respondsToSelector:@selector(imageDataType)] &&
         [copy respondsToSelector:@selector(setImageDataType:)]) {
         [((id<WCDHostAsset>)copy) setImageDataType:[((id<WCDHostAsset>)self) imageDataType]];
@@ -1521,6 +1541,7 @@ static UIImage *WCDPickerThumbnail(id preview) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect bounds = self.contentView.bounds;
+    self.thumbnailView.frame = bounds;
     self.badge.frame = CGRectMake(CGRectGetMaxX(bounds) - 32.0, CGRectGetMaxY(bounds) - 18.0, 28.0, 14.0);
     self.videoMark.frame = CGRectMake(5.0, CGRectGetMaxY(bounds) - 17.0, 16.0, 12.0);
 }
@@ -1617,6 +1638,8 @@ static UIImage *WCDPickerThumbnail(id preview) {
 @property (nonatomic, assign) NSUInteger sizeToken;
 @property (nonatomic, assign) BOOL importing;
 @property (nonatomic, assign) BOOL handedOff;
+@property (nonatomic, assign) BOOL instantOriginal;
+@property (nonatomic, assign) CFTimeInterval sendStart;
 @property (nonatomic, assign) BOOL cancelled;
 @property (nonatomic, assign) BOOL dismissing;
 @property (nonatomic, assign) BOOL finished;
@@ -2635,7 +2658,7 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
         BOOL hadPending = (self.pendingResults != nil);
         self.pendingResults = results;
         if (!hadPending) {
-            [self performSelector:@selector(flushPendingResults) withObject:nil afterDelay:0.12];
+            [self performSelector:@selector(flushPendingResults) withObject:nil afterDelay:0.0];
         }
         return;
     }
@@ -2721,7 +2744,9 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
             } else if (matched.video) {
                 matched.original = NO;
             }
-            [self loadThumbnail:matched];
+            // Limited-library photos use the exported file below. A provider preview can be
+            // a blank placeholder and can contend with the export on the same provider.
+            if (matched.photo || matched.video) [self loadThumbnail:matched];
         }
         [nextItems addObject:matched];
     }
@@ -2761,13 +2786,13 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
 }
 
 - (void)displayThumbnail:(UIImage *)image forItem:(WCDPickerItem *)item {
-    if (!image || !item || item.thumbnail || self.cancelled || self.finished || self.handedOff) return;
-    NSUInteger index = [self.stripItems indexOfObjectIdenticalTo:item];
-    if (index == NSNotFound || ![self.items containsObject:item]) return;
+    if (!image || !item || item.thumbnail || self.cancelled || self.finished || ![self.items containsObject:item]) return;
     item.thumbnail = image;
+    NSUInteger index = [self.stripItems indexOfObjectIdenticalTo:item];
+    if (index == NSNotFound) return;
     NSIndexPath *path = [NSIndexPath indexPathForItem:(NSInteger)index inSection:0];
     WCDPickerStripCell *cell = (WCDPickerStripCell *)[self.strip cellForItemAtIndexPath:path];
-    [cell showThumbnail:image animated:!UIAccessibilityIsReduceMotionEnabled()];
+    [cell showThumbnail:image animated:NO];
 }
 
 - (void)loadThumbnail:(WCDPickerItem *)item {
@@ -2858,6 +2883,10 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
                 }
             }
             target.asset = mmAsset;
+            if (mmAsset && !target.video) {
+                objc_setAssociatedObject(mmAsset, &WCDLocalThumbKey, target.thumbnail, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(mmAsset, &WCDLocalByteSizeKey, target.byteSize, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
             target.registeredAssetID = assetID;
             WCDRegisterLocalAsset(assetID, copiedURL.path, target.video,
                                   liveVideoURL.path, liveDuration, liveVideoSize);
@@ -2978,6 +3007,7 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
             NSURL *pickerDir = nil;
             NSNumber *fileSize = nil;
             AVURLAsset *preloadedAVAsset = nil;
+            UIImage *localThumbnail = nil;
 
             if (url && !error) {
                 NSFileManager *fm = NSFileManager.defaultManager;
@@ -3021,6 +3051,12 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
                         fileSize = attrs[NSFileSize];
                         if (target.video) {
                             preloadedAVAsset = [AVURLAsset URLAssetWithURL:destURL options:nil];
+                        } else {
+                            localThumbnail = WCDPickerThumbnail(destURL);
+                            if (!localThumbnail) {
+                                UIImage *image = [UIImage imageWithContentsOfFile:destURL.path];
+                                localThumbnail = [image imageByPreparingThumbnailOfSize:CGSizeMake(168, 168)];
+                            }
                         }
                     }
                 }
@@ -3051,11 +3087,19 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
                 }
 
                 if (fileSize) target.byteSize = fileSize;
-                // The provider preview is optional. Use the existing local copy without
-                // blocking import, waiting for a Live Photo pair, or requesting the file twice.
-                if (copiedURL && strongSelf.continuous && !target.video && !target.thumbnail) {
+                if (localThumbnail) {
+                    [strongSelf displayThumbnail:localThumbnail forItem:target];
+                } else if (copiedURL && strongSelf.continuous && !target.video) {
+                    [strongSelf loadThumbnail:target];
+                } else if (preloadedAVAsset && strongSelf.continuous && !target.thumbnail) {
                     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-                        UIImage *thumb = WCDPickerThumbnail(copiedURL);
+                        AVAssetImageGenerator *generator = [AVAssetImageGenerator assetImageGeneratorWithAsset:preloadedAVAsset];
+                        generator.appliesPreferredTrackTransform = YES;
+                        generator.maximumSize = CGSizeMake(168, 168);
+                        CGImageRef frame = [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
+                        if (!frame) return;
+                        UIImage *thumb = [UIImage imageWithCGImage:frame];
+                        CGImageRelease(frame);
                         dispatch_async(dispatch_get_main_queue(), ^{
                             [weakSelf displayThumbnail:thumb forItem:target];
                         });
@@ -3104,7 +3148,8 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
 
 - (void)sendSelection {
     [self flushPendingResults];
-    if (self.items.count == 0 || self.importing || self.handedOff || self.cancelled) return;
+    if (self.items.count == 0 || self.importing || self.handedOff || self.cancelled || self.finished) return;
+    self.sendStart = CACurrentMediaTime();
 
     BOOL allReady = YES;
     for (WCDPickerItem *item in self.items) {
@@ -3114,10 +3159,10 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
         }
     }
     self.importing = YES;
-    [self setLoading:YES];
     if (allReady) {
         [self sendPreparedItems];
     } else {
+        [self setLoading:YES];
         [self prepareNextItem];
     }
 }
@@ -3183,20 +3228,28 @@ static void WCDExtractLivePhotoVideo(NSItemProvider *provider,
         [controlCenter setIsCombineSend:useCombine];
     }
 
-    NSUInteger localCount = 0;
+    NSUInteger localCount = 0, thumbnailCount = 0;
+    BOOL readyOriginals = globalOriginal && !useCombine;
     NSUInteger videoCount = 0;
     NSUInteger liveCount = 0;
     for (WCDPickerItem *item in self.items) {
         if (item.localFile) localCount++;
+        if (item.thumbnail) thumbnailCount++;
+        if (readyOriginals && (!objc_getAssociatedObject(item.asset, &WCDLocalByteSizeKey) ||
+            ([item.asset respondsToSelector:@selector(getIsEdited)] && [((id<WCDHostAsset>)item.asset) getIsEdited]))) {
+            readyOriginals = NO;
+        }
         if (item.video) videoCount++;
         if (item.asset && [item.asset respondsToSelector:@selector(isLivePhoto)] &&
             [((id<WCDHostAsset>)item.asset) isLivePhoto]) {
             liveCount++;
         }
     }
-    WCDLog(@"mediaPicker: native send count=%lu local=%lu video=%lu live=%lu orig=%d combine=%d min=%lu",
+    self.instantOriginal = readyOriginals && localCount == infos.count && !videoCount && !liveCount;
+    WCDLog(@"mediaPicker: native send count=%lu local=%lu video=%lu live=%lu orig=%d combine=%d min=%lu thumbs=%lu prepareMs=%.0f",
            (unsigned long)infos.count, (unsigned long)localCount, (unsigned long)videoCount,
-           (unsigned long)liveCount, globalOriginal, useCombine, (unsigned long)[self combineMinCount]);
+           (unsigned long)liveCount, globalOriginal, useCombine, (unsigned long)[self combineMinCount],
+           (unsigned long)thumbnailCount, (CACurrentMediaTime() - self.sendStart) * 1000.0);
 
     [self updatePresentation];
     [self refreshControls];
@@ -3716,6 +3769,7 @@ static IMP WCDOriginalDismissImagePicker;
 static IMP WCDOriginalDismissImagePickerForPicker;
 static IMP WCDOriginalInternalDismissPicker;
 static IMP WCDOriginalInstantDismissPicker;
+static IMP WCDOriginalInstantScene;
 static IMP WCDOriginalShowImagePicker;
 static IMP WCDOriginalOnMediaBrowserClicked;
 static IMP WCDOriginalAssetSetNeedOrigin;
@@ -3772,10 +3826,24 @@ static void WCDHookInternalDismissPicker(id self, SEL selector, id picker) {
     }
 }
 
+static BOOL WCDHookInstantScene(id self, SEL selector, id picker) {
+    BOOL host = ((BOOL (*)(id, SEL, id))WCDOriginalInstantScene)(self, selector, picker);
+    WCDNativePickerSession *session = [WCDNativePhotoPicker activeSessionForImageController:self];
+    if (!session || session.officialPicker != picker) return host;
+    // This predicate also controls synchronous sizes and reply capture. Do
+    // not promote unprepared PHPicker video, Live Photo or mixed batches.
+    NSNumber *policy = WCDExperimentValue(WCDInstantDismissKey);
+    BOOL ready = session.handedOff && session.instantOriginal;
+    if (policy) return policy.boolValue && ready;
+    return host || ready;
+}
+
 static void WCDHookInstantDismissPicker(id self, SEL selector, id picker) {
     WCDNativePickerSession *session = [WCDNativePhotoPicker activeSessionForImageController:self];
     ((void (*)(id, SEL, id))WCDOriginalInstantDismissPicker)(self, selector, picker);
-    if (session) {
+    if (session && session.officialPicker == picker) {
+        if (session.handedOff) WCDLog(@"mediaPicker: host instant callback afterMs=%.0f",
+                                       (CACurrentMediaTime() - session.sendStart) * 1000.0);
         [WCDNativePhotoPicker completeDismissForSession:session ensureDismissed:NO];
     }
 }
@@ -3998,6 +4066,10 @@ unsigned WCDInstallMediaPickerHooks(void) {
     installed += WCDInstallMediaMethod(imageController, sel_registerName("p_dismissPickerForInstantSendIfNeeded:"),
                                        (IMP)WCDHookInstantDismissPicker, &WCDOriginalInstantDismissPicker,
                                        @encode(void), "@");
+    if (WCDOriginalInstantDismissPicker) {
+        installed += WCDInstallMediaMethod(imageController, sel_registerName("p_isInstantDismissSceneWithPicker:"),
+                                           (IMP)WCDHookInstantScene, &WCDOriginalInstantScene, @encode(BOOL), "@");
+    }
 
     Class pickerManager = NSClassFromString(@"MMImagePickerManager");
     installed += WCDInstallMediaMethod(pickerManager, sel_registerName("showWithOptionObj:inViewController:delegate:"),

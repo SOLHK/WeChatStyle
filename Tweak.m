@@ -6,6 +6,7 @@
 #import "TopInsetMath.h"
 #import "WCDContentPop.h"
 #import "WCDDiagnostics.h"
+#import "WCDExperiments.h"
 #import "WCDFrameRate.h"
 #import "WCDMediaPicker.h"
 #import "WCDSettings.h"
@@ -29,21 +30,6 @@ static IMP WCDOriginalFTSDuoNewStyleEnabled;
 static IMP WCDOriginalUsesContactListSearchBarStyle;
 static IMP WCDOriginalMainFrameInviteEntry;
 
-// Camera multi-focal zoom & macro experiment overrides
-static IMP WCDOriginalExptBool;
-static IMP WCDOriginalExptReadOnlyBool;
-static IMP WCDOriginalExptInteger;
-static IMP WCDOriginalExptReadOnlyInteger;
-static IMP WCDOriginalExptFloat;
-static IMP WCDOriginalExptReadOnlyFloat;
-static IMP WCDOriginalExptWithDef;
-static IMP WCDOriginalExptReadOnlyWithDef;
-static IMP WCDOriginalStringExpt;
-static IMP WCDOriginalStringValueExpt;
-static IMP WCDOriginalStringExptReport;
-static IMP WCDOriginalStringExptV2Report;
-static IMP WCDOriginalNumberValueExpt;
-static IMP WCDOriginalNumberExpt;
 static IMP WCDOriginalSightCameraConfigChanged;
 
 // Navigation bar soft-edge backdrop (iOS < 26)
@@ -71,6 +57,8 @@ static IMP WCDOriginalFlutterDidAppear, WCDOriginalFlutterDidDisappear, WCDOrigi
 static IMP WCDOriginalFlutterBarHitTest;
 static IMP WCDOriginalFlutterRightImage, WCDOriginalFlutterBackground, WCDOriginalFlutterStatusHeight;
 static IMP WCDOriginalMomentsBarItems, WCDOriginalMomentsYearTop;
+static IMP WCDOriginalMomentsCommitTitle;
+static char WCDMomentsCommitViewKey;
 static char WCDNativeNavigationItemKey, WCDMomentsYearBackdropKey;
 
 static Class WCDBarItemCustomViewClass;
@@ -512,6 +500,7 @@ static UIView *WCDHookGlassEffectFactory(id self, SEL selector, UIView *contentV
 }
 
 static BOOL WCDBarItemSuppressesGlass(UIView *view) {
+    if (objc_getAssociatedObject(view, &WCDMomentsCommitViewKey)) return YES;
     if (WCDIsBelowIOS26() || !view) return NO;
     SEL itemSel = sel_registerName("barButtonItem");
     if (![view respondsToSelector:itemSel]) return NO;
@@ -962,6 +951,12 @@ static void WCDHookUIButtonSetFrame(id self, SEL selector, CGRect frame) {
                     CGRect target = CGRectMake(pillRectInBar.origin.x + xInPill,
                                                floor((sv.bounds.size.height - frame.size.height) * 0.5),
                                                frame.size.width, frame.size.height);
+                    // Other input helpers can reapply the same frame on every layout.
+                    // Keep the setter chain, but don't traverse and rewrite the whole bar again.
+                    if (CGRectEqualToRect(btn.frame, target)) {
+                        ((void (*)(id, SEL, CGRect))WCDOriginalUIButtonSetFrame)(self, selector, target);
+                        return;
+                    }
                     [UIView performWithoutAnimation:^{
                         ((void (*)(id, SEL, CGRect))WCDOriginalUIButtonSetFrame)(self, selector, target);
                     }];
@@ -1056,6 +1051,42 @@ static id WCDObjectProperty(id object, const char *name) {
 static void WCDHookMomentsBarItems(UIViewController *owner, SEL selector) {
     objc_setAssociatedObject(owner.navigationItem, &WCDNativeNavigationItemKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     ((void (*)(id, SEL))WCDOriginalMomentsBarItems)(owner, selector);
+}
+
+@protocol WCDCommitButtonAppearance
+- (void)setWeakStyle:(BOOL)weak;
+- (void)setDisableBGColor:(UIColor *)color;
+@end
+
+static void WCDHookMomentsCommitTitle(UIViewController *owner, SEL selector) {
+    // WeChat recreates the item when the audience changes. Keep its title, target and touch area.
+    ((void (*)(id, SEL))WCDOriginalMomentsCommitTitle)(owner, selector);
+    UIBarButtonItem *item = owner.navigationItem.rightBarButtonItem;
+    UIButton<WCDCommitButtonAppearance> *button = WCDObjectProperty(item, "m_btn");
+    if (![button isKindOfClass:UIButton.class]) return;
+
+    UIColor *text = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? UIColor.whiteColor : UIColor.blackColor;
+    }];
+    // MMNavigationStandardButton rebuilds the bar style and colors from these properties on layout.
+    if ([button respondsToSelector:@selector(setWeakStyle:)]) [button setWeakStyle:YES];
+    if ([button respondsToSelector:@selector(setDisableBGColor:)]) [button setDisableBGColor:UIColor.clearColor];
+    button.backgroundColor = UIColor.clearColor;
+    [button setTitleColor:text forState:UIControlStateNormal];
+    [button setTitleColor:text forState:UIControlStateDisabled];
+    item.style = UIBarButtonItemStylePlain;
+    item.tintColor = text;
+    SEL hide = sel_registerName("setNavigationLiquidGlassItemScopeHidden:");
+    if (WCDMethodMatches(class_getInstanceMethod(object_getClass(item), hide), @encode(void), 3, @encode(BOOL))) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(item, hide, YES);
+    } else if (@available(iOS 26.0, *)) {
+        item.hidesSharedBackground = YES;
+    }
+    UIView *wrapper = item.customView;
+    if (wrapper) {
+        objc_setAssociatedObject(wrapper, &WCDMomentsCommitViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [WCDOwnedGlass(wrapper) removeFromSuperview];
+    }
 }
 
 static CGFloat WCDHookMomentsYearTop(UIView *list, SEL selector) {
@@ -2931,12 +2962,16 @@ static BOOL WCDIsHomeSearchResult(UIViewController *controller) {
     // can have a single navigation entry, including a container hosting this page.
     BOOL pushed = stack.lastObject == controller &&
                   [stack.firstObject isKindOfClass:NSClassFromString(@"FTSHomeViewController")];
-    if (!pushed && stack.count != 1) return NO;
+    // Add Friend -> Official Accounts uses the same full-screen H5 view for
+    // history, suggestions and results, but sits deeper in MainFrameNavigationController.
+    BOOL fromAddFriend = stack.count >= 2 && stack.lastObject == controller &&
+        [stack[stack.count - 2] isKindOfClass:NSClassFromString(@"AddFriendEntryViewController")];
+    if (!pushed && !fromAddFriend && stack.count != 1) return NO;
     if (WCDBoolProperty(controller, "isHalfPage", NO) ||
         WCDBoolProperty(controller, "isEmbeddedInHalfScreenContainer", NO) ||
         WCDBoolProperty(controller, "isEmbeddedInCircleToSearch", NO) ||
         WCDIsServiceSearch(controller)) return NO;
-    return pushed || (!WCDMatchesAccountSearch(controller, NO) &&
+    return pushed || fromAddFriend || (!WCDMatchesAccountSearch(controller, NO) &&
                       [WCDViewProperty(controller, "currentResultView") isKindOfClass:NSClassFromString(@"WKWebSearchView")]);
 }
 
@@ -3078,14 +3113,12 @@ static void WCDUpdateFloatingSearchBackVisibility(UIView *plate, UIViewControlle
 
 static void WCDUpdateFloatingSearchBackForView(UIView *view) {
     if (!view || WCDUpdatingFloatingRail) return;
+    // Generic WCGlassEffectView also lays out in chats and lists. The page
+    // sweep already binds its actual back plates, so skip unrelated responders.
+    BOOL bound = objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey) != nil;
+    if (!bound && ![view isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")]) return;
     UIViewController *owner = WCDFindSearchOwnerForView(view);
-    if (!owner) return;
-    if (objc_getAssociatedObject(view, &WCDSearchPlateOwnerKey) ||
-        [view isKindOfClass:NSClassFromString(@"WCSearchDuoNavButtonPlate")] ||
-        view == WCDViewProperty(owner, "duoBackGlassView") ||
-        view == WCDViewProperty(owner, "duoCardNavBarBackGlassView")) {
-        WCDUpdateFloatingSearchBackVisibility(view, owner);
-    }
+    if (owner) WCDUpdateFloatingSearchBackVisibility(view, owner);
 }
 
 static void WCDScanFloatingSearchBackInRoot(UIView *root, UIView *bar, UIView *web,
@@ -3094,7 +3127,7 @@ static void WCDScanFloatingSearchBackInRoot(UIView *root, UIView *bar, UIView *w
     if (!root || depth == 0) return;
     Class plateClass = NSClassFromString(@"WCSearchDuoNavButtonPlate");
     for (UIView *sub in root.subviews) {
-        if (sub == bar || sub == web || (bar && [sub isDescendantOfView:bar]) || (web && [sub isDescendantOfView:web])) continue;
+        if (sub == bar || sub == web || sub == owner.viewIfLoaded) continue;
         if ([sub isKindOfClass:UIScrollView.class]) continue;
         if (plateClass && [sub isKindOfClass:plateClass]) {
             WCDBindSearchPlateOwner(sub, owner);
@@ -3473,7 +3506,6 @@ static void WCDHookWebSearchViewLayout(UIView *web, SEL selector) {
     if (WCDAdjustingSearchWeb) return;
     WCDSearchWebOwner *link = objc_getAssociatedObject(web, &WCDSearchWebOwnerKey);
     if (!link.owner) return;
-    WCDHideFloatingSearchBackRail(link.owner);
     CGRect current = web.frame;
     BOOL pushed = NO;
     CGRect clamped = WCDClampSearchWebFrame(web, link.owner, current, &pushed);
@@ -3694,6 +3726,96 @@ static void WCDHookWebSearchBarLayout(id self, SEL selector) {
 
 static BOOL WCDHookWebSearchCapsuleEnabled(id self, SEL selector) {
     return YES;
+}
+
+static IMP WCDOriginalFinderTabsLayout, WCDOriginalFinderTabsCompact;
+
+// The regular three-tab layout assumes 24pt gaps even when both glass
+// button groups occupy the navigation row. Let WeChat lay out smaller gaps,
+// hit regions and the moving underline together.
+static BOOL WCDFinderCompactTabs(UIView *tabs, SEL selector) {
+    if (((BOOL (*)(id, SEL))WCDOriginalFinderTabsCompact)(tabs, selector)) return YES;
+    UIWindow *window = tabs.window;
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+        CGRectGetHeight(window.bounds) <= CGRectGetWidth(window.bounds)) return NO;
+    NSArray *buttons = WCDObjectProperty(tabs, "tabButtons");
+    if (![buttons isKindOfClass:NSArray.class] || buttons.count != 3) return NO;
+    CGFloat needed = 2 * 24.0 + 2 * 8.0;
+    for (UIView *button in buttons) needed += CGRectGetWidth(button.bounds);
+    return needed > CGRectGetWidth(tabs.bounds);
+}
+
+static void WCDLayoutFinderTabs(UIView *tabs, SEL selector) {
+    UIView *parent = tabs.superview;
+    UINavigationBar *bar = nil;
+    for (UIView *view = parent; view; view = view.superview) {
+        if ([view isKindOfClass:UINavigationBar.class]) { bar = (UINavigationBar *)view; break; }
+    }
+    UIWindow *window = tabs.window;
+    if (window && window.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+        CGRectGetHeight(window.bounds) > CGRectGetWidth(window.bounds) && bar &&
+        bar.topItem.titleView && [tabs isDescendantOfView:bar.topItem.titleView] &&
+        CGAffineTransformIsIdentity(tabs.transform)) {
+        CGFloat mid = CGRectGetMidX(bar.bounds);
+        CGRect slot = [parent convertRect:parent.bounds toView:bar];
+        CGFloat left = CGRectGetMinX(slot), right = CGRectGetMaxX(slot);
+        for (NSArray *items in @[bar.topItem.leftBarButtonItems ?: @[], bar.topItem.rightBarButtonItems ?: @[]]) {
+            for (UIBarButtonItem *item in items) {
+                UIView *button = item.customView;
+                if (!WCDViewIsVisibleIn(button, bar) || CGRectIsEmpty(button.bounds)) continue;
+                CGRect rect = [button convertRect:button.bounds toView:bar];
+                if (CGRectGetMaxX(rect) < mid) left = MAX(left, CGRectGetMaxX(rect) + 6.0);
+                if (CGRectGetMinX(rect) > mid) right = MIN(right, CGRectGetMinX(rect) - 6.0);
+            }
+        }
+        CGFloat half = floor(MIN(mid - left, right - mid));
+        if (half > 0) {
+            CGRect frame = tabs.frame;
+            frame.origin.x = [bar convertPoint:CGPointMake(mid - half, 0) toView:parent].x;
+            frame.size.width = 2.0 * half;
+            if (!WCDRectsNearlyEqual(frame, tabs.frame)) tabs.frame = frame;
+        }
+    }
+    ((void (*)(id, SEL))WCDOriginalFinderTabsLayout)(tabs, selector);
+}
+
+static IMP WCDOriginalOrderInsets;
+
+static void WCDOrderInsets(UIViewController *page, SEL selector, UIEdgeInsets *insets, CGFloat *y, CGFloat *height) {
+    ((void (*)(id, SEL, UIEdgeInsets *, CGFloat *, CGFloat *))WCDOriginalOrderInsets)(page, selector, insets, y, height);
+    if (!y || !height || *y <= 0 || *height <= 0) return;
+    UINavigationController *nav = page.navigationController;
+    UIWindow *window = page.viewIfLoaded.window;
+    if (!window || window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+        CGRectGetWidth(window.bounds) >= CGRectGetHeight(window.bounds) ||
+        nav.topViewController != page || nav.navigationBarHidden || nav.viewControllers.count < 2 ||
+        !WCDBoolProperty(page, "pageNavBarPresentationActive", NO)) return;
+
+    NSString *title = page.title;
+    if (![title isEqualToString:@"订单"] && ![title isEqualToString:@"訂單"]) {
+        if (title.length) return;
+        NSString *path = WCDObjectProperty(page, "getCurrentPagePath");
+        if (![path isKindOfClass:NSString.class] ||
+            !([path localizedCaseInsensitiveContainsString:@"order/list"] ||
+              [path localizedCaseInsensitiveContainsString:@"orderlist"] ||
+              [path localizedCaseInsensitiveContainsString:@"order_list"])) return;
+    }
+    // With a back-only glass bar the order list draws its own heading. Reserve
+    // the status area once, keeping the bottom of the web viewport unchanged.
+    UINavigationBar *bar = nav.navigationBar;
+    UIView *parent = WCDViewProperty(page, "webView").superview;
+    if (!parent || !WCDViewIsVisibleIn(bar, window) || CGRectIsEmpty(bar.bounds)) return;
+    CGRect row = [bar convertRect:bar.bounds toView:parent];
+    UIView *nativeTitle = page.navigationItem.titleView;
+    UILabel *label = (UILabel *)WCDViewProperty(nativeTitle, "label");
+    BOOL titled = [label isKindOfClass:UILabel.class] && label.text.length && WCDViewIsVisibleIn(label, bar);
+    if (!nativeTitle && page.navigationItem.title.length) titled = YES;
+    CGFloat top = MAX(0.0, titled ? CGRectGetMaxY(row) : CGRectGetMinY(row));
+    CGFloat extra = *y - top;
+    if (extra > 0.5 && fabs(extra - CGRectGetHeight(row)) <= 8.0) {
+        *y = top;
+        *height += extra;
+    }
 }
 
 static void WCDHookContactsImportCellLayout(id self, SEL selector) {
@@ -5235,6 +5357,9 @@ static void WCDInvalidateLayout(UIViewController *controller) {
 
 static unsigned WCDInstallVisualSwitchHooks(void) {
     unsigned installed = 0;
+    installed += WCDInstallMethod(NSClassFromString(@"WCNewCommitViewController"), sel_registerName("updateCommitBtnTitle"),
+                                  (IMP)WCDHookMomentsCommitTitle, &WCDOriginalMomentsCommitTitle,
+                                  @encode(void), 2, NULL);
     Class uiConfig = NSClassFromString(@"WCUIConfig");
     if (uiConfig) {
         Class uiConfigMeta = object_getClass(uiConfig);
@@ -5277,118 +5402,6 @@ static unsigned WCDInstallVisualSwitchHooks(void) {
     return installed;
 }
 
-static BOOL WCDCameraZoomMacroExptOverride(id key, BOOL *outEnabled) {
-    if (!WCDCameraZoomMacroEnabled() || ![key isKindOfClass:NSString.class]) return NO;
-    NSString *name = (NSString *)key;
-    NSUInteger length = name.length;
-    if (length < 29 || length > 53 || ![name hasPrefix:@"clicfg_c"]) return NO;
-    if ([name isEqualToString:@"clicfg_c2c_sight_zoom_factor_control_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_triple_camera"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_take_photo_opt_use_new_api_enable"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_switch_function_enabled"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_auto_macro_use_normal_session_enable"] ||
-        [name isEqualToString:@"clicfg_c2c_sight_lens_switch_transition_enable"]) {
-        *outEnabled = YES;
-        WCDRecordCameraExptOverrideHit(name, YES);
-        return YES;
-    }
-    if ([name isEqualToString:@"clicfg_camera_enable_pro_mode"]) {
-        *outEnabled = NO;
-        WCDRecordCameraExptOverrideHit(name, NO);
-        return YES;
-    }
-    return NO;
-}
-
-static id WCDCameraZoomMacroObjectResult(BOOL value, id def) {
-    if ([def isKindOfClass:NSNumber.class]) return value ? @1 : @0;
-    return value ? @"1" : @"0";
-}
-
-static BOOL WCDHookExptBool(id self, SEL selector, id key, BOOL def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
-    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptBool)(self, selector, key, def);
-}
-
-static BOOL WCDHookExptReadOnlyBool(id self, SEL selector, id key, BOOL def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value;
-    return ((BOOL (*)(id, SEL, id, BOOL))WCDOriginalExptReadOnlyBool)(self, selector, key, def);
-}
-
-static NSInteger WCDHookExptInteger(id self, SEL selector, id key, NSInteger def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
-    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptInteger)(self, selector, key, def);
-}
-
-static NSInteger WCDHookExptReadOnlyInteger(id self, SEL selector, id key, NSInteger def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1 : 0;
-    return ((NSInteger (*)(id, SEL, id, NSInteger))WCDOriginalExptReadOnlyInteger)(self, selector, key, def);
-}
-
-static float WCDHookExptFloat(id self, SEL selector, id key, float def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
-    return ((float (*)(id, SEL, id, float))WCDOriginalExptFloat)(self, selector, key, def);
-}
-
-static float WCDHookExptReadOnlyFloat(id self, SEL selector, id key, float def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? 1.0f : 0.0f;
-    return ((float (*)(id, SEL, id, float))WCDOriginalExptReadOnlyFloat)(self, selector, key, def);
-}
-
-static id WCDHookExptWithDef(id self, SEL selector, id key, id def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
-    return ((id (*)(id, SEL, id, id))WCDOriginalExptWithDef)(self, selector, key, def);
-}
-
-static id WCDHookExptReadOnlyWithDef(id self, SEL selector, id key, id def) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return WCDCameraZoomMacroObjectResult(value, def);
-    return ((id (*)(id, SEL, id, id))WCDOriginalExptReadOnlyWithDef)(self, selector, key, def);
-}
-
-static id WCDHookStringExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id))WCDOriginalStringExpt)(self, selector, key);
-}
-
-static id WCDHookStringValueExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id))WCDOriginalStringValueExpt)(self, selector, key);
-}
-
-static id WCDHookStringExptReport(id self, SEL selector, id key, BOOL needReport) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptReport)(self, selector, key, needReport);
-}
-
-static id WCDHookStringExptV2Report(id self, SEL selector, id key, BOOL needReport) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @"1" : @"0";
-    return ((id (*)(id, SEL, id, BOOL))WCDOriginalStringExptV2Report)(self, selector, key, needReport);
-}
-
-static id WCDHookNumberValueExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
-    return ((id (*)(id, SEL, id))WCDOriginalNumberValueExpt)(self, selector, key);
-}
-
-static id WCDHookNumberExpt(id self, SEL selector, id key) {
-    BOOL value = NO;
-    if (WCDCameraZoomMacroExptOverride(key, &value)) return value ? @1 : @0;
-    return ((id (*)(id, SEL, id))WCDOriginalNumberExpt)(self, selector, key);
-}
-
 static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
     BOOL changed = ((BOOL (*)(id, SEL, id))WCDOriginalSightCameraConfigChanged)(self, selector, capture);
     if (capture && WCDConsumeCameraZoomMacroRebuildNeeded()) {
@@ -5398,64 +5411,10 @@ static BOOL WCDHookSightCameraConfigChanged(id self, SEL selector, id capture) {
     return changed;
 }
 
-static BOOL WCDInstallExpt2ArgMethod(Class cls, SEL selector, IMP replacement, IMP *original,
-                                     const char *result, const char *arg0, const char *arg1) {
-    if (!cls || *original) return NO;
-    Method method = class_getInstanceMethod(cls, selector);
-    if (!WCDMethodMatches(method, result, 4, NULL)) return NO;
-    char actual0[64], actual1[64];
-    method_getArgumentType(method, 2, actual0, sizeof(actual0));
-    method_getArgumentType(method, 3, actual1, sizeof(actual1));
-    if (strcmp(actual0, arg0) || strcmp(actual1, arg1)) return NO;
-    return WCDInstallMethod(cls, selector, replacement, original, result, 4, NULL);
-}
-
 static unsigned WCDInstallCameraExptHooks(void) {
-    Class exptService = NSClassFromString(@"ExptService");
-    if (!exptService) return 0;
-    unsigned installed = 0;
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withBoolDef:"),
-                                          (IMP)WCDHookExptBool, &WCDOriginalExptBool,
-                                          @encode(BOOL), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withBoolDef:"),
-                                          (IMP)WCDHookExptReadOnlyBool, &WCDOriginalExptReadOnlyBool,
-                                          @encode(BOOL), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExpt:withDef:"),
-                                          (IMP)WCDHookExptInteger, &WCDOriginalExptInteger,
-                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getIntegerExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyInteger, &WCDOriginalExptReadOnlyInteger,
-                                          @encode(NSInteger), @encode(id), @encode(NSInteger));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExpt:withDef:"),
-                                          (IMP)WCDHookExptFloat, &WCDOriginalExptFloat,
-                                          @encode(float), @encode(id), @encode(float));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getFloatExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyFloat, &WCDOriginalExptReadOnlyFloat,
-                                          @encode(float), @encode(id), @encode(float));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExpt:withDef:"),
-                                          (IMP)WCDHookExptWithDef, &WCDOriginalExptWithDef,
-                                          @encode(id), @encode(id), @encode(id));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getExptReadOnly:withDef:"),
-                                          (IMP)WCDHookExptReadOnlyWithDef, &WCDOriginalExptReadOnlyWithDef,
-                                          @encode(id), @encode(id), @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("getStringExpt:"),
-                                  (IMP)WCDHookStringExpt, &WCDOriginalStringExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("stringValueForExptKey:"),
-                                  (IMP)WCDHookStringValueExpt, &WCDOriginalStringValueExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExpt:andNeedReport:"),
-                                          (IMP)WCDHookStringExptReport, &WCDOriginalStringExptReport,
-                                          @encode(id), @encode(id), @encode(BOOL));
-    installed += WCDInstallExpt2ArgMethod(exptService, sel_registerName("getStringExptV2:andNeedReport:"),
-                                          (IMP)WCDHookStringExptV2Report, &WCDOriginalStringExptV2Report,
-                                          @encode(id), @encode(id), @encode(BOOL));
-    installed += WCDInstallMethod(exptService, sel_registerName("numberValueForExptKey:"),
-                                  (IMP)WCDHookNumberValueExpt, &WCDOriginalNumberValueExpt,
-                                  @encode(id), 3, @encode(id));
-    installed += WCDInstallMethod(exptService, sel_registerName("getNumberExpt:"),
-                                  (IMP)WCDHookNumberExpt, &WCDOriginalNumberExpt,
-                                  @encode(id), 3, @encode(id));
+    unsigned installed = WCDInstallExperimentHooks();
+    static BOOL loaded;
+    if (!loaded || installed) { WCDLoadExperiments(); loaded = YES; }
     Class captureLogic = NSClassFromString(@"SightCaptureLogicF4");
     if (captureLogic) {
         installed += WCDInstallMethod(captureLogic, sel_registerName("cameraConfigChanged:"),
@@ -5758,6 +5717,25 @@ static unsigned WCDInstallLowIOSGlassHooks(void) {
                                   @encode(void), 2, NULL);
 
     if (!WCDIsBelowIOS26()) {
+        Class finderTabs = NSClassFromString(@"WCFinderTimelineNaviTabsView");
+        installed += WCDInstallMethod(finderTabs, sel_registerName("isSmallPhoneCase"),
+                                      (IMP)WCDFinderCompactTabs, &WCDOriginalFinderTabsCompact, @encode(BOOL), 2, NULL);
+        installed += WCDInstallMethod(finderTabs, @selector(layoutSubviews),
+                                      (IMP)WCDLayoutFinderTabs, &WCDOriginalFinderTabsLayout, @encode(void), 2, NULL);
+        Class webApp = NSClassFromString(@"WAWebViewController");
+        SEL calcInsets = sel_registerName("calcCurrentWebViewInset:y:height:");
+        Method calc = class_getInstanceMethod(webApp, calcInsets);
+        if (WCDMethodMatches(calc, @encode(void), 5, NULL)) {
+            char insetType[64], yType[16], heightType[16];
+            method_getArgumentType(calc, 2, insetType, sizeof(insetType));
+            method_getArgumentType(calc, 3, yType, sizeof(yType));
+            method_getArgumentType(calc, 4, heightType, sizeof(heightType));
+            if (!strcmp(insetType, @encode(UIEdgeInsets *)) && !strcmp(yType, @encode(CGFloat *)) &&
+                !strcmp(heightType, @encode(CGFloat *))) {
+                installed += WCDInstallMethod(webApp, calcInsets, (IMP)WCDOrderInsets, &WCDOriginalOrderInsets,
+                                              @encode(void), 5, NULL);
+            }
+        }
         installed += WCDInstallMethod(NSClassFromString(@"ilinkMultiSelectContactsViewController"),
                                       @selector(tableView:willDisplayCell:forRowAtIndexPath:),
                                       (IMP)WCDInviteDisplayCell, &WCDOriginalInviteDisplayCell, @encode(void), 5, NULL);
@@ -6033,6 +6011,8 @@ static void WCDInstallAllHooks(void) {
     WCDInstallFrameRateObservers();
     WCDInstallHangDiagnostics();
     WCDInstallVoiceSearchObservers();
+    if ([NSUserDefaults.standardUserDefaults dictionaryForKey:@"im.mjh.wcduostyle.experiments"][@"clicfg_c2c_sight_take_photo_opt_use_4k_enable"])
+        WCDCheckCaptureCapabilities();
     unsigned visualCount = WCDInstallVisualSwitchHooks();
     unsigned cameraExptCount = WCDInstallCameraExptHooks();
     unsigned softEdgeCount = WCDInstallSoftEdgeHooks();
@@ -6041,11 +6021,10 @@ static void WCDInstallAllHooks(void) {
     unsigned contentPopCount = WCDInstallContentPopHooks();
     unsigned settingsCount = WCDInstallSettingsHooks();
     unsigned mediaPickerCount = WCDInstallMediaPickerHooks();
-    unsigned voiceSearchCount = WCDInstallVoiceSearchHooks();
     if (!reportedInstallation || visualCount || cameraExptCount || softEdgeCount || glassCount || layoutCount ||
-        settingsCount || contentPopCount || mediaPickerCount || voiceSearchCount) {
-        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u voiceSearch=%u",
-               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount, voiceSearchCount);
+        settingsCount || contentPopCount || mediaPickerCount) {
+        WCDLog(@"Hook installation: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u settings=%u contentPop=%u mediaPicker=%u",
+               visualCount, cameraExptCount, softEdgeCount, glassCount, layoutCount, settingsCount, contentPopCount, mediaPickerCount);
         reportedInstallation = YES;
     }
     if (reportedInstallation && WCDOriginalWebViewDidLayoutSubviews &&
@@ -6073,9 +6052,8 @@ __attribute__((constructor)) static void WCDStart(void) {
         unsigned softEdge = WCDInstallSoftEdgeHooks();
         unsigned glass = WCDInstallLowIOSGlassHooks();
         unsigned layout = WCDInstallLayoutHooks();
-        unsigned voiceSearch = WCDInstallVoiceSearchHooks();
-        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u voiceSearch=%u",
-               WCDVersion(), visual, cameraExpt, softEdge, glass, layout, voiceSearch);
+        WCDLog(@"%@ loaded: visual=%u cameraExpt=%u softEdge=%u lowIOSGlass=%u layout=%u",
+               WCDVersion(), visual, cameraExpt, softEdge, glass, layout);
 
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         for (NSNotificationName name in @[UIApplicationDidFinishLaunchingNotification,
