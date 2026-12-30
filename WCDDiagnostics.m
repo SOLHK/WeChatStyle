@@ -11,7 +11,7 @@
 static const NSUInteger WCDDiagnosticEntryLimit = 250;
 
 NSString *WCDVersion(void) {
-    return @"1.9.0";
+    return @"1.9.1";
 }
 
 static NSMutableArray<NSString *> *WCDDiagnosticEntries(void) {

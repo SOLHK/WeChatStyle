@@ -1,4 +1,4 @@
-name: Build WeChatStyle 1.9.0
+name: Build WeChatStyle 1.9.1
 
 on:
   push:
@@ -28,8 +28,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(awk '/^Version:/{print $2}' control)" = 1.9.0
-          grep -Fq 'return @"1.9.0";' WCDDiagnostics.m
+          test "$(awk '/^Version:/{print $2}' control)" = 1.9.1
+          grep -Fq 'return @"1.9.1";' WCDDiagnostics.m
           xcrun clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter -I. \
             tests/Experiments.m WCDExperiments.m WCDExperimentCatalog.m WCDExperimentHooks.m \
             -framework Foundation -o "$RUNNER_TEMP/WeChatStyleTests"
@@ -85,7 +85,7 @@ jobs:
       - name: Upload packages and checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: WeChatStyle-1.9.0
-          path: dist/1.9.0/
+          name: WeChatStyle-1.9.1
+          path: dist/1.9.1/
           if-no-files-found: error
           retention-days: 14

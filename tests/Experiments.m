@@ -111,7 +111,7 @@ static void Prepare(void) {
             }
         }
     }
-    assert(catalog.count == 189 && WCDSettingsDiagnostics == 12);
+    assert(catalog.count == 190 && WCDSettingsDiagnostics == 12);
     assert(WCDInstallExperimentHooks() == 29);
     assert(!WCDInstallExperimentHooks());
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -142,7 +142,24 @@ static void RoundTrips(void) {
     assert([expt getIntegerExpt:@"unlisted" withDef:-72] == -72);
     assert([expt getFloatExpt:@"unlisted" withDef:2.25f] == 2.25f);
     assert([config uintFromDynamicConfigForKey:@"unlisted"] == 77);
-    puts("PASS 189 controls: default, every allowed value, read hook, reload, wrong-path isolation, restore");
+    puts("PASS 190 controls: default, every allowed value, read hook, reload, wrong-path isolation, restore");
+}
+
+static void CloudBackup(void) {
+    NSString *key = @"clicfg_enable_cloud_backup";
+    const WCDExperiment *item = Item(key);
+    version = @"8.0.79";
+    assert(WCDSetExperiment(item, @1));
+    assert([expt getExptReadOnly:key withBoolDef:NO]);
+    assert(!WCDExperimentValue(@"clicfg_roam_backup_auto_backup_by_default"));
+    assert(!WCDExperimentValue(@"clicfg_roam_enable_icloud"));
+    assert(WCDSetExperiment(item, @0));
+    assert(![expt getExpt:key withBoolDef:YES]);
+    assert(WCDSetExperiment(item, nil));
+    assert([expt getExpt:key withBoolDef:YES]);
+    assert(![expt getExptReadOnly:key withBoolDef:NO]);
+    version = @"8.0.81";
+    WCDLoadExperiments();
 }
 
 static void Parameters(void) {
@@ -253,6 +270,7 @@ int main(void) {
     @autoreleasepool {
         Prepare();
         RoundTrips();
+        CloudBackup();
         Parameters();
         Gates();
         [NSUserDefaults.standardUserDefaults removeObjectForKey:preferences];

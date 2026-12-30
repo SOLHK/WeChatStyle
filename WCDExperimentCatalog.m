@@ -397,6 +397,10 @@ static const WCDExperiment WCDTransferItems[] = {
     { @"使用统一启动流程", @"clicfg_migration_unified_start", WCDGetter, 81, WCDFlag, "WXGMigrationAccountMgr", "-isUnifiedStartEnabled", "B16@0:8" },
 };
 
+static const WCDExperiment WCDCloudBackupItems[] = {
+    { @"聊天记录云备份", @"clicfg_enable_cloud_backup", WCDBool, 79, WCDFlag, NULL, NULL, NULL },
+};
+
 static const WCDExperiment WCDRoamItems[] = {
     { @"默认开启自动备份", @"clicfg_roam_backup_auto_backup_by_default", WCDBool, 79, WCDFlag, "WXGRoamBackupPackageService", "-isCreatePackageAutoBackupByDefault", "B16@0:8" },
     { @"轻量估算", @"clicfg_roam_enable_estimate_lite", WCDBool, 79, WCDFlag, "WXGRoamBackupPackageRangeHandler", "-isLiteEstimatorEnabled", "B16@0:8" },
@@ -405,6 +409,7 @@ static const WCDExperiment WCDRoamItems[] = {
 
 static const WCDExperimentGroup WCDBackupGroups[] = {
     { @"聊天记录迁移", nil, WCD_LIST(WCDTransferItems) },
+    { @"云备份", @"仅控制云备份入口，实际备份需在微信中操作，服务可用性取决于账号。", WCD_LIST(WCDCloudBackupItems) },
     { @"漫游备份", @"自动备份选项影响新建备份的默认设置。漫游和 iCloud 仍需微信账号和系统支持。", WCD_LIST(WCDRoamItems) },
 };
 
